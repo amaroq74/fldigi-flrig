@@ -469,9 +469,14 @@ static int set100[] =
  204,207,210,212,215,217,220,222,225,227,
  230,233,235,238,240,243,245,248,250,253,255};
 
+// set100 is indexed 0 to 100.  Callers hand over a level held in progStatus,
+// which is shared by every rig, so one left behind by a radio with a wider
+// range - 200 on the 200 W models - reaches here and reads past the table.
 std::string rigbase::bcd255(int val)
 {
-	return to_bcd(set100[(int)(val)], 3);
+	if (val < 0) val = 0;
+	if (val > 100) val = 100;
+	return to_bcd(set100[val], 3);
 }
 
 int rigbase::num100(std::string bcd)
