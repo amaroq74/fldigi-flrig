@@ -140,6 +140,7 @@ public:
 	void get_cw_spot_tone_min_max_step(int &min, int &max, int &step);
 
 	void set_cw_vol();
+	int  get_cw_vol();
 
 	std::vector<std::string>& bwtable(int m);
 

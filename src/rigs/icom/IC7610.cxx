@@ -304,6 +304,7 @@ RIG_IC7610::RIG_IC7610() {
 	has_cw_spot_tone = true;
 	has_cw_qsk = true;
 	has_cw_break_in = true;
+	has_cw_vol = true;
 
 	has_vox_onoff = true;
 	has_vox_gain = true;
@@ -1373,10 +1374,28 @@ void RIG_IC7610::set_cw_vol()
 {
 	cmd.assign(pre_to);
 	cmd.append("\x1A\x05").append(civ_sidetone_vol);
-	cmd.append(to_bcd((int)(progStatus.cw_vol * 2.55), 3));
+	cmd.append(bcd255(progStatus.cw_vol));
 	cmd.append( post );
 	waitFB("SET cw sidetone volume");
 	set_trace(2, "set_cw_vol() ", str2hex(cmd.c_str(), cmd.length()));
+}
+
+int RIG_IC7610::get_cw_vol()
+{
+	std::string resp = pre_fm;
+	resp.append("\x1A\x05").append(civ_sidetone_vol);
+
+	cmd.assign(pre_to);
+	cmd.append("\x1A\x05").append(civ_sidetone_vol);
+	cmd.append( post );
+
+	if (waitFOR(11, "get cw sidetone volume")) {
+		size_t p = replystr.rfind(resp);
+		if (p != std::string::npos)
+			progStatus.cw_vol = num100(replystr.substr(p + resp.length()));
+	}
+	get_trace(2, "get_cw_vol() ", str2hex(replystr.c_str(), replystr.length()));
+	return progStatus.cw_vol;
 }
 
 // Tranceiver PTT on/off
