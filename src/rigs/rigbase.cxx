@@ -962,8 +962,11 @@ double PAIRS::value(double val) {
 	if (val >= pairs[nbr - 1].p1)
 		return pairs[nbr - 1].p2;
 
-// Find the appropriate segment in the table
-	for (size_t i = 0; i < nbr - 2; ++i) {
+// Find the appropriate segment in the table.  A table of nbr points has
+// nbr - 1 segments, so the loop has to reach i == nbr - 2 to examine the
+// last one; stopping short of it dropped every value lying in that segment
+// through to the return 0 below.
+	for (size_t i = 0; i < nbr - 1; ++i) {
 		if (val >= pairs[i].p1 && val <= pairs[i + 1].p1) {
 			if (pairs[i].p1 == pairs[i + 1].p1)
 				return pairs[i].p2;
