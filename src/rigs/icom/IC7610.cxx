@@ -1574,26 +1574,14 @@ int RIG_IC7610::get_power_out(void)
 	cmd = pre_to;
 	cmd.append(cstr);
 	cmd.append( post );
-	int mtr= 0;
+	int watts = 0;
 	if (waitFOR(9, "get power out")) {
 		size_t p = replystr.rfind(resp);
-		if (p != std::string::npos) {
-			mtr = fm_bcd(replystr.substr(p+6), 3);
-			size_t i = 0;
-			for (i = 0; i < pwrtbl_size - 1; i++)
-				if (mtr >= pwrtbl[i].mtr && mtr < pwrtbl[i+1].mtr)
-					break;
-			if (mtr < 0) mtr = 0;
-			if (mtr > 255) mtr = 255;
-			mtr = (int)ceil(pwrtbl[i].val + 
-				(pwrtbl[i+1].val - pwrtbl[i].val)*(mtr - pwrtbl[i].mtr)/(pwrtbl[i+1].mtr - pwrtbl[i].mtr));
-
-			// clamp at latest (which is also biggest) value in pwrtbl
-			int mtr_max = pwrtbl[pwrtbl_size - 1].mtr;
-			if (mtr > mtr_max) mtr = mtr_max;
-		}
+		if (p != std::string::npos)
+			watts = (int)ceil(meter_value(pwrtbl, pwrtbl_size,
+					fm_bcd(replystr.substr(p+6), 3)));
 	}
-	return mtr;
+	return watts;
 }
 
 // Table entries below correspond to SWR readings of 1.1, 1.5, 2.0, 2.5, 3.0 and infinity.
@@ -1618,24 +1606,14 @@ int RIG_IC7610::get_swr(void)
 	cmd = pre_to;
 	cmd.append(cstr);
 	cmd.append( post );
-	int mtr= -1;
+	int pct = -1;
 	if (waitFOR(9, "get swr")) {
 		size_t p = replystr.rfind(resp);
-		if (p != std::string::npos) {
-			mtr = fm_bcd(replystr.substr(p+6), 3);
-			size_t i = 0;
-			for (i = 0; i < sizeof(swrtbl) / sizeof(meterpair) - 1; i++)
-				if (mtr >= swrtbl[i].mtr && mtr < swrtbl[i+1].mtr)
-					break;
-			if (mtr < 0) mtr = 0;
-			if (mtr > 255) mtr = 255;
-			mtr = (int)ceil(swrtbl[i].val + 
-				(swrtbl[i+1].val - swrtbl[i].val)*(mtr - swrtbl[i].mtr)/(swrtbl[i+1].mtr - swrtbl[i].mtr));
-
-			if (mtr > 100) mtr = 100;
-		}
+		if (p != std::string::npos)
+			pct = (int)ceil(meter_value(swrtbl, sizeof(swrtbl) / sizeof(meterpair),
+					fm_bcd(replystr.substr(p+6), 3)));
 	}
-	return mtr;
+	return pct;
 }
 
 int RIG_IC7610::get_alc(void)
