@@ -2506,9 +2506,7 @@ static meterpair idtbl_IC7760[] = {
 };
 
 RIG_IC7760::RIG_IC7760() {
-// base class values
-        IDstr = "ID";
-        name_ = IC7760name_;
+	name_ = IC7760name_;
 
 	pwrtbl = pwrtbl_IC7760;
 	pwrtbl_size = sizeof(pwrtbl_IC7760) / sizeof(meterpair);
