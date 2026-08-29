@@ -28,6 +28,16 @@ protected:
 	const meterpair* pwrtbl;
 	size_t pwrtbl_size;
 
+// Sub addresses of the 1A 05 menu items used below.  Icom renumbers this
+// menu from model to model, so a derived rig must set its own; inheriting
+// them writes to whatever else happens to live at that index.  Held as
+// std::string because the IC-7760 date item, 1A 05 02 00, embeds a NUL.
+	std::string civ_vox_delay;
+	std::string civ_sidetone_vol;
+	std::string civ_ref_adjust;
+	std::string civ_date;
+	std::string civ_time;
+
 public:
 	RIG_IC7610();
 	~RIG_IC7610(){}

@@ -251,6 +251,12 @@ RIG_IC7610::RIG_IC7610() {
 	pwrtbl = pwrtbl_IC7610;
 	pwrtbl_size = sizeof(pwrtbl_IC7610) / sizeof(meterpair);
 
+	civ_vox_delay.assign("\x02\x92", 2);    // VOX delay
+	civ_sidetone_vol.assign("\x02\x25", 2); // Side Tone Level
+	civ_ref_adjust.assign("\x00\x70", 2);   // REF Adjust
+	civ_date.assign("\x01\x58", 2);         // Date
+	civ_time.assign("\x01\x59", 2);         // Time
+
 	serial_baudrate = BR19200;
 	stopbits = 1;
 	serial_retries = 2;
@@ -1239,7 +1245,7 @@ void RIG_IC7610::get_vox_hang_min_max_step(int &min, int &max, int &step)
 
 void RIG_IC7610::set_vox_hang()
 {
-	cmd.assign(pre_to).append("\x1A\x05\x02\x92");
+	cmd.assign(pre_to).append("\x1A\x05").append(civ_vox_delay);
 	cmd.append(to_bcd(progStatus.vox_hang, 2));
 	cmd.append( post );
 	waitFB("SET vox hang");
@@ -1349,9 +1355,7 @@ void RIG_IC7610::set_cw_spot_tone()
 void RIG_IC7610::set_cw_vol()
 {
 	cmd.assign(pre_to);
-	cmd.append("\x1A\x05");
-	cmd += '\x02';
-	cmd += '\x25';
+	cmd.append("\x1A\x05").append(civ_sidetone_vol);
 	cmd.append(to_bcd((int)(progStatus.cw_vol * 2.55), 3));
 	cmd.append( post );
 	waitFB("SET cw sidetone volume");
@@ -2162,9 +2166,7 @@ void RIG_IC7610::setVfoAdj(double v)
 {
 	vfo_ = v;
 	cmd.assign(pre_to);
-	cmd.append("\x1A\x05");
-	cmd += '\x00';
-	cmd += '\x70';
+	cmd.append("\x1A\x05").append(civ_ref_adjust);
 	cmd.append(to_bcd(v, 4));
 	cmd.append(post);
 	waitFB("SET vfo adjust");
@@ -2174,9 +2176,7 @@ void RIG_IC7610::setVfoAdj(double v)
 double RIG_IC7610::getVfoAdj()
 {
 	cmd.assign(pre_to);
-	cmd.append("\x1A\x05");
-	cmd += '\x00';
-	cmd += '\x70';
+	cmd.append("\x1A\x05").append(civ_ref_adjust);
 	cmd.append(post);
 
 	if (waitFOR(11, "get vfo adj")) {
@@ -2403,11 +2403,10 @@ void RIG_IC7610::set_band_selection(int v)
 
 }
 
-// 1A 05 01 58 &  1A 05 01 59
 // ---------------------------------------------------------------------
-// set date and time
-// 1A 05 00 95 HH MM : set time
-// 1A 05 00 94 YY YY MM DD : set date
+// set date and time.  Payload shape is the same on every model - date
+// YY YY MM DD, time HH MM - only the 1A 05 sub address differs, so it
+// comes from civ_date / civ_time.
 // ---------------------------------------------------------------------
 // dt formated as YYYYMMDD
 // ---------------------------------------------------------------------
@@ -2415,8 +2414,7 @@ void RIG_IC7610::sync_date(char *dt)
 {
 	cmd.clear();
 	cmd.append(pre_to);
-	cmd += '\x1A'; cmd += '\x05';
-	cmd += '\x01'; cmd += '\x58';
+	cmd.append("\x1A\x05").append(civ_date);
 	unsigned char val;
 	val = ((dt[0] - '0') << 4) + (dt[1] - '0');
 	cmd += (val & 0xFF);
@@ -2439,8 +2437,7 @@ void RIG_IC7610::sync_clock(char *tm)
 {
 	cmd.clear();
 	cmd.append(pre_to);
-	cmd += '\x1A'; cmd += '\x05';
-	cmd += '\x01'; cmd += '\x59';
+	cmd.append("\x1A\x05").append(civ_time);
 	unsigned char val;
 	val = ((tm[0] - '0') << 4) + (tm[1] - '0');
 	cmd += (val & 0xFF);
@@ -2481,6 +2478,16 @@ RIG_IC7760::RIG_IC7760() {
 
 	pwrtbl = pwrtbl_IC7760;
 	pwrtbl_size = sizeof(pwrtbl_IC7760) / sizeof(meterpair);
+
+// The 1A 05 menu is renumbered on this model; every one of these lands on
+// an unrelated setting if left at the IC-7610 value.  02 92 is the trap:
+// it is Key Type here, takes one byte like the VOX delay does, and so is
+// accepted rather than refused.
+	civ_vox_delay.assign("\x03\x65", 2);    // VOX delay
+	civ_sidetone_vol.assign("\x02\x86", 2); // Side Tone Level
+	civ_ref_adjust.assign("\x00\x99", 2);   // REF Adjust
+	civ_date.assign("\x02\x00", 2);         // Date
+	civ_time.assign("\x02\x01", 2);         // Time
 
 	defaultCIV = 0xb2;
 	adjustCIV(defaultCIV);
