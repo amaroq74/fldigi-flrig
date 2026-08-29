@@ -26,6 +26,23 @@
 
 extern bool testmode;
 
+// Levels live in one global progStatus shared by every rig, so a value left
+// behind by a previously selected radio can fall outside what the new one
+// accepts.  Giving the widget the new range is not enough: what reaches the
+// radio is the stored value, and to_bcd() truncates an out of range one into
+// something plausible rather than refusing it - 100 sent as two digits comes
+// out as 0.  Clamp the stored value with the widget so the two agree.
+template <typename W>
+static void set_ranged(W *w, int &val, int min, int max, int step)
+{
+	w->minimum(min);
+	w->maximum(max);
+	w->step(step);
+	if (val < min) val = min;
+	if (val > max) val = max;
+	w->value(val);
+}
+
 void TRACED(update_UI_PTT, void *d)
 
 	btnPTT->value(PTT);
@@ -871,10 +888,7 @@ void TRACED(init_Generic_Tabs)
 			spnr_cw_spot_tone->show();
 			int min, max, step;
 			selrig->get_cw_spot_tone_min_max_step(min, max, step);
-			spnr_cw_spot_tone->minimum(min);
-			spnr_cw_spot_tone->maximum(max);
-			spnr_cw_spot_tone->step(step);
-			spnr_cw_spot_tone->value(progStatus.cw_spot_tone);
+			set_ranged(spnr_cw_spot_tone, progStatus.cw_spot_tone, min, max, step);
 			selrig->get_cw_spot_tone();
 		} else
 			spnr_cw_spot_tone->hide();
@@ -955,10 +969,7 @@ void TRACED(init_Generic_Tabs)
 		if (selrig->has_vox_gain) {
 			int min, max, step;
 			selrig->get_vox_gain_min_max_step(min, max, step);
-			spnr_vox_gain->minimum(min);
-			spnr_vox_gain->maximum(max);
-			spnr_vox_gain->step(step);
-			spnr_vox_gain->value(progStatus.vox_gain);
+			set_ranged(spnr_vox_gain, progStatus.vox_gain, min, max, step);
 			spnr_vox_gain->show();
 			selrig->set_vox_gain();
 		} else
@@ -967,10 +978,7 @@ void TRACED(init_Generic_Tabs)
 		if (selrig->has_vox_anti) {
 			int min, max, step;
 			selrig->get_vox_anti_min_max_step(min, max, step);
-			spnr_anti_vox->minimum(min);
-			spnr_anti_vox->maximum(max);
-			spnr_anti_vox->step(step);
-			spnr_anti_vox->value(progStatus.vox_anti);
+			set_ranged(spnr_anti_vox, progStatus.vox_anti, min, max, step);
 			spnr_anti_vox->show();
 			selrig->set_vox_anti();
 		} else
@@ -979,10 +987,7 @@ void TRACED(init_Generic_Tabs)
 		if (selrig->has_vox_hang) {
 			int min, max, step;
 			selrig->get_vox_hang_min_max_step(min, max, step);
-			spnr_vox_hang->minimum(min);
-			spnr_vox_hang->maximum(max);
-			spnr_vox_hang->step(step);
-			spnr_vox_hang->value(progStatus.vox_hang);
+			set_ranged(spnr_vox_hang, progStatus.vox_hang, min, max, step);
 			spnr_vox_hang->show();
 			selrig->set_vox_hang();
 		} else
@@ -1012,11 +1017,8 @@ void TRACED(init_Generic_Tabs)
 		if (selrig->has_compression) {
 			int min, max, step;
 			selrig->get_comp_min_max_step(min, max, step);
-			spnr_compression->minimum(min);
-			spnr_compression->maximum(max);
-			spnr_compression->step(step);
+			set_ranged(spnr_compression, progStatus.compression, min, max, step);
 			spnr_compression->show();
-			spnr_compression->value(progStatus.compression);
 			selrig->set_compression(progStatus.compON, progStatus.compression);
 		} else
 			spnr_compression->hide();
@@ -1301,10 +1303,7 @@ void TRACED(init_xit)
 	if (selrig->has_xit) {
 		int min, max, step;
 		selrig->get_XIT_min_max_step(min, max, step);
-		cntXIT->minimum(min);
-		cntXIT->maximum(max);
-		cntXIT->step(step);
-		cntXIT->value(progStatus.xit_freq);
+		set_ranged(cntXIT, progStatus.xit_freq, min, max, step);
 		switch (progStatus.UIsize) {
 			case small_ui :
 				cntXIT->show();
@@ -1328,10 +1327,7 @@ void TRACED(init_bfo)
 	if (selrig->has_bfo) {
 		int min, max, step;
 		selrig->get_BFO_min_max_step(min, max, step);
-		cntBFO->minimum(min);
-		cntBFO->maximum(max);
-		cntBFO->step(step);
-		cntBFO->value(progStatus.bfo_freq);
+		set_ranged(cntBFO, progStatus.bfo_freq, min, max, step);
 		switch (progStatus.UIsize) {
 			case small_ui :
 				cntBFO->show();
@@ -2139,10 +2135,7 @@ void TRACED(init_noise_control)
 
 	if (selrig->has_nb_level) {
 		selrig->get_nb_min_max_step(min, max, step);
-		sldr_nb_level->minimum(min);
-		sldr_nb_level->maximum(max);
-		sldr_nb_level->step(step);
-		sldr_nb_level->value(progStatus.nb_level);
+		set_ranged(sldr_nb_level, progStatus.nb_level, min, max, step);
 
 		if (selrig->name_ == rig_FT891.name_) {
 			// On the FT-891, the usual definitions of NB and NR buttons
