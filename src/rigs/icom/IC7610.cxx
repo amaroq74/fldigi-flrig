@@ -2176,7 +2176,7 @@ double RIG_IC7610::getVfoAdj()
 	cmd.assign(pre_to);
 	cmd.append("\x1A\x05");
 	cmd += '\x00';
-	cmd += '\70';
+	cmd += '\x70';
 	cmd.append(post);
 
 	if (waitFOR(11, "get vfo adj")) {
