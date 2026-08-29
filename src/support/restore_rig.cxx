@@ -40,7 +40,7 @@ void TRACED(restore_rig_vals_, XCVR_STATE &xcvrvfo)
 		selrig->set_volume_control(xcvrvfo.volume_control);
 	update_progress(progress->value() + 5);
 
-	if (progStatus.restore_if_shift)
+	if (progStatus.restore_if_shift && selrig->has_ifshift_control)
 		selrig->set_if_shift(xcvrvfo.if_shift);
 	update_progress(progress->value() + 5);
 
