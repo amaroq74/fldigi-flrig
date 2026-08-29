@@ -270,6 +270,7 @@ RIG_IC7610::RIG_IC7610() {
 
 	civ_vox_delay.assign("\x02\x92", 2);    // VOX delay
 	civ_sidetone_vol.assign("\x02\x25", 2); // Side Tone Level
+	civ_dot_dash.assign("\x02\x28", 2);     // Dot/Dash Ratio
 	civ_ref_adjust.assign("\x00\x70", 2);   // REF Adjust
 	civ_date.assign("\x01\x58", 2);         // Date
 	civ_time.assign("\x01\x59", 2);         // Time
@@ -305,6 +306,7 @@ RIG_IC7610::RIG_IC7610() {
 	has_cw_qsk = true;
 	has_cw_break_in = true;
 	has_cw_vol = true;
+	has_cw_weight = true;
 
 	has_vox_onoff = true;
 	has_vox_gain = true;
@@ -1396,6 +1398,23 @@ int RIG_IC7610::get_cw_vol()
 	}
 	get_trace(2, "get_cw_vol() ", str2hex(replystr.c_str(), replystr.length()));
 	return progStatus.cw_vol;
+}
+
+// Dot/dash ratio, 28 to 45 on the wire for 1:1:2.8 to 1:1:4.5.  No getter:
+// nothing in flrig calls get_cw_weight().
+void RIG_IC7610::set_cw_weight()
+{
+	cmd.assign(pre_to);
+	cmd.append("\x1A\x05").append(civ_dot_dash);
+	cmd.append(to_bcd((int)round(progStatus.cw_weight * 10), 2));
+	cmd.append( post );
+	waitFB("SET cw weight");
+	set_trace(2, "set_cw_weight() ", str2hex(cmd.c_str(), cmd.length()));
+}
+
+void RIG_IC7610::get_cw_weight_min_max_step(double &min, double &max, double &step)
+{
+	min = 2.8; max = 4.5; step = 0.1;
 }
 
 // Tranceiver PTT on/off
@@ -2540,6 +2559,7 @@ RIG_IC7760::RIG_IC7760() {
 // accepted rather than refused.
 	civ_vox_delay.assign("\x03\x65", 2);    // VOX delay
 	civ_sidetone_vol.assign("\x02\x86", 2); // Side Tone Level
+	civ_dot_dash.assign("\x02\x89", 2);     // Dot/Dash Ratio
 	civ_ref_adjust.assign("\x00\x99", 2);   // REF Adjust
 	civ_date.assign("\x02\x00", 2);         // Date
 	civ_time.assign("\x02\x01", 2);         // Time

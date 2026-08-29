@@ -32,8 +32,8 @@ extern bool testmode;
 // radio is the stored value, and to_bcd() truncates an out of range one into
 // something plausible rather than refusing it - 100 sent as two digits comes
 // out as 0.  Clamp the stored value with the widget so the two agree.
-template <typename W>
-static void set_ranged(W *w, int &val, int min, int max, int step)
+template <typename W, typename V, typename R>
+static void set_ranged(W *w, V &val, R min, R max, R step)
 {
 	w->minimum(min);
 	w->maximum(max);
@@ -860,10 +860,7 @@ void TRACED(init_Generic_Tabs)
 		if (selrig->has_cw_weight) {
 			double min, max, step;
 			selrig->get_cw_weight_min_max_step( min, max, step );
-			spnr_cw_weight->minimum(min);
-			spnr_cw_weight->maximum(max);
-			spnr_cw_weight->step(step);
-			spnr_cw_weight->value(progStatus.cw_weight);
+			set_ranged(spnr_cw_weight, progStatus.cw_weight, min, max, step);
 			spnr_cw_weight->show();
 		} else
 			spnr_cw_weight->hide();

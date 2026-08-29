@@ -40,6 +40,7 @@ protected:
 // std::string because the IC-7760 date item, 1A 05 02 00, embeds a NUL.
 	std::string civ_vox_delay;
 	std::string civ_sidetone_vol;
+	std::string civ_dot_dash;
 	std::string civ_ref_adjust;
 	std::string civ_date;
 	std::string civ_time;
@@ -141,6 +142,9 @@ public:
 
 	void set_cw_vol();
 	int  get_cw_vol();
+
+	void set_cw_weight();
+	void get_cw_weight_min_max_step(double &min, double &max, double &step);
 
 	std::vector<std::string>& bwtable(int m);
 
