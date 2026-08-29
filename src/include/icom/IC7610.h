@@ -27,6 +27,12 @@ class RIG_IC7610 : public RIG_ICOM  {
 protected:
 	const meterpair* pwrtbl;
 	size_t pwrtbl_size;
+	const meterpair* vdtbl;
+	size_t vdtbl_size;
+	const meterpair* idtbl;
+	size_t idtbl_size;
+
+	double meter_value(const meterpair* tbl, size_t n, int mtr);
 
 // Sub addresses of the 1A 05 menu items used below.  Icom renumbers this
 // menu from model to model, so a derived rig must set its own; inheriting

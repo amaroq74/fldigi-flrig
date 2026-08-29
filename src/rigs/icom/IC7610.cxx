@@ -237,6 +237,19 @@ static meterpair pwrtbl_IC7610[] = {
 	{255, 120.0 }
 };
 
+// Two points each: the IC-7610 read these meters off a straight line, so a
+// pair of end points reproduces the former 6*mtr/61 - 5 and 25*mtr/241
+// exactly over the whole 0..255 the rig can return.
+static meterpair vdtbl_IC7610[] = {
+	{  0, -5.0 },
+	{255, 20.081967 }
+};
+
+static meterpair idtbl_IC7610[] = {
+	{  0,  0.0 },
+	{241, 25.0 }
+};
+
 RIG_IC7610::RIG_IC7610() {
 	defaultCIV = 0x98;
 	adjustCIV(defaultCIV);
@@ -250,6 +263,10 @@ RIG_IC7610::RIG_IC7610() {
 
 	pwrtbl = pwrtbl_IC7610;
 	pwrtbl_size = sizeof(pwrtbl_IC7610) / sizeof(meterpair);
+	vdtbl = vdtbl_IC7610;
+	vdtbl_size = sizeof(vdtbl_IC7610) / sizeof(meterpair);
+	idtbl = idtbl_IC7610;
+	idtbl_size = sizeof(idtbl_IC7610) / sizeof(meterpair);
 
 	civ_vox_delay.assign("\x02\x92", 2);    // VOX delay
 	civ_sidetone_vol.assign("\x02\x25", 2); // Side Tone Level
@@ -1485,6 +1502,20 @@ int RIG_IC7610::get_smeter()
 	return mtr;
 }
 
+// Piecewise linear lookup over a meter/value table, clamped at both ends.
+double RIG_IC7610::meter_value(const meterpair* tbl, size_t n, int mtr)
+{
+	if (n == 0) return 0.0;
+	if (mtr <= tbl[0].mtr) return tbl[0].val;
+	if (mtr >= tbl[n - 1].mtr) return tbl[n - 1].val;
+
+	size_t i = 0;
+	while (i < n - 2 && mtr >= tbl[i + 1].mtr) i++;
+
+	return tbl[i].val + (tbl[i + 1].val - tbl[i].val) *
+		(mtr - tbl[i].mtr) / (tbl[i + 1].mtr - tbl[i].mtr);
+}
+
 double RIG_IC7610::get_idd(void)
 {
 	get_trace(1, "get_idd()");
@@ -1502,9 +1533,7 @@ double RIG_IC7610::get_idd(void)
 	if (ret) {
 		size_t p = replystr.rfind(resp);
 		if (p != std::string::npos) {
-			mtr = fm_bcd(replystr.substr(p+6), 3);
-			mtr = 25.0 * mtr / 241.0;
-			if (mtr > 25) mtr = 25;
+			mtr = meter_value(idtbl, idtbl_size, fm_bcd(replystr.substr(p+6), 3));
 		}
 	}
 	return mtr;
@@ -1530,7 +1559,7 @@ double RIG_IC7610::get_voltmeter()
 		size_t p = replystr.rfind(resp);
 		if (p != std::string::npos) {
 			mtr = fm_bcd(replystr.substr(p+6), 3);
-			val = 6.0 * mtr / 61.0 - 5.0;
+			val = meter_value(vdtbl, vdtbl_size, mtr);
 			return val;
 		}
 	}
@@ -2471,6 +2500,24 @@ static meterpair pwrtbl_IC7760[] = {
 };
 
 
+// IC-7760 CI-V reference guide, rev. A7788-8EX-2: 15 15 reads 00 00 = 0 V,
+// 01 51 = 44 V, 02 11 = 52 V, and 15 16 reads 00 00 = 0 A, 00 77 = 5 A,
+// 01 65 = 10 A, 02 41 = 15 A.  15 15 reads the PA rail, which the built in
+// supply holds near 50 V, so the scale is nowhere near the 13.8 V class
+// curve this class used to hard code.
+static meterpair vdtbl_IC7760[] = {
+	{  0,  0.0 },
+	{151, 44.0 },
+	{211, 52.0 }
+};
+
+static meterpair idtbl_IC7760[] = {
+	{  0,  0.0 },
+	{ 77,  5.0 },
+	{165, 10.0 },
+	{241, 15.0 }
+};
+
 RIG_IC7760::RIG_IC7760() {
 // base class values
         IDstr = "ID";
@@ -2478,6 +2525,10 @@ RIG_IC7760::RIG_IC7760() {
 
 	pwrtbl = pwrtbl_IC7760;
 	pwrtbl_size = sizeof(pwrtbl_IC7760) / sizeof(meterpair);
+	vdtbl = vdtbl_IC7760;
+	vdtbl_size = sizeof(vdtbl_IC7760) / sizeof(meterpair);
+	idtbl = idtbl_IC7760;
+	idtbl_size = sizeof(idtbl_IC7760) / sizeof(meterpair);
 
 // The 1A 05 menu is renumbered on this model; every one of these lands on
 // an unrelated setting if left at the IC-7610 value.  02 92 is the trap:
