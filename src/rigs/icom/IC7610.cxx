@@ -237,17 +237,20 @@ static meterpair pwrtbl_IC7610[] = {
 	{255, 120.0 }
 };
 
-// Two points each: the IC-7610 read these meters off a straight line, so a
-// pair of end points reproduces the former 6*mtr/61 - 5 and 25*mtr/241
-// exactly over the whole 0..255 the rig can return.
+// IC-7610 CI-V reference guide, rev. A7380-7EX, p. 4: 15 15 reads 00 00 = 0 V,
+// 01 51 = 10 V, 02 11 = 16 V, and 15 16 reads 00 00 = 0 A, 00 77 = 10 A,
+// 01 65 = 20 A, 02 41 = 30 A.  Neither is the straight line flrig assumed.
 static meterpair vdtbl_IC7610[] = {
-	{  0, -5.0 },
-	{255, 20.081967 }
+	{  0,  0.0 },
+	{151, 10.0 },
+	{211, 16.0 }
 };
 
 static meterpair idtbl_IC7610[] = {
 	{  0,  0.0 },
-	{241, 25.0 }
+	{ 77, 10.0 },
+	{165, 20.0 },
+	{241, 30.0 }
 };
 
 RIG_IC7610::RIG_IC7610() {
