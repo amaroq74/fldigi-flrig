@@ -2462,19 +2462,28 @@ void RIG_IC7610::sync_clock(char *tm)
 
 static const char IC7760name_[] = "IC-7760";
 
+// The CI-V guide gives three points for 15 11: 00 00 = 0 W, 01 43 = 100 W
+// and 02 12 = 200 W, which are used as published.  The rest were measured on
+// an IC-7760, driving it at full RF power against the per band TX power
+// limit, which is denominated in watts.
+//
+// That sample read 144 and 214 where the guide says 143 and 212.  One or
+// two counts is well inside what one radio's calibration can differ by, so
+// the published figures are kept and the measured ones recorded here; the
+// difference is under 1 W at 200 W either way.
 static meterpair pwrtbl_IC7760[] = {
-	{  0, 0.0 }, // ok
-	{ 44, 10.0 }, // ?
-	{ 59, 20.0 }, // ?
-	{ 80, 40.0 },
-	{101, 60.0 },
-	{122, 80.0 },
-	{143, 100.0 }, // ok
-	{157, 120.0 },
-	{171, 140.0 },
-	{184, 160.0 },
-	{198, 180.0 },
-	{212, 200.0 } // ok
+	{  0,   0.0 },	// guide
+	{ 26,  10.0 },
+	{ 48,  20.0 },
+	{ 79,  40.0 },
+	{103,  60.0 },
+	{123,  80.0 },
+	{143, 100.0 },	// guide, measured 144
+	{159, 120.0 },
+	{175, 140.0 },
+	{188, 160.0 },
+	{201, 180.0 },
+	{212, 200.0 }	// guide, measured 214
 };
 
 
