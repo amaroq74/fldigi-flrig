@@ -1268,9 +1268,7 @@ void TRACED(init_rit)
 	if (selrig->has_rit) {
 		int min, max, step;
 		selrig->get_RIT_min_max_step(min, max, step);
-		cntRIT->minimum(min);
-		cntRIT->maximum(max);
-		cntRIT->step(step);
+		set_ranged(cntRIT, progStatus.rit_freq, min, max, step);
 		switch (progStatus.UIsize) {
 			case touch_ui :
 				cntRIT->activate();
@@ -1280,7 +1278,6 @@ void TRACED(init_rit)
 			default :
 				cntRIT->show();
 		}
-		cntRIT->value(progStatus.rit_freq);
 	} else {
 		switch (progStatus.UIsize) {
 			case touch_ui :

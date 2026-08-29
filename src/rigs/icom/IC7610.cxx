@@ -308,6 +308,8 @@ RIG_IC7610::RIG_IC7610() {
 	has_cw_vol = true;
 	has_cw_weight = true;
 
+	has_rit = true;
+
 	has_vox_onoff = true;
 	has_vox_gain = true;
 	has_vox_anti = true;
@@ -1415,6 +1417,38 @@ void RIG_IC7610::set_cw_weight()
 void RIG_IC7610::get_cw_weight_min_max_step(double &min, double &max, double &step)
 {
 	min = 2.8; max = 4.5; step = 0.1;
+}
+
+// RIT and dTX share the one offset register, 21 00, and have an enable each.
+// flrig offers a bare dial with no on/off, so 21 01 follows the dial: an
+// offset switches RIT on, zero switches it off.  dTX is left alone - two
+// dials over one register would each move the other's offset.
+void RIG_IC7610::setRit(int v)
+{
+	ritval_ = v;
+
+	cmd.assign(pre_to);
+	cmd += '\x21';
+	cmd += '\x00';
+// to_bcd_be() is the one that puts the 1 Hz digits first, as this frame wants.
+	cmd.append(to_bcd_be(v < 0 ? -v : v, 4));
+	cmd += (v < 0) ? '\x01' : '\x00';
+	cmd.append(post);
+	waitFB("SET rit");
+	set_trace(2, "setRit() ", str2hex(cmd.c_str(), cmd.length()));
+
+	cmd.assign(pre_to);
+	cmd += '\x21';
+	cmd += '\x01';
+	cmd += v ? '\x01' : '\x00';
+	cmd.append(post);
+	waitFB("SET rit on/off");
+	set_trace(2, "setRit() on/off ", str2hex(cmd.c_str(), cmd.length()));
+}
+
+void RIG_IC7610::get_RIT_min_max_step(int &min, int &max, int &step)
+{
+	min = -9999; max = 9999; step = 1;
 }
 
 // Tranceiver PTT on/off

@@ -146,6 +146,9 @@ public:
 	void set_cw_weight();
 	void get_cw_weight_min_max_step(double &min, double &max, double &step);
 
+	void setRit(int v);
+	void get_RIT_min_max_step(int &min, int &max, int &step);
+
 	std::vector<std::string>& bwtable(int m);
 
 	void set_PTT_control(int val);

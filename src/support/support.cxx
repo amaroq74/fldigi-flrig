@@ -2995,7 +2995,10 @@ void cbRIT()
 	trace(1, "cbRIT()");
 	if (selrig->has_rit  && cntRIT) {
 		guard_lock serial_lock( &mutex_serial, std::string(__func__) );
-		selrig->setRit((int)cntRIT->value());
+// init_rit() draws the dial from progStatus.rit_freq and status.cxx saves it,
+// so the dial has to write it back or the next session starts from a stale one.
+		progStatus.rit_freq = (int)cntRIT->value();
+		selrig->setRit(progStatus.rit_freq);
 	}
 }
 
