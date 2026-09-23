@@ -1637,15 +1637,15 @@ void TRACED(init_noise_reduction_control)
 		int min, max, step;
 		selrig->get_nr_min_max_step(min, max, step);
 
-		if (sldrNR) sldrNR->minimum(min);
-		if (sldrNR) sldrNR->maximum(max);
-		if (sldrNR) sldrNR->step(step);
-		if (sldrNR) sldrNR->redraw();
+		if (sldrNR) {
+			set_ranged(sldrNR, progStatus.noise_reduction_val, min, max, step);
+			sldrNR->redraw();
+		}
 
-		if (spnrNR) spnrNR->minimum(min);
-		if (spnrNR) spnrNR->maximum(max);
-		if (spnrNR) spnrNR->step(step);
-		if (spnrNR) spnrNR->redraw();
+		if (spnrNR) {
+			set_ranged(spnrNR, progStatus.noise_reduction_val, min, max, step);
+			spnrNR->redraw();
+		}
 
 		if (selrig->name_ == rig_FT891.name_) {
 			// On the FT-891, the usual definitions of NB and NR buttons
