@@ -1672,7 +1672,7 @@ void TRACED(init_noise_reduction_control)
 			case small_ui :
 				btnNR->hide();
 				if (sldrNR) sldrNR->hide();
-				if (spnrNR) sldrNR->hide();
+				if (spnrNR) spnrNR->hide();
 				break;
 			case wide_ui : case touch_ui : default :
 				btnNR->hide();//deactivate();
