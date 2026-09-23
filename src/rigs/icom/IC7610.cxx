@@ -555,7 +555,7 @@ unsigned long long RIG_IC7610::get_vfoB ()
 		size_t p = replystr.rfind(resp);
 		if (p != std::string::npos) {
 			if (replystr[p+6] == -1)
-				A.freq = 0;
+				B.freq = 0;
 			else
 				B.freq = fm_bcd_be(replystr.substr(p+6), 10);
 		}
