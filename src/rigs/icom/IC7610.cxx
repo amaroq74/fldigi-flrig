@@ -482,8 +482,10 @@ bool RIG_IC7610::check ()
 	return ok;
 }
 
-// FE FE 98 E0 25 00 XX XX XX XX 00 FD
-// FE FE 98 E0 25 01 XX XX XX XX 00 FD
+// FE FE 98 E0 25 00 XX XX XX XX XX FD
+// FE FE 98 E0 25 01 XX XX XX XX XX FD
+//                   || || || || ||_____ 100 MHz digit
+//                   || || || || |______ 1   GHz digit
 //                   || || || ||________ 1   MHz digit
 //                   || || || |_________ 10  MHz digit
 //                   || || ||___________ 10  kHz digit
@@ -492,6 +494,11 @@ bool RIG_IC7610::check ()
 //                   || |_______________ 1   kHz digit
 //                   ||_________________ 1   Hz  digit
 //                   |__________________ 10  Hz  digit
+
+// The 100 MHz and 1 GHz digits are 0 on these rigs, so sending them
+// instead of a hard coded 00 changes nothing the rig can tune - it only
+// lets the rig refuse a frequency it cannot, rather than being handed a
+// lower one that it can.
 
 unsigned long long RIG_IC7610::get_vfoA ()
 {
@@ -509,7 +516,7 @@ unsigned long long RIG_IC7610::get_vfoA ()
 			if (replystr[p+6] == -1)
 				A.freq = 0;
 			else
-				A.freq = fm_bcd_be(replystr.substr(p+6), 8);
+				A.freq = fm_bcd_be(replystr.substr(p+6), 10);
 		}
 	}
 
@@ -518,7 +525,7 @@ unsigned long long RIG_IC7610::get_vfoA ()
 	return A.freq;
 }
 
-// 00 XX XX XX XX 00
+// 00 XX XX XX XX XX
 
 void RIG_IC7610::set_vfoA (unsigned long long freq)
 {
@@ -526,8 +533,7 @@ void RIG_IC7610::set_vfoA (unsigned long long freq)
 
 	cmd.assign(pre_to).append("\x25");
 	cmd += '\x00';
-	cmd.append( to_bcd_be( freq, 8) );
-	cmd += '\x00';
+	cmd.append( to_bcd_be( freq, 10) );
 	cmd.append( post );
 	waitFB("set vfo A");
 
@@ -551,7 +557,7 @@ unsigned long long RIG_IC7610::get_vfoB ()
 			if (replystr[p+6] == -1)
 				A.freq = 0;
 			else
-				B.freq = fm_bcd_be(replystr.substr(p+6), 8);
+				B.freq = fm_bcd_be(replystr.substr(p+6), 10);
 		}
 	}
 
@@ -560,7 +566,7 @@ unsigned long long RIG_IC7610::get_vfoB ()
 	return B.freq;
 }
 
-// 01 xx xx xx xx 00
+// 01 xx xx xx xx xx
 
 void RIG_IC7610::set_vfoB (unsigned long long freq)
 {
@@ -568,8 +574,7 @@ void RIG_IC7610::set_vfoB (unsigned long long freq)
 
 	cmd.assign(pre_to).append("\x25");
 	cmd += '\x01';
-	cmd.append( to_bcd_be( freq, 8 ) );
-	cmd += '\x00';
+	cmd.append( to_bcd_be( freq, 10 ) );
 	cmd.append( post );
 	waitFB("set vfo B");
 
