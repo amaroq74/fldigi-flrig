@@ -36,6 +36,7 @@
 #  include <netinet/in.h>
 #else
 #  include <winsock2.h>
+#  include <ws2tcpip.h>
 #endif
 
 #include <string>

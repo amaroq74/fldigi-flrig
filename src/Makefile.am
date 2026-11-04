@@ -513,15 +513,9 @@ EXTRA_DIST = \
 # Additional non-source files that are distributed
 # Additional source files that support non-Linux cross compilation
 EXTRA_DIST += \
-	$(srcdir)/../data/flrig.desktop \
-	$(srcdir)/../data/flrig.xpm \
-	$(srcdir)/../data/win32/fl_app.nsi \
-	$(srcdir)/../data/win32/flrig.ico \
-	$(srcdir)/../scripts/mknsisinst.sh \
-	$(srcdir)/../scripts/buildmxe.sh \
-	$(srcdir)/../scripts/builddist.sh \
-	$(srcdir)/../data/mac/Info.plist.in \
-	$(srcdir)/../data/mac/flrig.icns \
-	$(srcdir)/../scripts/mkappbundle.sh \
 	$(FLRIG_WIN32_SRC) \
 	$(FLRIG_FL_SRC)
+
+EXTRA_DIST += \
+	CMakeLists.txt
+
