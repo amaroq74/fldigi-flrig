@@ -280,7 +280,7 @@ void init_linux_port_combos() {
 	char ttyname[512];
 
 	for (size_t i = 0; i < sizeof(tty_fmt)/sizeof(*tty_fmt); i++) {
-		for (unsigned j = 0; j < 8; j++) {
+		for (unsigned j = 0; j < 20; j++) {
 			snprintf(ttyname, sizeof(ttyname), tty_fmt[i], j);
 			if ( !(stat(ttyname, &st) == 0 && S_ISCHR(st.st_mode)) )
 				continue;
