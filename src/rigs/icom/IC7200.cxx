@@ -426,41 +426,6 @@ int RIG_IC7200::get_split()
 }
 
 // Tranceiver PTT on/off
-void RIG_IC7200::set_PTT_control(int val)
-{
-	cmd = pre_to;
-	cmd += '\x1c';
-	cmd += '\x00';
-	cmd += (val ? '\x01' : '\x00');
-	cmd.append( post );
-	set_trace(1,"set PTT");
-	if (val)
-		waitFB("set ptt ON");
-	else
-		waitFB("set ptt OFF");
-	ptt_ = val;
-	seth();
-}
-
-int RIG_IC7200::get_PTT()
-{
-	cmd = pre_to;
-	cmd += '\x1c'; cmd += '\x00';
-	std::string resp = pre_fm;
-	resp += '\x1c'; resp += '\x00';
-	cmd.append(post);
-
-	get_trace(1, "get PTT");
-	if (waitFOR(8, "get PTT")) {
-		size_t p = replystr.rfind(resp);
-		if (p != std::string::npos)
-			ptt_ = replystr[p + 6];
-	}
-	geth();
-
-	return ptt_;
-}
-
 // Volume control val 0 ... 100
 void RIG_IC7200::set_volume_control(int val)
 {

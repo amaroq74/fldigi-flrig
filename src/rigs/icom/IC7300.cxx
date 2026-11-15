@@ -1529,38 +1529,6 @@ void RIG_IC7300::set_cw_vol()
 }
 
 // Tranceiver PTT on/off
-void RIG_IC7300::set_PTT_control(int val)
-{
-	cmd = pre_to;
-	cmd += '\x1c';
-	cmd += '\x00';
-	cmd += (unsigned char) val;
-	cmd.append( post );
-	set_trace(1, "set PTT");
-	waitFB("set ptt");
-	seth();
-	ptt_ = val;
-}
-
-int RIG_IC7300::get_PTT()
-{
-	cmd = pre_to;
-	cmd += '\x1c'; cmd += '\x00';
-	std::string resp = pre_fm;
-	resp += '\x1c'; resp += '\x00';
-	cmd.append(post);
-
-	ret = waitFOR(8, "get PTT");
-	igett("ptt");
-
-	if (ret) {
-		size_t p = replystr.rfind(resp);
-		if (p != std::string::npos)
-			ptt_ = replystr[p + 6];
-	}
-	return ptt_;
-}
-
 // Volume control val 0 ... 100
 void RIG_IC7300::set_volume_control(int val)
 {
