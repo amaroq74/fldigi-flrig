@@ -215,6 +215,9 @@ void RIG_ICOM::set_PTT_control(int val)
 		cmd += static_cast<unsigned char>(val);
 		cmd.append(post);
 		waitFB("set ptt");
+		set_trace(5, name_.c_str(),
+			" S: ", str2hex(cmd.c_str(), cmd.length()),
+			" R: ", str2hex(replystr.c_str(), replystr.length()));
 		ptt_ = val;
 		return;
 	}
@@ -233,6 +236,9 @@ void RIG_ICOM::set_PTT_control(int val)
 	cmd += (unsigned char) val;
 	cmd.append(post);
 	const bool received = waitFB("set ptt");
+	set_trace(5, name_.c_str(),
+		" S: ", str2hex(cmd.c_str(), cmd.length()),
+		" R: ", str2hex(replystr.c_str(), replystr.length()));
 	isett("set PTT");
 	// waitFOR accepts a framed response, so validate the actual ACK.
 	const std::string ack = pre_fm + std::string("\xFB\xFD", 2);
@@ -260,7 +266,11 @@ int RIG_ICOM::get_PTT()
 		cmd.append(post);
 		std::string resp = pre_fm;
 		resp.append("\x1c\x00", 2);
-		if (waitFOR(8, "get PTT")) {
+		const bool received = waitFOR(8, "get PTT");
+		get_trace(5, name_.c_str(),
+			" S: ", str2hex(cmd.c_str(), cmd.length()),
+			" R: ", str2hex(replystr.c_str(), replystr.length()));
+		if (received) {
 			size_t p = replystr.rfind(resp);
 			if (p != std::string::npos && p + 6 < replystr.size()) {
 				ptt_ = static_cast<unsigned char>(replystr[p + 6]);
@@ -277,8 +287,10 @@ int RIG_ICOM::get_PTT()
 	std::string resp = pre_fm;
 	resp += '\x1c'; resp += '\x00';
 	cmd.append(post);
-	get_trace(1, "get PTT");
-	int ret = waitFOR(8, "get PTT");
+	const bool ret = waitFOR(8, "get PTT");
+	get_trace(5, name_.c_str(),
+		" S: ", str2hex(cmd.c_str(), cmd.length()),
+		" R: ", str2hex(replystr.c_str(), replystr.length()));
 	igett("");
 	if (ret) {
 		size_t p = replystr.rfind(resp);
