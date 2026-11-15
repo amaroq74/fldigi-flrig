@@ -80,7 +80,7 @@ public:
 	void selectB();
 	int  get_vfoAorB();
 
-	void set_slice(int val);
+	void set_slice(int val) override;
 	int  get_slice();
 
 	void set_split(bool val);

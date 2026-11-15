@@ -2431,20 +2431,15 @@ void cb_sdr2_A(Fl_Light_Button * b, void *)
 void cb_sdr2_B(Fl_Light_Button * b, void *)
 {
 	guard_lock B(&mutex_serial);
+
 	if (b->value()) {
 		btnB->label("Rx 2");
-		if (selrig->name_ == rig_tci_sundx.name_)
-			rig_tci_sundx.set_slice(1);
-		else
-			rig_tci_sunpro.set_slice(1);
-	}
-	else {
+		selrig->set_slice(1);
+	} else {
 		btnB->label("Rx 1");
-		if (selrig->name_ == rig_tci_sundx.name_)
-			rig_tci_sundx.set_slice(0);
-		else
-			rig_tci_sunpro.set_slice(0);
+		selrig->set_slice(0);
 	}
+
 	btnB->redraw_label();
 	updateUI((void *)0);
 }

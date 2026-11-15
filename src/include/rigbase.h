@@ -871,6 +871,9 @@ double vfo_;
 
 // QCX+ menu system
 	virtual std::string read_menu(int, int);
+
+	virtual void set_slice(int val) {}
+
 };
 
 // IC-7000 CAT ground stop: application-wide, latched until process restart.
