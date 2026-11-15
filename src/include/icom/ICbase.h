@@ -45,6 +45,10 @@ public:
 		ICOMrig = true;
 	}
 	virtual ~RIG_ICOM() {}
+	// Opt-in: only backends with validated CI-V PTT semantics.
+	virtual bool cat_ptt_ground_stop_supported() const { return false; }
+	virtual void set_PTT_control(int val);
+	virtual int get_PTT();
 	void checkresponse();
 	bool sendICcommand(std::string str, int nbr);
 	bool  waitFB(const char *sz, ullint timeout = 500);

@@ -873,6 +873,14 @@ double vfo_;
 	virtual std::string read_menu(int, int);
 };
 
+// IC-7000 CAT ground stop: application-wide, latched until process restart.
+// No protocol interpretation is performed by these functions.
+bool cat_ground_stop_active();
+bool cat_ground_stop_tx_armed();
+void cat_ground_stop_arm_tx();
+void cat_ground_stop_disarm_tx();
+void cat_ground_stop_fault(const char *operation);
+
 extern rigbase *rigs[];
 
 extern char bcdval[];

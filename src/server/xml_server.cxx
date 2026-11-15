@@ -311,6 +311,10 @@ public:
 
 	void execute(XmlRpcValue& params, XmlRpcValue& result) { 
 		Fl::awake(connection_ON);
+		if (cat_ground_stop_active()) {
+			result = -1; // Unknown PTT state; no CAT access.
+			return;
+		}
 
 		std::stringstream s;
 		long start = zmsec();
@@ -1853,6 +1857,10 @@ public:
 
 		void execute(XmlRpcValue& params, XmlRpcValue& result) { 
 		Fl::awake(connection_ON);
+		if (cat_ground_stop_active()) {
+			result = 0; // Rejected; operator must restart flrig.
+			return;
+		}
 
 		if (!xcvr_online || disable_xmlrpc->value()) {
 			result = 0;
@@ -1904,6 +1912,10 @@ public:
 
 	void execute(XmlRpcValue& params, XmlRpcValue& result) { 
 		Fl::awake(connection_ON);
+		if (cat_ground_stop_active()) {
+			result = 0; // Rejected; operator must restart flrig.
+			return;
+		}
 
 		if (!xcvr_online || disable_xmlrpc->value()) {
 			result = 0;
@@ -1924,6 +1936,10 @@ public:
 			guard_lock ser_lock (&mutex_serial, "xml set ptt");
 			int n = 0;
 			rigPTT(val);
+			if (cat_ground_stop_active()) {
+				result = 0;
+				return;
+			}
 			for (n = 0; n < 20; n++) {
 				if (val == check_ptt()) break;
 				MilliSleep(5);
@@ -1949,6 +1965,10 @@ public:
 
 	void execute(XmlRpcValue& params, XmlRpcValue& result) { 
 		Fl::awake(connection_ON);
+		if (cat_ground_stop_active()) {
+			result = 0; // Rejected; operator must restart flrig.
+			return;
+		}
 
 		if (!xcvr_online || disable_xmlrpc->value()) {
 			result = 0;

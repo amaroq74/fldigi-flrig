@@ -112,6 +112,20 @@ int CW_ptt = 0;
 
 void rigPTT(bool on)
 {
+	// Never initiate a new TX after a CAT ground stop, even via XML-RPC.
+	// OFF is not blocked here: independent DTR/RTS/GPIO release may help.
+	if (on && cat_ground_stop_active()) {
+		LOG_ERROR("GROUND STOP: PTT-ON rejected");
+		return;
+	}
+	// In CAT mode, no further CI-V command is permitted after ground stop.
+	if (cat_ground_stop_active() &&
+		(progStatus.serial_catptt == PTT_BOTH ||
+		 progStatus.serial_catptt == PTT_SET)) {
+		LOG_ERROR("GROUND STOP: CAT PTT command rejected");
+		return;
+	}
+
 	if (progStatus.xmlrpc_rig) {
 		xmlrpc_ptt(on);
 		return;

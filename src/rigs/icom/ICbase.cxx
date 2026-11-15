@@ -109,6 +109,11 @@ void RIG_ICOM::ICtrace(std::string cmd, std::string hexstr)
 
 bool RIG_ICOM::waitFOR(size_t n, const char *sz, ullint timeout)
 {
+	const bool protected_ic7000 = cat_ptt_ground_stop_supported();
+	if (protected_ic7000 && cat_ground_stop_active()) {
+		return false;
+	}
+
 	static char sztemp[200];
 	memset(sztemp, 0, 200);
 	std::string check = "1234";
@@ -139,6 +144,7 @@ bool RIG_ICOM::waitFOR(size_t n, const char *sz, ullint timeout)
 
 	if(!progStatus.use_tcpip && !RigSerial->IsOpen()) {
 		LOG_DEBUG("TEST %s", sz);
+		if (protected_ic7000) cat_ground_stop_fault(sz);
 		return false;
 	}
 	   if (progStatus.use_tcpip) {
@@ -174,6 +180,7 @@ bool RIG_ICOM::waitFOR(size_t n, const char *sz, ullint timeout)
 
 		if (replystr.rfind(bad) != std::string::npos) {
 			LOG_ERROR("%s: BAD response; %s", sz, str2hex(replystr.c_str(), replystr.length()));
+			if (protected_ic7000) cat_ground_stop_fault(sz);
 			return false;
 		}
 		pcheck = replystr.rfind(check);
@@ -192,12 +199,101 @@ bool RIG_ICOM::waitFOR(size_t n, const char *sz, ullint timeout)
 		MilliSleep(1);
 	}
 
+	if (protected_ic7000) cat_ground_stop_fault(sz);
 	LOG_ERROR("%s: FAILED in %d msec; %s", 
 			sz,
 			(int)(zmsec() - tstart),
 			str2hex(replystr.c_str(), replystr.length()));
 	return false;
 }
+
+void RIG_ICOM::set_PTT_control(int val)
+{
+	if (!cat_ptt_ground_stop_supported()) {
+		cmd = pre_to;
+		cmd.append("\x1c\x00", 2);
+		cmd += static_cast<unsigned char>(val);
+		cmd.append(post);
+		waitFB("set ptt");
+		ptt_ = val;
+		return;
+	}
+
+	if (cat_ground_stop_active()) {
+		LOG_ERROR("GROUND STOP: Icom PTT command inhibited");
+		return;
+	}
+	// An unconfirmed ON may have keyed the radio. Arm before sending.
+	if (val) {
+		cat_ground_stop_arm_tx();
+	}
+	cmd = pre_to;
+	cmd += '\x1c';
+	cmd += '\x00';
+	cmd += (unsigned char) val;
+	cmd.append(post);
+	const bool received = waitFB("set ptt");
+	isett("set PTT");
+	// waitFOR accepts a framed response, so validate the actual ACK.
+	const std::string ack = pre_fm + std::string("\xFB\xFD", 2);
+	if (!received || replystr.find(ack) == std::string::npos) {
+		cat_ground_stop_fault("Icom PTT ACK missing/invalid");
+		return;
+	}
+	// Do not claim RX until a separate state query verifies OFF.
+	if (!val) {
+		if (get_PTT() == 0 && !cat_ground_stop_active()) {
+			cat_ground_stop_disarm_tx();
+		} else {
+			cat_ground_stop_fault("Icom PTT-OFF not confirmed");
+		}
+	} else {
+		ptt_ = 1;
+	}
+}
+
+int RIG_ICOM::get_PTT()
+{
+	if (!cat_ptt_ground_stop_supported()) {
+		cmd = pre_to;
+		cmd.append("\x1c\x00", 2);
+		cmd.append(post);
+		std::string resp = pre_fm;
+		resp.append("\x1c\x00", 2);
+		if (waitFOR(8, "get PTT")) {
+			size_t p = replystr.rfind(resp);
+			if (p != std::string::npos && p + 6 < replystr.size()) {
+				ptt_ = static_cast<unsigned char>(replystr[p + 6]);
+			}
+		}
+		return ptt_;
+	}
+
+	if (cat_ground_stop_active()) {
+		return 1; // Unknown physical state; conservative, not verified.
+	}
+	cmd = pre_to;
+	cmd += '\x1c'; cmd += '\x00';
+	std::string resp = pre_fm;
+	resp += '\x1c'; resp += '\x00';
+	cmd.append(post);
+	get_trace(1, "get PTT");
+	int ret = waitFOR(8, "get PTT");
+	igett("");
+	if (ret) {
+		size_t p = replystr.rfind(resp);
+		if (p != std::string::npos &&
+			p + 7 < replystr.size() &&
+			replystr[p + 7] == '\xFD' &&
+			(replystr[p + 6] == 0 || replystr[p + 6] == 1)) {
+			ptt_ = static_cast<unsigned char>(replystr[p + 6]);
+			return ptt_;
+		}
+		cat_ground_stop_fault("Icom invalid PTT status response");
+	}
+	return cat_ground_stop_active() ? 1 : ptt_;
+}
+
 
 // waitFB - This function sends the command in the 'cmd' member string (via 'waitFOR'),
 //          specifying the number of bytes in the expected resposne.  'waitFOR' already

@@ -21,6 +21,7 @@
 #include "config.h"
 #include "compat.h" // Must precede all FL includes
 
+#include <atomic>
 #include <stdlib.h>
 #include <iostream>
 #include <fstream>
@@ -69,6 +70,68 @@
 //void initTabs();
 
 rigbase *selrig = rigs[0];
+
+// Only the IC-7000 backend currently reports CAT failures to this latch.
+// The state is independent of the normal polling enable/disable control.
+static std::atomic<bool> cat_stop(false);
+static std::atomic<bool> cat_tx_armed(false);
+static std::atomic<bool> cat_dialog_queued(false);
+
+bool cat_ground_stop_active()
+{
+	return cat_stop.load();
+}
+
+bool cat_ground_stop_tx_armed()
+{
+	return cat_tx_armed.load();
+}
+
+void cat_ground_stop_arm_tx()
+{
+	cat_tx_armed.store(true);
+}
+
+void cat_ground_stop_disarm_tx()
+{
+	if (!cat_stop.load()) {
+		cat_tx_armed.store(false);
+	}
+}
+
+static void cat_ground_stop_dialog(void *)
+{
+	fl_alert2("CAT COMMUNICATION FAILURE DURING TRANSMISSION\n\n"
+		"The transceiver may still be transmitting.\n"
+		"IMMEDIATELY check the radio and manually disable TX.\n\n"
+		"Possible RF interference or CAT interface failure.\n"
+		"Check cabling, grounding and common-mode choking.\n\n"
+		"flrig has inhibited CAT control. Verify RX at the radio.\n"
+		"Acknowledge this warning to EXIT flrig.\n"
+		"Restart only after correcting the problem.");
+
+	// Do not use cbExit(): it can restore radio settings and issue CAT
+	// commands. The operator has acknowledged the warning; terminate
+	// without invoking the normal transceiver shutdown sequence.
+	LOG_ERROR("GROUND STOP: operator acknowledged; terminating flrig");
+	std::fflush(NULL);
+	std::exit(EXIT_FAILURE);
+}
+
+void cat_ground_stop_fault(const char *operation)
+{
+	if (!cat_tx_armed.load()) {
+		return;
+	}
+	if (!cat_stop.exchange(true)) {
+		LOG_ERROR("GROUND STOP: IC-7000 CAT failure during TX: %s",
+			operation ? operation : "unknown operation");
+		if (!cat_dialog_queued.exchange(true)) {
+			Fl::awake(cat_ground_stop_dialog);
+		}
+	}
+}
+
 
 extern bool test;
 void init_notch_control();
@@ -1827,7 +1890,8 @@ void * serial_thread_loop(void *d)
 			break;
 		}
 
-		if (bypass_serial_thread_loop || disable_polling->value()) {
+		if (cat_ground_stop_active() || bypass_serial_thread_loop ||
+			disable_polling->value()) {
 			goto serial_bypass_loop;
 		}
 
@@ -1856,7 +1920,7 @@ void * serial_thread_loop(void *d)
 			}
 			Fl::awake(show_meters, (void *)1);
 
-			if (progStatus.poll_frequency) {
+			if (!cat_ground_stop_active() && progStatus.poll_frequency) {
 				MilliSleep(10);
 				poll_interval -= 10;
 				guard_lock lk( &mutex_serial,
@@ -1865,6 +1929,7 @@ void * serial_thread_loop(void *d)
 			}
 
 			while ( tx_polling->poll != NULL ) {
+				if (cat_ground_stop_active()) break;
 				Fl::awake();
 				if (	!(PTT ||
 					  (cwio_process == SEND) ||

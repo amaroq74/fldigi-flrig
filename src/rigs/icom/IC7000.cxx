@@ -1027,125 +1027,17 @@ void RIG_IC7000::set_compression(int on, int val)
 	}
 }
 
-// IC-7000 CAT ground stop.  Process lifetime latch; restart flrig only after
-// the operator has independently disabled TX and corrected the fault.
-// No automatic retransmission of PTT-OFF is attempted.
-static bool ic7000_ground_stop = false;
-static unsigned ic7000_ptt_read_failures = 0;
-
-// A status read is valid only when the complete CI-V PTT response is present.
-// Do not use the cached ptt_ value to confirm an OFF transition.
-static bool ic7000_ptt_reply(const std::string& reply,
-                            const std::string& prefix, int& state)
-{
-    size_t pos = reply.rfind(prefix);
-    if (pos == std::string::npos || pos + prefix.size() + 2 > reply.size()) {
-        return false;
-    }
-    unsigned char value = reply[pos + prefix.size()];
-    unsigned char end = reply[pos + prefix.size() + 1];
-    if (end != 0xfd || value > 1) {
-        return false;
-    }
-    state = value;
-    return true;
-}
-
+// Tranceiver PTT on/off
+// IC-7000 inherits an older IC-746 PTT override. Explicitly delegate to
+// the validated common CI-V implementation in RIG_ICOM.
 void RIG_IC7000::set_PTT_control(int val)
 {
-    if (val && ic7000_ground_stop) {
-        LOG_ERROR("IC-7000 GROUND STOP: PTT-ON inhibited. "
-                  "Disable TX at radio; check CAT/RFI; restart flrig "
-                  "only after operator verification.");
-        return;
-    }
-
-    cmd = pre_to;
-    cmd += '\x1c';
-    cmd += '\x00';
-    cmd += (unsigned char) val;
-    cmd.append(post);
-    bool ack = waitFB("set ptt");
-    isett("set PTT");
-
-    if (val) {
-        if (ack) {
-            ptt_ = 1;
-        } else {
-            LOG_ERROR("IC-7000 PTT-ON acknowledgment missing; "
-                      "actual transmitter state unknown");
-        }
-        return;
-    }
-
-    // One readback, not a retry.  It also distinguishes a lost ACK
-    // from a lost command when the status channel is still working.
-    cmd = pre_to;
-    cmd += '\x1c';
-    cmd += '\x00';
-    cmd.append(post);
-    std::string prefix = pre_fm;
-    prefix += '\x1c';
-    prefix += '\x00';
-    bool got = waitFOR(8, "verify PTT OFF");
-    int actual = -1;
-    bool valid = got && ic7000_ptt_reply(replystr, prefix, actual);
-    if (valid && actual == 0) {
-        ptt_ = 0;
-        ic7000_ptt_read_failures = 0;
-        if (!ack) {
-            LOG_ERROR("IC-7000 PTT-OFF ACK missing, "
-                      "but independent readback confirms RX");
-        }
-        return;
-    }
-
-    // Conservative result: unknown is not OFF.  A successful readback
-    // reporting TX is sufficient to ground-stop immediately.
-    ptt_ = 1;
-    if (!valid) {
-        ++ic7000_ptt_read_failures;
-        LOG_ERROR("IC-7000 PTT-OFF UNCONFIRMED: ACK=%d, "
-                  "status query failed (%u consecutive).",
-                  ack ? 1 : 0, ic7000_ptt_read_failures);
-    } else {
-        LOG_ERROR("IC-7000 PTT-OFF FAILED: radio still reports TX; "
-                  "ACK=%d", ack ? 1 : 0);
-    }
-    ic7000_ground_stop = true;
-    LOG_ERROR("IC-7000 GROUND STOP: transmitter may remain keyed. "
-              "DISABLE TX AT RADIO. Possible CAT RFI or serial fault. "
-              "Check interface and feedline choking. "
-              "Restart flrig only after operator verification.");
+	RIG_ICOM::set_PTT_control(val);
 }
 
 int RIG_IC7000::get_PTT()
 {
-    cmd = pre_to;
-    cmd += '\x1c';
-    cmd += '\x00';
-    std::string prefix = pre_fm;
-    prefix += '\x1c';
-    prefix += '\x00';
-    cmd.append(post);
-    get_trace(1, "get PTT");
-    ret = waitFOR(8, "get PTT");
-    igett("");
-    int actual = -1;
-    if (ret && ic7000_ptt_reply(replystr, prefix, actual)) {
-        ic7000_ptt_read_failures = 0;
-        if (!ic7000_ground_stop) {
-            ptt_ = actual;
-        }
-    } else if (ptt_ || ic7000_ground_stop) {
-        ++ic7000_ptt_read_failures;
-        if (ic7000_ptt_read_failures == 3) {
-            LOG_ERROR("IC-7000: three consecutive PTT status failures "
-                      "while TX is possible; check CAT cabling and RFI");
-        }
-    }
-    // During ground stop, never report OFF through the XML-RPC interface.
-    return ic7000_ground_stop ? 1 : ptt_;
+	return RIG_ICOM::get_PTT();
 }
 
 void RIG_IC7000::set_pbt_inner(int val)
