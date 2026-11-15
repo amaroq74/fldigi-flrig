@@ -887,6 +887,7 @@ void cat_ground_stop_fault(const char *operation);
 struct rig_entry {
 	rigbase *rig;
 	const std::string *name;
+	const char *symbol;
 };
 
 extern rig_entry rigs[];
