@@ -258,12 +258,26 @@ void init_linux_port_combos() {
 	struct stat st;
 	glob_t gbuf;
 
-	glob("/dev/serial/by-id/*", 0, NULL, &gbuf);
-	for (size_t j = 0; j < gbuf.gl_pathc; j++) {
-		if ( !(stat(gbuf.gl_pathv[j], &st) == 0 && S_ISCHR(st.st_mode)) ||
-		     strstr(gbuf.gl_pathv[j], "modem") )
-			continue;
-		add_combos( gbuf.gl_pathv[j] );
+	if (glob("/dev/serial/by-id/*", 0, NULL, &gbuf) == 0) {
+		for (size_t j = 0; j < gbuf.gl_pathc; j++) {
+			if (!(stat(gbuf.gl_pathv[j], &st) == 0 &&
+				  S_ISCHR(st.st_mode)) ||
+				strstr(gbuf.gl_pathv[j], "modem")) {
+				continue;
+			}
+			add_combos(gbuf.gl_pathv[j]);
+		}
+	}
+	globfree(&gbuf);
+
+	if (glob("/tmp/flrig-serial/*", 0, NULL, &gbuf) == 0) {
+		for (size_t j = 0; j < gbuf.gl_pathc; j++) {
+			if (!(stat(gbuf.gl_pathv[j], &st) == 0 &&
+			      S_ISCHR(st.st_mode))) {
+				continue;
+			}
+			add_combos(gbuf.gl_pathv[j]);
+		}
 	}
 	globfree(&gbuf);
 
