@@ -367,34 +367,6 @@ void RIG_IC756PRO2::get_vol_min_max_step(int &min, int &max, int &step)
 }
 
 // Tranceiver PTT on/off
-void RIG_IC756PRO2::set_PTT_control(int val)
-{
-	cmd = pre_to;
-	cmd += '\x1c';
-	cmd += '\x00';
-	cmd += (unsigned char) val;
-	cmd.append( post );
-	waitFB("set ptt");
-	ptt_ = val;
-	set_trace(2, "set_PTT()", str2hex(cmd.c_str(), cmd.length()));
-}
-
-int RIG_IC756PRO2::get_PTT()
-{
-	cmd = pre_to;
-	cmd += '\x1c'; cmd += '\x00';
-	std::string resp = pre_fm;
-	resp += '\x1c'; resp += '\x00';
-	cmd.append(post);
-	if (waitFOR(8, "get PTT")) {
-		size_t p = replystr.rfind(resp);
-		if (p != std::string::npos)
-			ptt_ = replystr[p + 6];
-	}
-	get_trace(2, "get_PTT()", str2hex(replystr.c_str(), replystr.length()));
-	return ptt_;
-}
-
 // changed noise blanker to noise reduction
 void RIG_IC756PRO2::set_noise(bool val)
 {
