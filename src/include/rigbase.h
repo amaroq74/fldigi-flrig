@@ -881,7 +881,12 @@ void cat_ground_stop_arm_tx();
 void cat_ground_stop_disarm_tx();
 void cat_ground_stop_fault(const char *operation);
 
-extern rigbase *rigs[];
+struct rig_entry {
+	rigbase *rig;
+	const std::string *name;
+};
+
+extern rig_entry rigs[];
 
 extern char bcdval[];
 

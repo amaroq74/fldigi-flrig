@@ -346,7 +346,7 @@ void cbCIV()
 {
 	int picked = selectRig->index();
 	int adr = 0;
-	rigbase *srig = rigs[picked];
+	rigbase *srig = rigs[picked].rig;
 	sscanf(txtCIV->value(), "0x%2X", &adr);
 	progStatus.CIV = adr;
 	srig->adjustCIV(progStatus.CIV);

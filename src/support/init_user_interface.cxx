@@ -2870,8 +2870,8 @@ void TRACED(initRigCombo)
 
 	selectRig->clear();
 	int i = 0;
-	while (rigs[i] != NULL) {
-		selectRig->add(rigs[i]->name_.c_str(), (void*)rigs[i]);
+	while (rigs[i].rig != NULL) {
+		selectRig->add(rigs[i].name->c_str(), (void*)rigs[i].rig);
 		i++;
 	}
 

@@ -1767,10 +1767,10 @@ bool status::loadXcvrState(std::string xcvr)
 			xcvr_serial_port.insert(0, "/dev/");
 
 		i = 0;
-		selrig = rigs[i];
-		while (rigs[i] != NULL) {
-			if (xcvr == rigs[i]->name_) {
-				selrig = rigs[i];
+		selrig = rigs[i].rig;
+		while (rigs[i].rig != NULL) {
+			if (xcvr == *rigs[i].name) {
+				selrig = rigs[i].rig;
 				break;
 			}
 			i++;

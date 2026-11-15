@@ -69,7 +69,7 @@
 
 //void initTabs();
 
-rigbase *selrig = rigs[0];
+rigbase *selrig = rigs[0].rig;
 
 // Only the IC-7000 backend currently reports CAT failures to this latch.
 // The state is independent of the normal polling enable/disable control.
