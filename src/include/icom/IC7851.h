@@ -104,9 +104,6 @@ public:
 
 	void get_pc_min_max_step(double &min, double &max, double &step);
 
-	void set_PTT_control(int val);
-	int  get_PTT();
-
 	int  get_smeter();
 	int  get_power_out(void);
 	int  get_swr(void);
