@@ -37,7 +37,7 @@
 */
 
 #include "tentec/TT516.h"
-#include "support.h"
+#include "rig_support.h"
 
 static const char TT516name_[] = "TT-516";
 

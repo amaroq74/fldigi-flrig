@@ -19,7 +19,7 @@
 // ----------------------------------------------------------------------------
 
 #include "kenwood/TS450S.h"
-#include "support.h"
+#include "rig_support.h"
 
 static const char TS450Sname_[] = "TS-450S";
 

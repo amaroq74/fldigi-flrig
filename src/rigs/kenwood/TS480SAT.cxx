@@ -19,7 +19,7 @@
 // ----------------------------------------------------------------------------
 
 #include "kenwood/TS480SAT.h"
-#include "support.h"
+#include "rig_support.h"
 
 static const char TS480SATname_[] = "TS-480SAT";
 

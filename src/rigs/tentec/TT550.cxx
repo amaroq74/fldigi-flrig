@@ -30,10 +30,18 @@
 #include <queue>
 
 #include "tentec/TT550.h"
-#include "support.h"
 #include "util.h"
 #include "debug.h"
 #include "trace.h"
+
+/*
+ * The TT550 is a headless transceiver.
+ *
+ * flrig provides its complete operator interface, including
+ * controls, metering, and UI callbacks. This implementation
+ * therefore requires the application support interface.
+ */
+#include "support.h"
 
 #include "rigbase.h"
 #include "rig.h"

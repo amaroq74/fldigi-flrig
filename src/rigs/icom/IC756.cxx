@@ -24,7 +24,7 @@
 #include "debug.h"
 #include "status.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 //======================================================================
 static inline void minmax(int min, int max, int &val)

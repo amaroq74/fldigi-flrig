@@ -19,7 +19,7 @@
 // ----------------------------------------------------------------------------
 
 #include "kenwood/TrxAVR.h"
-#include "support.h"
+#include "rig_support.h"
 
 static const char TRXAVRname_[] = "TrxAVR";
 

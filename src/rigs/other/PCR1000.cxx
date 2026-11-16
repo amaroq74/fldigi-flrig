@@ -50,7 +50,7 @@
 
 #include "config.h"
 #include "other/PCR1000.h"
-#include "support.h"
+#include "rig_support.h"
 
 #define PCR_WAIT 100
 

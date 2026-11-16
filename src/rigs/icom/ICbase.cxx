@@ -29,7 +29,7 @@
 #include "threads.h"
 #include "socket_io.h"
 #include "serial.h"
-#include "support.h"
+#include "rig_support.h"
 
 #include "xmlrpc_rig.h"
 

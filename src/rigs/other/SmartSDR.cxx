@@ -19,8 +19,17 @@
 // ----------------------------------------------------------------------------
 
 #include "other/SmartSDR.h"
-#include "support.h"
+#include "rig_support.h"
 #include <sstream>
+
+/*
+ * Legacy application VFO dependencies.
+ *
+ * TODO: Replace direct VFO access with synchronized
+ * XCVR_STATE methods.
+ */
+extern XCVR_STATE vfoA;
+extern XCVR_STATE vfoB;
 
 static const char SmartSDRname_[] = "SmartSDR";
 

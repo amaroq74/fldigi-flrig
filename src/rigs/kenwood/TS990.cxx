@@ -24,7 +24,7 @@
 #include "config.h"
 
 #include "kenwood/TS990.h"
-#include "support.h"
+#include "rig_support.h"
 
 #include "debug.h"
 #include <fstream>

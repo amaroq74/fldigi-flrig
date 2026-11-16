@@ -19,7 +19,7 @@
 // ----------------------------------------------------------------------------
 
 #include "elad/FDMDUO.h"
-#include "support.h"
+#include "rig_support.h"
 
 static const char FDMDUOname_[] = "FDM DUO";
 

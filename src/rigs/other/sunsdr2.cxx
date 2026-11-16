@@ -19,7 +19,7 @@
 // ----------------------------------------------------------------------------
 
 #include "other/sunsdr2.h"
-#include "support.h"
+#include "rig_support.h"
 
 static const char SUNSDR2name_[] = "SunSDR";
 

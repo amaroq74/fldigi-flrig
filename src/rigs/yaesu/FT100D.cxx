@@ -21,7 +21,7 @@
 #include "yaesu/FT100D.h"
 #include "rig.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 static const char FT100Dname_[] = "FT-100D";
 static std::vector<std::string>FT100Dmodes_;

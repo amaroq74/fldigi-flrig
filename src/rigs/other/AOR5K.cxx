@@ -23,7 +23,7 @@
 #include "other/AOR5K.h"
 #include "status.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 const char AOR5Kname_[] = "AOR-5000";
 

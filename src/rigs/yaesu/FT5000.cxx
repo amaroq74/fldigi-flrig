@@ -22,7 +22,7 @@
 
 #include "yaesu/FT5000.h"
 #include "debug.h"
-#include "support.h"
+#include "rig_support.h"
 
 enum mFTdx5000 {
   mLSB, mUSB, mCW, mFM, mAM, mRTTY_L, mCW_R, mPKT_L, mRTTY_U, mPKT_FM, mFM_N, mPKT_U };

@@ -31,7 +31,7 @@
 #include "trace.h"
 #include "tod_clock.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 //=============================================================================
 // X6100

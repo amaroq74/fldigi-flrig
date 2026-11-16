@@ -26,7 +26,7 @@
 #include "yaesu/FT450D.h"
 #include "rig.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 #define FL450D_WAIT_TIME 200
 

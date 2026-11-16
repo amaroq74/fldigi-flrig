@@ -21,7 +21,7 @@
 
 #include "yaesu/FT991A.h"
 #include "debug.h"
-#include "support.h"
+#include "rig_support.h"
 
 #define FL991A_WAIT_TIME 200
 

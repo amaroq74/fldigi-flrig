@@ -24,7 +24,7 @@
 #include <iostream>
 
 #include "yaesu/FT857D.h"
-#include "support.h"
+#include "rig_support.h"
 
 #include "trace.h"
 

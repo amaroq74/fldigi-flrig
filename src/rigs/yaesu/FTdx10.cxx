@@ -26,7 +26,7 @@
 
 #include "yaesu/FTdx10.h"
 #include "debug.h"
-#include "support.h"
+#include "rig_support.h"
 
 enum mFTdx10 {
    mLSB, mUSB, mCW_U, mFM, mAM, mRTTY_L, mCW_L, mDATA_L, mRTTY_U, mDATA_FM, mFM_N, mDATA_U, mAM_N, mPSK, mDATA_FMN };

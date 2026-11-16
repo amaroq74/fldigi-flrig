@@ -20,8 +20,17 @@
 // ----------------------------------------------------------------------------
 
 #include "other/PowerSDR.h"
-#include "support.h"
+#include "rig_support.h"
 #include <sstream>
+
+/*
+ * Legacy application VFO dependencies.
+ *
+ * TODO: Replace direct VFO access with synchronized
+ * XCVR_STATE methods.
+ */
+extern XCVR_STATE vfoA;
+extern XCVR_STATE vfoB;
 
 static const char PowerSDRname_[] = "PowerSDR";
 
@@ -1283,8 +1292,9 @@ double RIG_PowerSDR::get_voltmeter()
         timedout = 1;
         val = 0;
         replystr = "No Reply";
-        mtr_VOLTS->labelcolor(fl_rgb_color(200,200,200));
-        mtr_VOLTS->redraw();
+//        mtr_VOLTS->labelcolor(fl_rgb_color(200,200,200));
+//        mtr_VOLTS->redraw();
+		LOG_ERROR("%s", "get_voltmeter() timedout out");
     }
 	showresp(WARN, ASC, "get voltmeter", cmd, replystr);
     return val;
@@ -1315,8 +1325,9 @@ double RIG_PowerSDR::get_idd()
     {
         timedout = 1;
         val = 0;
-        mtr_IDD->labelcolor(fl_rgb_color(200,200,200));
-        mtr_IDD->redraw();
+//        mtr_IDD->labelcolor(fl_rgb_color(200,200,200));
+//        mtr_IDD->redraw();
+		LOG_ERROR("%s", "get_idd() timedout out");
     }
 	showresp(WARN, ASC, "get idd", cmd, replystr);
     return val;

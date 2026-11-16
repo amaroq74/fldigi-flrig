@@ -37,7 +37,7 @@
 */
 
 #include "tentec/TT538.h"
-#include "support.h"
+#include "rig_support.h"
 #include "math.h"
 
 static const char TT538name_[] = "TT-538";

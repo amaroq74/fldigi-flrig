@@ -405,7 +405,9 @@ EXTRA_DIST = \
 	include/rigs.h \
 	include/rigbase.h \
 	include/rig_io.h \
+	include/rig_lookup.h \
 	include/rigpanel.h \
+	include/rig_support.h \
 	include/serial.h \
 	include/socket.h \
 	include/socket_io.h \

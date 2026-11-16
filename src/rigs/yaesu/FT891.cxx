@@ -19,10 +19,11 @@
 // ----------------------------------------------------------------------------
 
 #include <sstream>
+
 #include "yaesu/FT891.h"
 #include "debug.h"
-#include "support.h"
 #include "trace.h"
+#include "rig_support.h"
 
 #define FL891_WAIT_TIME 400
 

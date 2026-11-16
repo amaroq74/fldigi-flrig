@@ -22,7 +22,7 @@
 #include "debug.h"
 #include "status.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 //=============================================================================
 // IC-7700

@@ -19,7 +19,7 @@
 // ----------------------------------------------------------------------------
 
 #include "other/trusdx.h"
-#include "support.h"
+#include "rig_support.h"
 
 static const char TRUSDXname_[] = "truSDX";
 

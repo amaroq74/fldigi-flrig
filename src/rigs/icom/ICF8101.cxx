@@ -24,7 +24,7 @@
 #include "status.h"
 #include "trace.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 //=============================================================================
 // IC-F8101

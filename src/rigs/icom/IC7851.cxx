@@ -20,7 +20,7 @@
 
 #include "icom/IC7851.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 bool IC7851_DEBUG = true;
 

@@ -23,7 +23,7 @@
 #include "stdlib.h"
 
 #include "debug.h"
-#include "support.h"
+#include "rig_support.h"
 
 static const char FT1000name_[] = "FT-1000/D";
 

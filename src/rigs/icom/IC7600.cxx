@@ -21,7 +21,7 @@
 
 #include "icom/IC7600.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 bool IC7600_DEBUG = true;
 

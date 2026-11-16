@@ -19,7 +19,7 @@
 // ----------------------------------------------------------------------------
 
 #include "qrp_labs/QCXplus.h"
-#include "support.h"
+#include "rig_support.h"
 
 static const char QCXPname_[] = "QCX+";
 

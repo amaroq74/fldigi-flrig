@@ -19,7 +19,7 @@
 // ----------------------------------------------------------------------------
 
 #include "kenwood/KENWOOD.h"
-#include "support.h"
+#include "rig_support.h"
 #include "tod_clock.h"
 
 static int ret = 0;

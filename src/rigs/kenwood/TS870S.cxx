@@ -31,7 +31,7 @@
 
 #include "config.h"
 #include "kenwood/TS870S.h"
-#include "support.h"
+#include "rig_support.h"
 
 static const char TS870Sname_[] = "TS-870S";
 

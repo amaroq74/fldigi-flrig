@@ -25,7 +25,18 @@
 #include "status.h"
 #include "trace.h"
 
-#include "support.h"
+#include "rig_support.h"
+
+/*
+ * Legacy UI callbacks.
+ *
+ * These callbacks are scheduled on the FLTK main thread using
+ * Fl::awake(). Keep their declarations local to this implementation
+ * until UI notification interfaces are consolidated.
+ */
+extern void set_ic7610_digi_sel_val(void *);
+extern void set_ic7610_dual_watch(void *);
+
 
 //=============================================================================
 // IC-7610

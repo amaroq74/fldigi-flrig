@@ -19,7 +19,7 @@
 // ----------------------------------------------------------------------------
 
 #include "kenwood/TS2000.h"
-#include "support.h"
+#include "rig_support.h"
 
 static const char TS2000name_[] = "TS-2000";
 

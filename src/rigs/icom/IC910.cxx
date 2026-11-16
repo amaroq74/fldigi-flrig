@@ -20,7 +20,19 @@
 
 #include "icom/IC910.h"
 
-#include "support.h"
+#include "rig_support.h"
+
+/*
+ * Legacy application dependencies.
+ *
+ * The IC-910 implementation directly updates the shared VFO state
+ * and frequency display. These dependencies are retained until
+ * XCVR_STATE access and synchronization are redesigned.
+ *
+ * TODO: Replace direct VFO access with synchronized state methods.
+ */
+extern XCVR_STATE vfoA;
+extern void setFreqDispA(void *);
 
 const char IC910Hname_[] = "IC-910H";
 static std::vector<std::string>IC910Hmodes_;

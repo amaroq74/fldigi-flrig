@@ -22,7 +22,17 @@
 #include "elecraft/KX3.h"
 #include "status.h"
 
-#include "support.h"
+/*
+ * Legacy application dependencies.
+ *
+ * Bandwidth selection accesses shared VFO state directly.
+ *
+ * TODO: Replace direct VFO access with synchronized state methods.
+ */
+extern XCVR_STATE vfoA;
+extern XCVR_STATE vfoB;
+
+#include "rig_support.h"
 
 const char KX3name_[] = "KX3";
 

@@ -78,7 +78,7 @@ IF0000703437000000+000000000020000000;   FSK-R (DIG)
 ======================================================================*/
 
 #include "lab599/TX500.h"
-#include "support.h"
+#include "rig_support.h"
 
 static const char TX500name_[] = "TX500";
 

@@ -23,7 +23,17 @@
 
 #include "yaesu/FTdx1200.h"
 #include "debug.h"
-#include "support.h"
+#include "rig_support.h"
+
+/*
+ * Legacy UI dependency.
+ *
+ * Yaesu band-selection controls are configured during
+ * transceiver initialization.
+ *
+ * TODO: Consolidate rig-specific UI configuration interfaces.
+ */
+extern void enable_yaesu_bandselect(int, bool);
 
 enum mFTdx1200 {
   mLSB, mUSB, mCW, mFM, mAM, mRTTY_L, mCW_R, mDATA_L, mRTTY_U, mFM_N, mDATA_U };

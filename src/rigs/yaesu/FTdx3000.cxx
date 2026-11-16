@@ -23,7 +23,7 @@
 
 #include "yaesu/FTdx3000.h"
 #include "debug.h"
-#include "support.h"
+#include "rig_support.h"
 
 // Set this to enable my updates
 // These relate to how the rig behaves when in split mode.

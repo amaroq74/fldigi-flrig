@@ -19,7 +19,7 @@
 // ----------------------------------------------------------------------------
 
 #include "kenwood/TS950.h"
-#include "support.h"
+#include "rig_support.h"
 #include "trace.h"
 
 static const char TS950name_[] = "TS-950";

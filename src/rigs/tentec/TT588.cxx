@@ -28,7 +28,7 @@
 */
 
 #include "tentec/TT588.h"
-#include "support.h"
+#include "rig_support.h"
 #include "math.h"
 
 #include "debug.h"

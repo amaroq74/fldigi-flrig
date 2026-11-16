@@ -19,7 +19,7 @@
 // ----------------------------------------------------------------------------
 
 #include "other/tcisdr.h"
-#include "support.h"
+#include "rig_support.h"
 
 static const char TCI_SUNDX_name_[] = "SunSDR2-DX/TCI";
 static const char TCI_SUNPRO_name_[] = "SunSDR2-Pro/TCI";

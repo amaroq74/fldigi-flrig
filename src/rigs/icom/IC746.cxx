@@ -20,7 +20,7 @@
 
 #include "icom/IC746.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 //=============================================================================
 // IC-746, IC746PRO

@@ -21,7 +21,7 @@
 #include "config.h"
 
 #include "kenwood/TS590S.h"
-#include "support.h"
+#include "rig_support.h"
 #include "trace.h"
 
 static const char TS590Sname_[] = "TS-590S";

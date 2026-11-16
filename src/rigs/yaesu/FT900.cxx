@@ -28,7 +28,20 @@
 #include "yaesu/FT900.h"
 #include "status.h"
 
-#include "support.h"
+#include "rig_support.h"
+
+/*
+ * Legacy application dependencies.
+ *
+ * VFO selection uses shared application state. The mode/bandwidth
+ * control update is dispatched to the FLTK main thread.
+ *
+ * TODO: Replace direct VFO access with synchronized XCVR_STATE
+ * methods and consolidate UI notification interfaces.
+ */
+extern XCVR_STATE vfoA;
+extern XCVR_STATE vfoB;
+extern void set_Mode_BW_control(void *);
 
 const char FT900name_[] = "FT-900";
 

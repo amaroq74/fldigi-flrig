@@ -27,7 +27,7 @@
 
 #include "gettext.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 //=============================================================================
 // IC-G90v4

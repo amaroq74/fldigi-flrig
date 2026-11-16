@@ -19,7 +19,7 @@
 // ----------------------------------------------------------------------------
 
 #include "kenwood/TS570.h"
-#include "support.h"
+#include "rig_support.h"
 
 static const char TS570name_[] = "TS-570";
 

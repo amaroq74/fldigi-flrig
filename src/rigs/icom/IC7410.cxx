@@ -18,17 +18,19 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 // ----------------------------------------------------------------------------
 
+#include <sstream>
+
 #include "icom/IC7410.h"
 
-#include "support.h"
-
-bool IC7410_DEBUG = true;
+#include "rig_support.h"
 
 //=============================================================================
 // IC-7410
 /*
 
 */
+
+bool IC7410_DEBUG = false; //ctrue;
 
 const char IC7410name_[] = "IC-7410";
 

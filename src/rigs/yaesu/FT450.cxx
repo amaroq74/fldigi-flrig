@@ -24,7 +24,7 @@
 #include "yaesu/FT450.h"
 #include "rig.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 static const char FT450name_[] = "FT-450";
 

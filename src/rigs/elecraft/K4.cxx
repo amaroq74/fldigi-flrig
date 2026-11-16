@@ -21,7 +21,20 @@
 #include "elecraft/K4.h"
 #include "status.h"
 
-#include "support.h"
+#include "rig_support.h"
+
+/*
+ * Legacy application dependencies.
+ *
+ * Bandwidth selection accesses shared VFO state directly.
+ * IF shift updates are dispatched to the FLTK main thread.
+ *
+ * TODO: Replace direct VFO access with synchronized state
+ * methods and consolidate UI notification interfaces.
+ */
+extern XCVR_STATE vfoA;
+extern XCVR_STATE vfoB;
+extern void adjust_if_shift_control(void *);
 
 const char K4name_[] = "K4";
 

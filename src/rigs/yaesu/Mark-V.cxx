@@ -20,7 +20,7 @@
 
 #include "yaesu/Mark-V.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 static const char MARK_Vname_[] = "Mark-V";
 

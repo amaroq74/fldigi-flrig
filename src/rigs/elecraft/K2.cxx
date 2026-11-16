@@ -21,7 +21,7 @@
 //-----------------------------------------------------------------------------
  
 #include "elecraft/K2.h"
-#include "support.h"
+#include "rig_support.h"
 #include "status.h"
 
 #define K2_WAIT 200

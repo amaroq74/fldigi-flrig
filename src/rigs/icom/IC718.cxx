@@ -20,7 +20,7 @@
 
 #include "icom/IC718.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 bool DEBUG_718 = true;
 

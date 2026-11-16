@@ -23,7 +23,7 @@
 
 #include "yaesu/FT2000.h"
 #include "debug.h"
-#include "support.h"
+#include "rig_support.h"
 
 static const char FT2000name_[] = "FT-2000";
 

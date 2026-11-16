@@ -21,7 +21,7 @@
 #include <sstream>
 #include "yaesu/FTX_1.h"
 #include "debug.h"
-#include "support.h"
+#include "rig_support.h"
 #include "trace.h"
 
 #define FTX_1_WAIT_TIME 200

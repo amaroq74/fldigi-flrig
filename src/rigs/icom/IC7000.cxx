@@ -24,7 +24,7 @@
 #include "icom/IC7000.h"
 #include "debug.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 //=============================================================================
 // IC-7000

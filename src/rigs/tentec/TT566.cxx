@@ -23,7 +23,7 @@
 #include "tentec/TT566.h"
 #include "rigbase.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 //=============================================================================
 // TT-566

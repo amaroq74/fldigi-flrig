@@ -27,7 +27,7 @@
 #include "trace.h"
 #include "tod_clock.h"
 
-#include "support.h"
+#include "rig_support.h"
 
 //======================================================================
 // Xiegu X6200 SDR
