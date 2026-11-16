@@ -27,6 +27,8 @@
 
 #include "rig.h"
 #include "support.h"
+#include "tci_io.h"
+#include "tci_io.h"
 #include "util.h"
 #include "debug.h"
 #include "status.h"

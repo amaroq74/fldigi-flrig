@@ -24,6 +24,7 @@
 #include "rigpanel.h"
 #include "gettext.h"
 #include "support.h"
+#include "rig_lookup.h"
 #include "status.h"
 
 Fl_Box *mtr_SMETER = (Fl_Box *)0;
@@ -120,7 +121,7 @@ Fl_Double_Window* win_meters() {
 
 	mtr_ALC = new Fl_Box(2, sigbar_SWR->y() + sigbar_SWR->h() + 2, 206, 20);
 	mtr_ALC->box(FL_FLAT_BOX);
-    if (selrig->name_ == rig_PowerSDR.name_) {
+    if (rig_name_is_model(selrig->name_, "rig_PowerSDR")) {
         mtr_ALC->image(image_alc40db);
     }
     else {

@@ -20,7 +20,7 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 // ----------------------------------------------------------------------------
 
-#include "xiegu/Xiegu-G90.h"
+#include "xiegu/G90.v4.h"
 
 #include <iostream>
 #include <sstream>

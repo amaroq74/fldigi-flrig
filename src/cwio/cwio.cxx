@@ -45,6 +45,7 @@
 #include "cwio.h"
 #include "cwioUI.h"
 #include "support.h"
+#include "rig_lookup.h"
 #include "status.h"
 
 #ifdef __WIN32__
@@ -165,7 +166,7 @@ void send_cwkey(char c)
 	}
 #endif
 
-	if (selrig->name_ == rig_qmx.name_) return QMX_send_char(c);
+	if (rig_name_is_model(selrig->name_, "rig_qmx")) return QMX_send_char(c);
 
 	start_at2 = monotonic_seconds();
 

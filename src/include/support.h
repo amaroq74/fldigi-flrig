@@ -60,7 +60,6 @@
 #include "ui.h"
 #include "tod_clock.h"
 #include "rig.h"
-#include "rigs.h"
 #include "K3_ui.h"
 #include "KX3_ui.h"
 #include "rigpanel.h"

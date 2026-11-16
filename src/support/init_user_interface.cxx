@@ -1,4 +1,6 @@
 #include "rig_lookup.h"
+#include "other/tcisdr.h"
+#include "kenwood/TS870S.h"
 // ----------------------------------------------------------------------------
 // Copyright (C) 2014-2011
 //              David Freese, W1HKJ
