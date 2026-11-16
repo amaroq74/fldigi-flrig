@@ -222,11 +222,6 @@ bool TUNE = false;
 
 int  powerlevel = 0;
 
-std::string printXCVR_STATE(XCVR_STATE data)
-{
-	return data.summary(*selrig);
-}
-
 std::string print_ab()
 {
 	std::string s;
@@ -237,24 +232,15 @@ std::string print_ab()
 	return s;
 }
 
-const char *print(XCVR_STATE data)
-{
-	// Compatibility interface: existing callers receive a stable
-	// per-thread buffer until the next call on that thread.
-	static thread_local std::string result;
-	result = data.dump(*selrig);
-	return result.c_str();
-}
-
 std::string print_all()
 {
 	std::string s;
 	s.assign("\
 =======================================================================\n");
-	s.append(print(vfoA));
+	s.append(vfoA.dump(*selrig));
 	s.append("\
 -----------------------------------------------------------------------\n");
-	s.append(print(vfoB));
+	s.append(vfoB.dump(*selrig));
 	return s;
 }
 
@@ -437,7 +423,7 @@ void read_mode()
 			vfoA.iBW = vfo->iBW = selrig->get_bwA();
 			xml_A.update_bw(vfoA.iBW);
 			Fl::awake(updateBandwidthControl);
-			deb_trace(2, "read_mode(vfoA)", printXCVR_STATE(vfoA).c_str());
+			deb_trace(2, "read_mode(vfoA)", vfoA.summary(*selrig).c_str());
 			last_mode = nu_mode;
 		} else
 			rig_trace(1, "read_mode(vfoA)");
@@ -466,7 +452,7 @@ void read_mode()
 			vfoB.iBW = vfo->iBW = selrig->get_bwB();
 			xml_B.update_bw(vfoB.iBW);
 			Fl::awake(updateBandwidthControl);
-			deb_trace(2, "read_mode(vfoB)", printXCVR_STATE(vfoB).c_str());
+			deb_trace(2, "read_mode(vfoB)", vfoB.summary(*selrig).c_str());
 			last_mode = nu_mode;
 		} else
 			rig_trace(1, "read_mode(vfoB)");
@@ -562,11 +548,11 @@ void TRACED(read_bandwidth)
 	if (selrig->inuse == onA) {
 		vfoA.iBW = vfo->iBW = selrig->get_bwA();
 		xml_A.update_bw(vfoA.iBW);
-		s << "read_bandwidth(vfoA): " << printXCVR_STATE(vfoA);
+		s << "read_bandwidth(vfoA): " << vfoA.summary(*selrig);
 	} else {
 		vfoB.iBW = vfo->iBW = selrig->get_bwB();
 		xml_B.update_bw(vfoB.iBW);
-		s << "read_bandwidth(vfoB): " << printXCVR_STATE(vfoB);
+		s << "read_bandwidth(vfoB): " << vfoB.summary(*selrig);
 	}
 	rig_trace(1, s.str().c_str());
 	if (lastbw != vfo->iBW) {
@@ -1368,7 +1354,7 @@ void serviceXCVR(VFOQUEUE nuvals)
 			if (rig_name_is_model(selrig->name_, "rig_FT2000")) {
 				progStatus.rfgain = selrig->get_rf_gain();
 			}
-			rig_trace(2, "case sA ", printXCVR_STATE(vfoA).c_str());
+			rig_trace(2, "case sA ", vfoA.summary(*selrig).c_str());
 			Fl::awake(updateUI);
 			break;
 		case sB: // select B
@@ -1380,7 +1366,7 @@ void serviceXCVR(VFOQUEUE nuvals)
 			if (rig_name_is_model(selrig->name_, "rig_FT2000")) {
 				progStatus.rfgain = selrig->get_rf_gain();
 			}
-			rig_trace(2, "case sB ", printXCVR_STATE(vfoB).c_str());
+			rig_trace(2, "case sB ", vfoB.summary(*selrig).c_str());
 			Fl::awake(updateUI);
 			break;
 		case sON: case sOFF:
@@ -1388,7 +1374,7 @@ void serviceXCVR(VFOQUEUE nuvals)
 			int on = 0;
 			if (nuvals.change == sON) on = 1;
 			trace(1, (on ? "split ON" : "split OFF"));
-			rig_trace(2, "case sB ", printXCVR_STATE(vfoB).c_str());
+			rig_trace(2, "case sB ", vfoB.summary(*selrig).c_str());
 			if (selrig->can_split() || selrig->has_split_AB) {
 				selrig->set_split(on);
 				selrig->get_split();
@@ -1422,7 +1408,7 @@ void serviceXCVR(VFOQUEUE nuvals)
 			execute_FB2FA();
 			break;
 		default:
-			trace(2, "default ", printXCVR_STATE(nuvals.vfo).c_str());
+			trace(2, "default ", nuvals.vfo.summary(*selrig).c_str());
 			if (selrig->inuse == onB) serviceB(nuvals.vfo);
 			else serviceA(nuvals.vfo);
 			break;
@@ -1465,8 +1451,8 @@ void serviceA(XCVR_STATE nuvals)
 
 	if (selrig->inuse == onB) {
 		if (selrig->can_change_alt_vfo) {
-			trace(2, "B active, set alt vfo A", printXCVR_STATE(nuvals).c_str());
-			rig_trace(2, "B active, set alt vfo A", printXCVR_STATE(nuvals).c_str());
+			trace(2, "B active, set alt vfo A", nuvals.summary(*selrig).c_str());
+			rig_trace(2, "B active, set alt vfo A", nuvals.summary(*selrig).c_str());
 			if (vfoA.imode != nuvals.imode) {
 				if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 					// Mode change on ft891 requires mode first, so set all values
@@ -1501,8 +1487,8 @@ void serviceA(XCVR_STATE nuvals)
 			}
 			vfoA = nuvals;
 		} else if (!rig_name_is_model(xcvr_name, "rig_TT550")) {
-			trace(2, "B active, set vfo A", printXCVR_STATE(nuvals).c_str());
-			rig_trace(2, "B active, set vfo A", printXCVR_STATE(nuvals).c_str());
+			trace(2, "B active, set vfo A", nuvals.summary(*selrig).c_str());
+			rig_trace(2, "B active, set vfo A", nuvals.summary(*selrig).c_str());
 			selrig->selectA();
 
 			selrig->set_modeA(nuvals.imode);
@@ -1526,7 +1512,7 @@ void serviceA(XCVR_STATE nuvals)
 		return;
 	}
 
-	trace(2, "service VFO A", printXCVR_STATE(nuvals).c_str());
+	trace(2, "service VFO A", nuvals.summary(*selrig).c_str());
 
 	if (nuvals.imode != -1)  {
 		if (rig_name_is_model(selrig->name_, "rig_FT891")) {
@@ -1577,7 +1563,7 @@ void serviceB(XCVR_STATE nuvals)
 
 	if (selrig->inuse == onA) {
 		if (selrig->can_change_alt_vfo) {
-			trace(2, "A active, set alt vfo B", printXCVR_STATE(nuvals).c_str());
+			trace(2, "A active, set alt vfo B", nuvals.summary(*selrig).c_str());
 			if (vfoB.imode != nuvals.imode) {
 				if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 					// Mode change on ft891 requires mode first, so set all values
@@ -1609,7 +1595,7 @@ void serviceB(XCVR_STATE nuvals)
 			}
 			vfoB = nuvals;
 		} else if (!rig_name_is_model(xcvr_name, "rig_TT550")) {
-			trace(2, "A active, set vfo B", printXCVR_STATE(nuvals).c_str());
+			trace(2, "A active, set vfo B", nuvals.summary(*selrig).c_str());
 			selrig->selectB();
 			selrig->set_modeB(nuvals.imode);
 			vfoB.imode = selrig->get_modeB();
@@ -1627,7 +1613,7 @@ void serviceB(XCVR_STATE nuvals)
 		return;
 	}
 
-	trace(2, "service VFO B", printXCVR_STATE(nuvals).c_str());
+	trace(2, "service VFO B", nuvals.summary(*selrig).c_str());
 
 	if (nuvals.imode != -1) {
 		if (rig_name_is_model(selrig->name_, "rig_FT891")) {
@@ -2799,14 +2785,14 @@ void cb_set_split(int val)
 void cb_selectA()
 {
 	serviceXCVR(VFOQUEUE(sA, vfoA));
-	trace(2, "cb_selectA() ", printXCVR_STATE(vfoA).c_str());
+	trace(2, "cb_selectA() ", vfoA.summary(*selrig).c_str());
 	return;
 }
 
 void cb_selectB()
 {
 	serviceXCVR(VFOQUEUE(sB, vfoB));
-	trace(2, "cb_selectB() ", printXCVR_STATE(vfoB).c_str());
+	trace(2, "cb_selectB() ", vfoB.summary(*selrig).c_str());
 	return;
 }
 

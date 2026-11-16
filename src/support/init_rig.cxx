@@ -99,7 +99,7 @@ void TRACED(init_xcvr)
 
 		update_progress(progress->value() + 4);
 
-		trace(2, "init_xcvr() vfoB ", printXCVR_STATE(vfoB).c_str());
+		trace(2, "init_xcvr() vfoB ", vfoB.summary(*selrig).c_str());
 
 		vfoA.freq = progStatus.freq_A;
 		vfoA.imode = progStatus.imode_A;
@@ -121,7 +121,7 @@ void TRACED(init_xcvr)
 		updateBandwidthControl();
 		highlight_vfo((void *)0);
 
-		trace(2, "init_xcvr() vfoA ", printXCVR_STATE(vfoA).c_str());
+		trace(2, "init_xcvr() vfoA ", vfoA.summary(*selrig).c_str());
 
 	} else {
 
@@ -137,7 +137,7 @@ void TRACED(init_xcvr)
 			vfoA.iBW = selrig->get_bwA();
 			update_progress(progress->value() + 4);
 			FreqDispA->value(vfoA.freq);
-			trace(2, "A: ", printXCVR_STATE(vfoA).c_str());
+			trace(2, "A: ", vfoA.summary(*selrig).c_str());
 
 			selrig->selectB();			// third select call
 			vfoB.freq = selrig->get_vfoB();
@@ -149,7 +149,7 @@ void TRACED(init_xcvr)
 			vfoB.iBW = selrig->get_bwB();
 			update_progress(progress->value() + 4);
 			FreqDispB->value(vfoB.freq);
-			trace(2, "B: ", printXCVR_STATE(vfoB).c_str());
+			trace(2, "B: ", vfoB.summary(*selrig).c_str());
 
 			// Restore radio VFOA mode, then freq and bandwidth
 			selrig->selectA();			// fourth select call

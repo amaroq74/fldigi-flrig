@@ -2181,10 +2181,10 @@ public:
 
 		if (ans == "A") {
 			selrig->selectA();
-			xml_trace(4, "set_AB ", ans.c_str(), " ", printXCVR_STATE(vfoA).c_str());
+			xml_trace(4, "set_AB ", ans.c_str(), " ", vfoA.summary(*selrig).c_str());
 		} else {
 			selrig->selectB();
-			xml_trace(4, "set_AB ", ans.c_str(), " ", printXCVR_STATE(vfoB).c_str());
+			xml_trace(4, "set_AB ", ans.c_str(), " ", vfoB.summary(*selrig).c_str());
 		}
 
 	}
@@ -2218,10 +2218,10 @@ public:
 
 		if (ans == "A") {
 			selrig->selectA();
-			xml_trace(4, "set_AB ", ans.c_str(), " ", printXCVR_STATE(vfoA).c_str());
+			xml_trace(4, "set_AB ", ans.c_str(), " ", vfoA.summary(*selrig).c_str());
 		} else {
 			selrig->selectB();
-			xml_trace(4, "set_AB ", ans.c_str(), " ", printXCVR_STATE(vfoB).c_str());
+			xml_trace(4, "set_AB ", ans.c_str(), " ", vfoB.summary(*selrig).c_str());
 		}
 	}
 

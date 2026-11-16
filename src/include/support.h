@@ -113,9 +113,7 @@ extern std::vector<std::string> rigmodes_;
 
 extern rigbase *selrig;
 
-extern std::string printXCVR_STATE(XCVR_STATE data);
 extern std::string print_ab();
-extern const char *print(XCVR_STATE data);
 
 extern void yaesu891UpdateA(XCVR_STATE * newVfo);
 extern void yaesu891UpdateB(XCVR_STATE * newVfo);

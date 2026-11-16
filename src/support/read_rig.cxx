@@ -170,7 +170,7 @@ void TRACED(vfoA_startup_data)
 
 	vfo_startup_data(xcvr_vfoA);
 
-	rig_trace(1, print(xcvr_vfoA));
+	trace(2, "Restore xcvr A values:\n", xcvr_vfoA.dump(*selrig).c_str());
 
 	if (progStatus.start_stop_trace) ss_trace(false);
 
@@ -197,7 +197,7 @@ void TRACED(vfoB_startup_data)
 
 	vfo_startup_data(xcvr_vfoB);
 
-	rig_trace(1, print(xcvr_vfoB));
+	rig_trace(1, xcvr_vfoB.dump(*selrig).c_str());
 
 	if (progStatus.start_stop_trace) ss_trace(false);
 
