@@ -11,6 +11,7 @@ set(FLRIG_SOURCES
     xmlrpcpp/XmlRpcValue.cpp
     rigs/rigbase.cxx
     rigs/rigs.cxx
+    rigs/xcvr_state.cxx
     rigs/elad/FDMDUO.cxx
     rigs/elecraft/K2.cxx
     rigs/elecraft/K3.cxx

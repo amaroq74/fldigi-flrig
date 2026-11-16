@@ -113,6 +113,7 @@ clean-local:
 # Sources that we build. It is OK to have headers here.
 flrig_SOURCES += \
 	rigs/rigbase.cxx \
+	rigs/xcvr_state.cxx \
 	rigs/rigs.cxx \
 	rigs/elad/FDMDUO.cxx \
 	rigs/elecraft/K2.cxx \
@@ -404,6 +405,7 @@ EXTRA_DIST = \
 	include/rig.h \
 	include/rigs.h \
 	include/rigbase.h \
+	include/xcvr_state.h \
 	include/rig_io.h \
 	include/rig_lookup.h \
 	include/rigpanel.h \
