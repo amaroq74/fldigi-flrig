@@ -322,7 +322,8 @@ Fl_Double_Window* ColorsDialog() {
 
 			btn_change_ALC = new Fl_Button(meter_group->x() + 2, color_SWR->y() + color_SWR->h() + 2, 206, 20);
 			btn_change_ALC->box(FL_FLAT_BOX);
-			if (selrig->name_ == rig_PowerSDR.name_) {
+
+			if (rig_name_is_model(selrig->name_, "rig_PowerSDR")) {
 				btn_change_ALC->image(image_alc40db);
 			}
 			else {

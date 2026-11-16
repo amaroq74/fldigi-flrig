@@ -37,7 +37,6 @@
 #include "tod_clock.h"
 #include "serial.h"
 
-#include "rigs.h"
 #include "xmlrpc_rig.h"
 
 #include "trace.h"

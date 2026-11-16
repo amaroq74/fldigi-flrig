@@ -44,7 +44,7 @@
 #endif
 
 #include "dialogs.h"
-#include "rigs.h"
+#include "rigbase.h"
 #include "util.h"
 #include "debug.h"
 #include "serial.h"

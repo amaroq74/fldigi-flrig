@@ -52,7 +52,11 @@
 #include "ui.h"
 #include "tod_clock.h"
 #include "rig.h"
-#include "rigs.h"
+
+#include "rigbase.h"
+#include "kenwood/TS870S.h"
+#include "kenwood/TS2000.h"
+#include "other/FLEX1500.h"
 #include "K3_ui.h"
 #include "KX3_ui.h"
 #include "K4_ui.h"
@@ -67,6 +71,7 @@
 #include "gpio_ptt.h"
 #include "cmedia.h"
 #include "tmate2.h"
+#include "other/tcisdr.h"
 
 //void initTabs();
 

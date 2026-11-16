@@ -43,7 +43,6 @@
 #endif
 
 #include "dialogs.h"
-#include "rigs.h"
 #include "util.h"
 #include "debug.h"
 #include "serial.h"

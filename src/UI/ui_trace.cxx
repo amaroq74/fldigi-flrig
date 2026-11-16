@@ -41,7 +41,6 @@
 #include "rigpanel.h"
 #include "images.h"
 #include "rig.h"
-#include "rigs.h"
 #include "status.h"
 #include "support.h"
 #include "socket_io.h"
@@ -61,7 +60,6 @@
 #include "dialogs.h"
 #include "cmedia.h"
 #include "tmate2.h"
-#include "rigs.h"
 #include "xml_server.h"
 
 #include "xmlrpc_rig.h"

@@ -49,7 +49,6 @@
 #include "ui.h"
 #include "tod_clock.h"
 #include "rig.h"
-#include "rigs.h"
 #include "K3_ui.h"
 #include "KX3_ui.h"
 #include "rigpanel.h"
@@ -62,6 +61,7 @@
 #include "gpio_ptt.h"
 #include "cmedia.h"
 #include "tmate2.h"
+#include "tentec/TT550.h"
 
 void init_TT550_tabs()
 {

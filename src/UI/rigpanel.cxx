@@ -26,7 +26,8 @@
 #include "rigpanel.h"
 #include "images.h"
 #include "rig.h"
-#include "rigs.h"
+#include "rig_lookup.h"
+#include "other/tcisdr.h"
 #include "status.h"
 #include "support.h"
 #include "K3_ui.h"
@@ -928,8 +929,9 @@ static void cb_btn_enable_keyer(Fl_Check_Button* o, void*) {
 }
 
 static void cb_btnBreakIn(Fl_Check_Button* o, void*) {
-	if (xcvr_name == rig_IC7300.name_ || xcvr_name == rig_IC7610.name_
-			|| xcvr_name == rig_IC7760.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_IC7300") ||
+    rig_name_is_model(xcvr_name, "rig_IC7610") ||
+    rig_name_is_model(xcvr_name, "rig_IC7760")) {
 		progStatus.break_in++;
 		if (progStatus.break_in == 3)
 			progStatus.break_in = 0;

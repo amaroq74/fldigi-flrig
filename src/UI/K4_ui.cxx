@@ -39,7 +39,6 @@
 #include "rigbase.h"
 #include "ptt.h"
 
-#include "rigs.h"
 #include "K4_ui.h"
 
 extern std::queue<XCVR_STATE> queA;

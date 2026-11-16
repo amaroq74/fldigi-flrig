@@ -46,7 +46,6 @@
 #include "trace.h"
 
 #include "rig.h"
-#include "rigs.h"
 #include "K3_ui.h"
 #include "KX3_ui.h"
 

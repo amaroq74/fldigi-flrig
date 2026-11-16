@@ -24,7 +24,6 @@
 #include "dialogs.h"
 #include "cmedia.h"
 #include "tmate2.h"
-#include "rigs.h"
 #include "trace.h"
 #include "xml_server.h"
 

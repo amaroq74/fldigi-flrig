@@ -34,7 +34,7 @@
 #include "status.h"
 #include "util.h"
 #include "rig.h"
-#include "rigs.h"
+#include "rigbase.h"
 #include "config.h"
 #include "rigpanel.h"
 #include "ui.h"
@@ -1334,7 +1334,7 @@ void status::saveLastState()
 	spref.set("bpf_center", bpf_center);
 	spref.set("use_bpf_center", use_bpf_center);
 
-	if (selrig->name_ == IC706MKIIGname_) {
+	if (rig_name_is_model(selrig->name_, "rig_IC706MKIIG")) {
 		spref.set("use706filters", use706filters);
 		spref.set("Set_IC706MKIIG_filter_names", "");
 		spref.set("IC706MKIIG_filter_names_1", \
