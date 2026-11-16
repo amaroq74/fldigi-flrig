@@ -1,3 +1,4 @@
+#include "rig_lookup.h"
 // ----------------------------------------------------------------------------
 // Copyright (C) 2014-2011
 //              David Freese, W1HKJ
@@ -90,7 +91,7 @@ void TRACED(adjust_small_ui)
 	if (progStatus.schema == 1 && selrig->widgets[0].W != (Fl_Widget *)0) {
 		int i = 0;
 		while (selrig->widgets[i].W != NULL) {
-			if (selrig->widgets[i].w != 0) 
+			if (selrig->widgets[i].w != 0)
 				selrig->widgets[i].W->resize(
 					selrig->widgets[i].x, selrig->widgets[i].y,
 					selrig->widgets[i].w, selrig->widgets[i].W->h() );
@@ -141,12 +142,12 @@ void TRACED(adjust_small_ui)
 			sldrNR->resize( 54, y, 368, 18 );
 			sldrNR->show();
 			sldrNR->redraw();
-			if (xcvr_name == rig_TT599.name_) btnNR->deactivate();
+			if (rig_name_is_model(xcvr_name, "rig_TT599")) btnNR->deactivate();
 		}
 		if (selrig->has_pbt_controls) {
 			y += 20;
 			btnLOCK->position( 2, y);
-			if (selrig->name_ == rig_FLEX1500.name_)
+			if (rig_name_is_model(selrig->name_, "rig_FLEX1500"))
 				btnLOCK->hide();
 			else
 				btnLOCK->show();
@@ -156,7 +157,7 @@ void TRACED(adjust_small_ui)
 			sldrINNER->redraw();
 			y += 20;
 			btnCLRPBT->position( 2, y);
-			if (selrig->name_ == rig_FLEX1500.name_)
+			if (rig_name_is_model(selrig->name_, "rig_FLEX1500"))
 				btnCLRPBT->hide();
 			else
 				btnCLRPBT->show();
@@ -167,7 +168,7 @@ void TRACED(adjust_small_ui)
 		}
 		if (selrig->has_ifshift_control) {
 			y += 20;
-			if (xcvr_name == rig_KX3.name_) {
+			if (rig_name_is_model(xcvr_name, "rig_KX3")) {
 				btn_KX3_IFsh->position( 2, y );
 				btn_KX3_IFsh->show();
 				btn_KX3_IFsh->redraw();
@@ -256,7 +257,7 @@ void TRACED(adjust_small_ui)
 		sldrRFGAIN->redraw_label();
 	}
 
-	if (xcvr_name == rig_FT1000MP.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_FT1000MP")) {
 		y -= 20;
 		btnTune->position( btnTune->x(), y);
 		btnTune->redraw();
@@ -268,16 +269,16 @@ void TRACED(adjust_small_ui)
 		btnPTT->redraw();
 	}
 
-	if (xcvr_name == rig_FT100D.name_ ||
-		xcvr_name == rig_FT767.name_  ||
-		xcvr_name == rig_FT817.name_  ||
-		xcvr_name == rig_FT817BB.name_ ||
-		xcvr_name == rig_FT818ND.name_ ||
-		xcvr_name == rig_FT847.name_  ||
-		xcvr_name == rig_FT857D.name_ ||
-		xcvr_name == rig_FT890.name_  ||
-		xcvr_name == rig_FT897D.name_ ||
-		xcvr_name == rig_FT920.name_ ) {
+	if (rig_name_is_model(xcvr_name, "rig_FT100D") ||
+		rig_name_is_model(xcvr_name, "rig_FT767")  ||
+		rig_name_is_model(xcvr_name, "rig_FT817")  ||
+		rig_name_is_model(xcvr_name, "rig_FT817BB") ||
+		rig_name_is_model(xcvr_name, "rig_FT818ND") ||
+		rig_name_is_model(xcvr_name, "rig_FT847")  ||
+		rig_name_is_model(xcvr_name, "rig_FT857D") ||
+		rig_name_is_model(xcvr_name, "rig_FT890")  ||
+		rig_name_is_model(xcvr_name, "rig_FT897D") ||
+		rig_name_is_model(xcvr_name, "rig_FT920") ) {
 		y -= 20;
 		btnPTT->position( mainwindow->w() - btnPTT->w() - btn_show_controls->w() - 10, y);
 		btnPTT->redraw();
@@ -330,7 +331,7 @@ void TRACED(adjust_small_ui)
 	progStatus.mainY = mainwindow->y();
 	progStatus.mainW = mainwindow->w();
 	progStatus.mainH = mainwindow->h();
-	
+
 	mainwindow->init_sizes();
 	mainwindow->redraw();
 
@@ -464,14 +465,14 @@ void TRACED(adjust_wide_ui)
 	sldrVOLUME->show();
 	sldrRFGAIN->show();
 	if (selrig->has_ifshift_control) {
-		if (xcvr_name != rig_KX3.name_)
+		if (!rig_name_is_model(xcvr_name, "rig_KX3"))
 			btnIFsh->show();
 		else
 			btn_KX3_IFsh->show();
 		sldrIFSHIFT->show();
 	}
 	if (selrig->has_pbt_controls) {
-		if (selrig->name_ == rig_FLEX1500.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_FLEX1500")) {
 			sldrINNER->minimum(-4000);
 			sldrINNER->maximum(4000);
 			sldrINNER->step(50);
@@ -524,7 +525,7 @@ void TRACED(adjust_wide_ui)
 	if (!selrig->has_noise_reduction_control)
 		sldrNR->deactivate();
 
-	if (xcvr_name == rig_TT550.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_TT550")) {
 		tabs550->show();
 		tabsGeneric->hide();
 	} else {
@@ -581,7 +582,7 @@ void TRACED(adjust_touch_ui)
 	if (spnrRFGAIN) spnrRFGAIN->show();
 	if (sldrRFGAIN) sldrRFGAIN->show();
 
-	if (xcvr_name != rig_KX3.name_)
+	if (!rig_name_is_model(xcvr_name, "rig_KX3"))
 		btnIFsh->show();
 	else
 		btn_KX3_IFsh->show();
@@ -612,7 +613,7 @@ void TRACED(adjust_touch_ui)
 	if (spnrNR) spnrNR->show();
 	if (sldrNR) sldrNR->show();
 
-	if (xcvr_name == rig_TT550.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_TT550")) {
 		tabs550->show();
 		tabsGeneric->hide();
 	} else {
@@ -717,7 +718,7 @@ void TRACED(adjust_control_positions)
 			adjust_small_ui();
 			break;
 		case wide_ui :
-			if (xcvr_name == rig_XIG90.name_)
+			if (rig_name_is_model(xcvr_name, "rig_XIG90"))
 				adjust_xig_wide();
 			else
 				adjust_wide_ui();
@@ -743,7 +744,7 @@ void TRACED(adjust_control_positions)
 
 	FreqDispA->set_hrd(progStatus.hrd_buttons);
 	FreqDispB->set_hrd(progStatus.hrd_buttons);
-	if (selrig->name_ == rig_FT891.name_) {
+	if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 		// Default FT891 to only send slider updates to rig once slider
 		// is released. This avoids a condition where once slider is
 		// released, the slider value no longer tracks changes from
@@ -816,19 +817,19 @@ void TRACED(init_Generic_Tabs)
 
 	if (selrig->has_band_selection) {
 		if (selrig->ICOMrig ||
-			selrig->name_ == rig_XIG90.name_ ||
-			selrig->name_ == rig_X6100.name_ ) {
+			rig_name_is_model(selrig->name_, "rig_XIG90") ||
+			rig_name_is_model(selrig->name_, "rig_X6100") ) {
 			tabsGeneric->add(tab_icom_bands);
 			tab_icom_bands->redraw();
 			tab_icom_bands->show();
-		} else if (selrig->name_ == rig_FT857D.name_ || selrig->name_ == rig_FT897D.name_) {
+		} else if (rig_name_is_model(selrig->name_, "rig_FT857D") || rig_name_is_model(selrig->name_, "rig_FT897D")) {
 			tabsGeneric->add(tab_FT8n_bands);
 			tabsGeneric->add(tab_FT8n_CTCSS);
 			tab_FT8n_bands->redraw();
 			tab_FT8n_CTCSS->redraw();
 			tab_FT8n_bands->show();
 			tab_FT8n_CTCSS->show();
-		} else if (selrig->name_ == rig_FT991A.name_) {
+		} else if (rig_name_is_model(selrig->name_, "rig_FT991A")) {
 			tabsGeneric->add(tab_ft991_bands);
 			tab_ft991_bands->redraw();
 			tab_ft991_bands->show();
@@ -1151,7 +1152,7 @@ void TRACED(init_Generic_Tabs)
 	genericUser_3->redraw();
 	genericUser_3->show();
 
-	if (selrig->name_ == rig_IC7610.name_ || selrig->name_ == rig_IC7760.name_) {
+	if (rig_name_is_model(selrig->name_, "rig_IC7610") || rig_name_is_model(selrig->name_, "rig_IC7760")) {
 
 		tabsGeneric->add(tab7610);
 		tab7610->redraw();
@@ -1188,75 +1189,75 @@ void TRACED(init_Generic_Tabs)
 	poll_nr->activate(); poll_nr->value(progStatus.poll_nr);
 	poll_compression->activate(); poll_compression->value(progStatus.poll_compression);
 
-	if (!selrig->has_bandwidth_control) { 
-		poll_bandwidth->deactivate(); 
+	if (!selrig->has_bandwidth_control) {
+		poll_bandwidth->deactivate();
 		poll_bandwidth->value( progStatus.poll_bandwidth = 0 ); }
-	if (!selrig->has_smeter) { 
-		poll_smeter->deactivate(); 
+	if (!selrig->has_smeter) {
+		poll_smeter->deactivate();
 		poll_smeter->value( progStatus.poll_smeter = 0 ); }
-	if (!selrig->has_power_out) { 
-		poll_pout->deactivate(); 
+	if (!selrig->has_power_out) {
+		poll_pout->deactivate();
 		poll_pout->value( progStatus.poll_pout = 0 ); }
-	if (!selrig->has_swr_control) { 
-		poll_swr->deactivate(); 
+	if (!selrig->has_swr_control) {
+		poll_swr->deactivate();
 		poll_swr->value( progStatus.poll_swr = 0 ); }
-	if (!selrig->has_alc_control) { 
-		poll_alc->deactivate(); 
+	if (!selrig->has_alc_control) {
+		poll_alc->deactivate();
 		poll_alc->value( progStatus.poll_alc = 0 ); }
-	if (!selrig->has_volume_control) { 
-		poll_volume->deactivate(); 
+	if (!selrig->has_volume_control) {
+		poll_volume->deactivate();
 		poll_volume->value( progStatus.poll_volume = 0 ); }
-	if (!selrig->has_notch_control) { 
-		poll_notch->deactivate(); 
+	if (!selrig->has_notch_control) {
+		poll_notch->deactivate();
 		poll_notch->value( progStatus.poll_notch = 0 ); }
-	if (!selrig->has_tune_control) { 
+	if (!selrig->has_tune_control) {
 		poll_voltage->deactivate();
 		poll_voltage->value( progStatus.poll_voltage = 0 ); }
-	if (!selrig->has_cw_break_in) { 
-		poll_break_in->deactivate(); 
+	if (!selrig->has_cw_break_in) {
+		poll_break_in->deactivate();
 		poll_break_in->value( progStatus.poll_break_in = 0 ); }
 	if (!selrig->has_auto_notch ||
-		xcvr_name == rig_FT1000MP.name_ ) { 
-			poll_auto_notch->deactivate(); 
+		rig_name_is_model(xcvr_name, "rig_FT1000MP") ) {
+			poll_auto_notch->deactivate();
 			poll_auto_notch->value( progStatus.poll_auto_notch = 0 ); }
 	if (!selrig->has_ifshift_control) {
 		poll_ifshift->deactivate();
 		poll_ifshift->value( progStatus.poll_ifshift = 0 ); }
-	if (!selrig->has_pbt_controls) { 
-		poll_pbt->deactivate(); 
+	if (!selrig->has_pbt_controls) {
+		poll_pbt->deactivate();
 		poll_pbt->value( progStatus.poll_pbt = 0 ); }
-	if (!selrig->has_power_control) { 
-		poll_power_control->deactivate(); 
+	if (!selrig->has_power_control) {
+		poll_power_control->deactivate();
 		poll_power_control->value( progStatus.poll_power_control = 0 ); }
 	if (!selrig->has_preamp_control && !selrig->has_attenuator_control) {
-		poll_pre_att->deactivate(); 
+		poll_pre_att->deactivate();
 		poll_pre_att->value( progStatus.poll_pre_att = 0 ); }
-	if (!selrig->has_sql_control) { 
-		poll_squelch->deactivate(); 
+	if (!selrig->has_sql_control) {
+		poll_squelch->deactivate();
 		poll_squelch->value( progStatus.poll_squelch = 0 ); }
-	if (!selrig->has_micgain_control) { 
-		poll_micgain->deactivate(); 
+	if (!selrig->has_micgain_control) {
+		poll_micgain->deactivate();
 		poll_micgain->value( progStatus.poll_micgain = 0 ); }
-	if (!selrig->has_rf_control) { 
-		poll_rfgain->deactivate(); 
+	if (!selrig->has_rf_control) {
+		poll_rfgain->deactivate();
 		poll_rfgain->value( progStatus.poll_rfgain = 0 ); }
-	if (!selrig->has_split) { 
-		poll_split->deactivate(); 
+	if (!selrig->has_split) {
+		poll_split->deactivate();
 		poll_split->value( progStatus.poll_split = 0 ); }
 	if (!selrig->has_noise_control) {
-		poll_noise->deactivate(); 
+		poll_noise->deactivate();
 		poll_noise->value( progStatus.poll_noise = 0 );}
 	if (!selrig->has_noise_reduction) {
-		poll_nr->deactivate(); 
+		poll_nr->deactivate();
 		poll_nr->value( progStatus.poll_nr = 0 );}
-	if (!selrig->has_compression) { 
-		poll_compression->deactivate(); 
+	if (!selrig->has_compression) {
+		poll_compression->deactivate();
 		poll_compression->value( progStatus.poll_compression = 0 ); }
 
 }
 
 void TRACED(initTabs)
-	if (xcvr_name == rig_TT550.name_)
+	if (rig_name_is_model(xcvr_name, "rig_TT550"))
 		init_TT550_tabs();
 	else
 		init_Generic_Tabs();
@@ -1347,7 +1348,7 @@ static void cb_pbt(Fl_Counter *, void *)
 
 void TRACED(init_dsp_controls)
 
-	if (xcvr_name == rig_KX3.name_ || xcvr_name == rig_K4.name_)
+	if (rig_name_is_model(xcvr_name, "rig_KX3") || rig_name_is_model(xcvr_name, "rig_K4"))
 		return;
 
 	if (selrig->has_dsp_controls) {
@@ -1374,7 +1375,7 @@ void TRACED(init_dsp_controls)
 			opBW->hide();
 			opBW->index(0);
 			btnFILT->hide();
-		} else { //if ( (xcvr_name != rig_KX3.name_ )){
+		} else { //if ( (!rig_name_is_model(xcvr_name, "rig_KX3") )){
 			opDSP_lo->index(0);
 			opDSP_hi->index(0);
 			btnDSP->hide();
@@ -1397,8 +1398,8 @@ void TRACED(init_dsp_controls)
 		opDSP_hi->hide();
 		btnFILT->hide();
 		opBW->show();
-		if (selrig->name_ == rig_tci_sundx.name_ ||
-			selrig->name_ == rig_tci_sunpro.name_ ) {
+		if (rig_name_is_model(selrig->name_, "rig_tci_sundx") ||
+			rig_name_is_model(selrig->name_, "rig_tci_sunpro") ) {
 			opCENTER->clear();
 			for (int i = 0; i < tci_nbr_centers; i++)
 				opCENTER->add(TCI_centers[i].c_str());
@@ -1527,7 +1528,7 @@ void TRACED(init_rf_control)
 				if (spnrRFGAIN) spnrRFGAIN->deactivate();
 		}
 	}
-	if (selrig->name_ == rig_ICF8101.name_) {
+	if (rig_name_is_model(selrig->name_, "rig_ICF8101")) {
 		if (sldrRFGAIN) sldrRFGAIN->deactivate();
 		if (spnrRFGAIN) spnrRFGAIN->deactivate();
 	}
@@ -1613,7 +1614,7 @@ void TRACED(set_init_noise_reduction_control)
 		if (sldrNR) sldrNR->value(progStatus.noise_reduction_val);
 		if (spnrNR) spnrNR->value(progStatus.noise_reduction_val);
 
-		if (selrig->name_ == rig_FT891.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 			// On the FT-891, the usual definitions of NB and NR buttons
 			// as defined in FLRIG are reversed. Relabel them to match
 			// what the user sees in the radio screens, and handle the
@@ -1647,7 +1648,7 @@ void TRACED(init_noise_reduction_control)
 			spnrNR->redraw();
 		}
 
-		if (selrig->name_ == rig_FT891.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 			// On the FT-891, the usual definitions of NB and NR buttons
 			// as defined in FLRIG are reversed. Relabel them to match
 			// what the user sees in the radio screens, and handle the
@@ -1719,7 +1720,7 @@ void TRACED(init_if_shift_control)
 	if (spnrIFSHIFT) spnrIFSHIFT->hide();
 
 	if (selrig->has_ifshift_control) {
-		if (xcvr_name != rig_KX3.name_)
+		if (!rig_name_is_model(xcvr_name, "rig_KX3"))
 			btnIFsh->show();
 		else
 			btn_KX3_IFsh->show();
@@ -1737,7 +1738,7 @@ void TRACED(init_if_shift_control)
 		if (spnrIFSHIFT) spnrIFSHIFT->redraw();
 		switch (progStatus.UIsize) {
 			case small_ui :
-				if (xcvr_name != rig_KX3.name_)
+				if (!rig_name_is_model(xcvr_name, "rig_KX3"))
 					btnIFsh->show();
 				else
 					btn_KX3_IFsh->show();
@@ -1745,7 +1746,7 @@ void TRACED(init_if_shift_control)
 				if (spnrIFSHIFT) spnrIFSHIFT->show();
 				break;
 			case wide_ui : case touch_ui : default :
-				if (xcvr_name != rig_KX3.name_) btnIFsh->activate();
+				if (!rig_name_is_model(xcvr_name, "rig_KX3")) btnIFsh->activate();
 				if (sldrIFSHIFT) sldrIFSHIFT->activate();
 				if (spnrIFSHIFT) spnrIFSHIFT->activate();
 				break;
@@ -1765,7 +1766,7 @@ void TRACED(init_if_shift_control)
 		}
 	}
 	if (selrig->has_pbt_controls) {
-		if (selrig->name_ == rig_FLEX1500.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_FLEX1500")) {
 			sldrINNER->minimum(-4000);
 			sldrINNER->maximum(4000);
 			sldrINNER->step(50);
@@ -1802,7 +1803,7 @@ void TRACED(init_if_shift_control)
 		}
 	}
 
-	if (xcvr_name == rig_TS870S.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_TS870S")) {
 		if (progStatus.imode_A == RIG_TS870S::tsCW ||
 			progStatus.imode_A == RIG_TS870S::tsCWR) {
 			btnIFsh->activate();
@@ -1983,7 +1984,7 @@ void TRACED(set_init_power_control)
 void TRACED(init_attenuator_control)
 
 	if (selrig->has_attenuator_control) {
-		if (selrig->name_ == rig_FT891.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 			btnAttenuator->label("ATT");
 			btnAttenuator->redraw_label();
 		}
@@ -2030,19 +2031,19 @@ void TRACED(init_preamp_control)
 
 	if (selrig->has_preamp_control) {
 
-		if (selrig->name_ == rig_FLEX1500.name_ ) {
+		if (rig_name_is_model(selrig->name_, "rig_FLEX1500") ) {
 			btnAttenuator->hide();
 			btnPreamp->hide();
 			cbo_preamp->show();
 			return;
 		}
 
-		if (selrig->name_ == rig_FT891.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 			btnPreamp->label("IPO");
 			btnPreamp->redraw_label();
 		}
 
-		if (selrig->name_ == rig_PCR1000.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_PCR1000")) {
 			btnPreamp->label("AGC");
 			btnPreamp->redraw_label();
 		}
@@ -2055,7 +2056,7 @@ void TRACED(init_preamp_control)
 			btnPreamp->activate();
 		}
 
-		if (xcvr_name == rig_IC9700.name_) {
+		if (rig_name_is_model(xcvr_name, "rig_IC9700")) {
 			btnPreamp->tooltip("\
 Internal/External preamp\n\
 P0/E0 off/off\n\
@@ -2068,7 +2069,7 @@ P1/E1  on/on");
 
 	 else {
 
-	if (selrig->name_ == rig_PCR1000.name_) { 
+	if (rig_name_is_model(selrig->name_, "rig_PCR1000")) {
 		   btnPreamp->tooltip("On/Off"); //Kludge necessary to get the tooltip verbiage for the PCR-1000 correct. Feel free to re-order the if-else statements
 	   }
 	 else
@@ -2098,13 +2099,13 @@ void TRACED(init_noise_control)
 
 	int min, max, step;
 	if (selrig->has_noise_control) {
-		if (xcvr_name == rig_TS990.name_) {
+		if (rig_name_is_model(xcvr_name, "rig_TS990")) {
 			btnNOISE->label("AGC"); //Set TS990 AGC Label
 			btnNOISE->tooltip("TS990 AGC control");
 			btnNR->label("NR1"); //Set TS990 NR Button
 			btnNR->tooltip("TS990 noise reduction control");
 		}
-		if (selrig->name_ == rig_FT891.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 			// On the FT-891, the usual definitions of NB and NR buttons
 			// as defined in FLRIG are reversed. Relabel them to match
 			// what the user sees in the radio screens, and handle the
@@ -2112,7 +2113,7 @@ void TRACED(init_noise_control)
 			btnNOISE->label("DNR");
 			btnNOISE->tooltip(_("DSP Noise Reduction On/Off.  See RX tab for DNR level."));
 		}
-		if (selrig->name_ == rig_PCR1000.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_PCR1000")) {
 			// The PCR-1000 has no Noise Blanker. This control is used to activate its UT-106 DSP
 			// Module, which has NR and Auto-Notch features.
 			btnNOISE->label("DSP");
@@ -2131,7 +2132,7 @@ void TRACED(init_noise_control)
 		selrig->get_nb_min_max_step(min, max, step);
 		set_ranged(sldr_nb_level, progStatus.nb_level, min, max, step);
 
-		if (selrig->name_ == rig_FT891.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 			// On the FT-891, the usual definitions of NB and NR buttons
 			// as defined in FLRIG are reversed. Relabel them to match
 			// what the user sees in the radio screens, and handle the
@@ -2214,13 +2215,13 @@ void TRACED(init_ptt_control)
 void TRACED(init_auto_notch)
 
 	if (selrig->has_auto_notch) {
-		if (xcvr_name == rig_RAY152.name_) {
+		if (rig_name_is_model(xcvr_name, "rig_RAY152")) {
 			btnAutoNotch->label("AGC");
 			btnAutoNotch->tooltip("AGC on/off");
-		} else if (xcvr_name == rig_FT1000MP.name_) {
+		} else if (rig_name_is_model(xcvr_name, "rig_FT1000MP")) {
 			btnAutoNotch->label("Notch");
 			btnAutoNotch->tooltip("Notch on/off");
-		} else if (xcvr_name == rig_FT891.name_) {
+		} else if (rig_name_is_model(xcvr_name, "rig_FT891")) {
 			btnAutoNotch->label("DNF");
 			btnAutoNotch->tooltip("DSP Auto notch filter on/off");
 		} else {
@@ -2270,7 +2271,7 @@ void TRACED(set_init_compression_control)
 	if (selrig->has_compON || selrig->has_compression) {
 		selrig->set_compression(progStatus.compON, progStatus.compression);
 
-		if (selrig->name_ == rig_FT891.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 			// On the FT-891, compression is called PRC, under function
 			// menu FUNCTION-1.  Set the button to match for consistency.
 			btnCompON->label("PRC");
@@ -2311,10 +2312,10 @@ void TRACED(init_CIV)
 		txtCIV->value(hexstr);
 		txtCIV->activate();
 		btnCIVdefault->activate();
-		if (selrig->name_ == rig_IC7200.name_ ||
-			selrig->name_ == rig_IC7300.name_ ||
-			selrig->name_ == rig_IC7600.name_ ||
-			selrig->name_ == rig_IC7800.name_ ) {
+		if (rig_name_is_model(selrig->name_, "rig_IC7200") ||
+			rig_name_is_model(selrig->name_, "rig_IC7300") ||
+			rig_name_is_model(selrig->name_, "rig_IC7600") ||
+			rig_name_is_model(selrig->name_, "rig_IC7800") ) {
 			btnUSBaudio->value(progStatus.USBaudio = true);
 			btnUSBaudio->activate();
 		} else
@@ -2330,7 +2331,7 @@ void TRACED(init_CIV)
 
 void TRACED(init_TS990_special)
 
-	if (xcvr_name == rig_TS990.name_) { // Setup TS990 Mon Button
+	if (rig_name_is_model(xcvr_name, "rig_TS990")) { // Setup TS990 Mon Button
 		btnIFsh->label("MON");
 		btnIFsh->tooltip("\
 Turn TX monitor on/off\n\
@@ -2356,7 +2357,7 @@ void cb_bw_B(Fl_ComboBox *, void *)
 
 void TRACED(init_elecraft_xcvrs)
 
-	if (xcvr_name == rig_K3.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_K3")) {
 		btnB->hide();
 		btnA->hide();
 		btnAswapB->hide();
@@ -2369,7 +2370,7 @@ void TRACED(init_elecraft_xcvrs)
 		return;
 	}
 
-	if (xcvr_name == rig_KX3.name_ || xcvr_name == rig_K4.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_KX3") || rig_name_is_model(xcvr_name, "rig_K4")) {
 		btn_K3_swapAB->hide();
 		btn_K3_A2B->hide();
 		btn_KX3_swapAB->hide();
@@ -2563,9 +2564,9 @@ trace(1, "selrig->initialize()");
 		init_swr_control();
 		init_split_control();
 
-		if (selrig->name_ == rig_QCXP.name_) read_menus();
+		if (rig_name_is_model(selrig->name_, "rig_QCXP")) read_menus();
 
-	if (!testmode && xcvr_name != rig_null.name_ && (progStatus.xcvr_serial_port != "xml_client")) {
+	if (!testmode && !rig_name_is_model(xcvr_name, "rig_null") && (progStatus.xcvr_serial_port != "xml_client")) {
 		trace(1, "selrig->check()");
 		if (!selrig->check()) {
 			MilliSleep(500);
@@ -2602,7 +2603,7 @@ trace(1, "selrig->initialize()");
 		FreqDispB->set_precision(selrig->precision);
 		FreqDispB->set_ndigits(selrig->ndigits);
 
-		if (xcvr_name == rig_TT550.name_)
+		if (rig_name_is_model(xcvr_name, "rig_TT550"))
 			init_TT550();
 		else
 			init_generic_rig();
@@ -2631,7 +2632,7 @@ trace(1, "selrig->initialize()");
 
 		init_TS990_special();
 		init_elecraft_xcvrs();
-		if (selrig->name_ == rig_tci_sundx.name_ || selrig->name_ == rig_tci_sunpro.name_ )
+		if (rig_name_is_model(selrig->name_, "rig_tci_sundx") || rig_name_is_model(selrig->name_, "rig_tci_sunpro") )
 			init_sdr2();
 
 		if (selrig->has_power_control) {
@@ -2649,7 +2650,7 @@ trace(1, "selrig->initialize()");
 
 	adjust_control_positions();
 
-	if (selrig->name_ == rig_TS990.name_)  // UI tab issue pending real fix
+	if (rig_name_is_model(selrig->name_, "rig_TS990"))  // UI tab issue pending real fix
 		progStatus.show_tabs = false;
 
 	main_group->show();
@@ -2665,8 +2666,8 @@ trace(1, "selrig->initialize()");
 	box_xcvr_connect->color(FL_GREEN);
 	box_xcvr_connect->redraw();
 
-	if (selrig->name_ == rig_FTdx101MP.name_ ||
-		selrig->name_ == rig_IC7851.name_ ) {
+	if (rig_name_is_model(selrig->name_, "rig_FTdx101MP") ||
+		rig_name_is_model(selrig->name_, "rig_IC7851") ) {
 		sldrVoltage->minimum (47); sldrVoltage->maximum (52);
 		sigbar_VOLTS->minimum (47); sigbar_VOLTS->maximum (52);
 		scaleVoltage->image(image_volts50);
@@ -2732,10 +2733,10 @@ void TRACED(initConfigDialog)
 			txtCIV->value(hexstr);
 			txtCIV->activate();
 			btnCIVdefault->activate();
-			if (xcvr_name == rig_IC7200.name_ ||
-				xcvr_name == rig_IC7300.name_ ||
-				xcvr_name == rig_IC7600.name_ ||
-				xcvr_name == rig_IC7800.name_) {
+			if (rig_name_is_model(xcvr_name, "rig_IC7200") ||
+				rig_name_is_model(xcvr_name, "rig_IC7300") ||
+				rig_name_is_model(xcvr_name, "rig_IC7600") ||
+				rig_name_is_model(xcvr_name, "rig_IC7800")) {
 				btnUSBaudio->value(progStatus.USBaudio = true);
 				btnUSBaudio->activate();
 			} else

@@ -1,3 +1,4 @@
+#include "rig_lookup.h"
 // ----------------------------------------------------------------------------
 // Copyright (C) 2014
 //              David Freese, W1HKJ
@@ -1249,7 +1250,7 @@ void status::saveLastState()
 
 	spref.set("ft950_rg_reverse", ft950_rg_reverse);
 
-	if (selrig->name_ == rig_TT550.name_) {
+	if (rig_name_is_model(selrig->name_, "rig_TT550")) {
 		spref.set("tt550_line_out", tt550_line_out);
 		spref.set("tt550_agc_level", tt550_agc_level);
 
@@ -1965,7 +1966,7 @@ bool status::loadXcvrState(std::string xcvr)
 
 		if (spref.get("ft950_rg_reverse", i, i)) ft950_rg_reverse = i;
 
-		if (selrig->name_ == rig_TT550.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_TT550")) {
 			spref.get("tt550_line_out", tt550_line_out, tt550_line_out);
 			spref.get("tt550_agc_level", tt550_agc_level, tt550_agc_level);
 

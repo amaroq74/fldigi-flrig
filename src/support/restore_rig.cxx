@@ -1,3 +1,4 @@
+#include "rig_lookup.h"
 // ----------------------------------------------------------------------------
 // Copyright (C) 2014-2011
 //              David Freese, W1HKJ
@@ -119,7 +120,7 @@ void TRACED(restore_xcvr_vals)
 		selrig->set_vfoA(xcvr_vfoA.freq);
 
 	if (progStatus.restore_bandwidth) {
-		if (selrig->name_ == rig_K3.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_K3")) {
 			selrig->set_bwA(xcvr_vfoA.iBW);
 			selrig->set_bwB(xcvr_vfoB.iBW);
 		} else

@@ -1,3 +1,4 @@
+#include "rig_lookup.h"
 // ----------------------------------------------------------------------------
 // Copyright (C) 2014-2011
 //              David Freese, W1HKJ
@@ -211,7 +212,7 @@ void TRACED(rig_startup_data)
 // The FT-891 loses width WDH on A/B changes.  It also starts
 // with VFOA active, so no selectA() before reading VFOA values.
 
-	if (selrig->name_ == rig_FT891.name_) {
+	if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 		vfoA_startup_data();
 
 		selrig->selectB();		// first select call

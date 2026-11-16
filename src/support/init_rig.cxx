@@ -1,3 +1,4 @@
+#include "rig_lookup.h"
 // ----------------------------------------------------------------------------
 // Copyright (C) 2014-2011
 //              David Freese, W1HKJ
@@ -22,12 +23,12 @@
 
 void TRACED(init_xcvr)
 
-	if (selrig->name_ == rig_TT550.name_) return;
+	if (rig_name_is_model(selrig->name_, "rig_TT550")) return;
 
-	if (xcvr_name == rig_FT817.name_ || 
-		xcvr_name == rig_FT818ND.name_ ||
-		xcvr_name == rig_FT857D.name_ ||
-		xcvr_name == rig_FT897D.name_ ) {
+	if (rig_name_is_model(xcvr_name, "rig_FT817") ||
+		rig_name_is_model(xcvr_name, "rig_FT818ND") ||
+		rig_name_is_model(xcvr_name, "rig_FT857D") ||
+		rig_name_is_model(xcvr_name, "rig_FT897D") ) {
 
 		// transceiver should be on VFO A before starting flrig
 		selrig->selectB();
@@ -48,7 +49,7 @@ void TRACED(init_xcvr)
 		return;
 	} // Yaesu FT817, FT817ND, FT818ND, FT857D, FT897D transceivers
 
-	if (xcvr_name == rig_FT817BB.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_FT817BB")) {
 		if (selrig->get_vfoAorB() == onA) {
 			selrig->selectB();
 			vfoB.freq = selrig->get_vfoB();
@@ -125,7 +126,7 @@ void TRACED(init_xcvr)
 	} else {
 
 		// Capture VFOA mode and bandwidth, since it will be lost in VFO switch
-		if (selrig->name_ == rig_FT891.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 			selrig->selectA();
 			vfoA.freq = selrig->get_vfoA();
 			update_progress(progress->value() + 4);
@@ -240,8 +241,8 @@ void TRACED(init_generic_rig)
 		opMODE->deactivate();
 	}
 
-	if (xcvr_name == rig_KX3.name_ ||
-		xcvr_name == rig_K4.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_KX3") ||
+		rig_name_is_model(xcvr_name, "rig_K4")) {
 		opBW->hide();
 		opBW_A->show();
 		opBW_B->show();

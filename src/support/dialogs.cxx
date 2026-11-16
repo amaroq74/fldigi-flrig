@@ -1,3 +1,4 @@
+#include "rig_lookup.h"
 // ----------------------------------------------------------------------------
 // Copyright (C) 2014
 //              David Freese, W1HKJ
@@ -370,9 +371,9 @@ void configXcvr()
 		txtCIV->value(hexstr);
 		txtCIV->activate();
 		btnCIVdefault->activate();
-		if (xcvr_name == rig_IC7200.name_ ||
-			xcvr_name == rig_IC7300.name_ ||
-			xcvr_name == rig_IC7600.name_ ) {
+		if (rig_name_is_model(xcvr_name, "rig_IC7200") ||
+			rig_name_is_model(xcvr_name, "rig_IC7300") ||
+			rig_name_is_model(xcvr_name, "rig_IC7600") ) {
 			btnUSBaudio->value(progStatus.USBaudio);
 			btnUSBaudio->activate();
 		} else
@@ -1440,7 +1441,7 @@ void show_controls()
 
 	switch (progStatus.UIsize) {
 		case touch_ui : {
-			if (selrig->name_ == rig_TT550.name_) {
+			if (rig_name_is_model(selrig->name_, "rig_TT550")) {
 				tabs550->show();
 				tabsGeneric->hide();
 				tabs550->redraw();
@@ -1453,7 +1454,7 @@ void show_controls()
 			break;
 		}
 		case wide_ui : {
-			if (selrig->name_ == rig_TT550.name_) {
+			if (rig_name_is_model(selrig->name_, "rig_TT550")) {
 				tabsGeneric->hide();
 				tabs550->show();
 				tabs550->redraw();
@@ -1522,7 +1523,7 @@ void show_controls()
 			break;
 		}
 		case small_ui : {
-			if (selrig->name_ == rig_TT550.name_) {
+			if (rig_name_is_model(selrig->name_, "rig_TT550")) {
 				tabsGeneric->hide();
 				tabs550->show();
 				tabs550->redraw();

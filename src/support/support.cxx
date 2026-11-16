@@ -1,3 +1,4 @@
+#include "rig_lookup.h"
 // ----------------------------------------------------------------------------
 // Copyright (C) 2014-2011
 //              David Freese, W1HKJ
@@ -376,7 +377,7 @@ void TRACED(update_vfoAorB, void *d)
 
 void read_vfo()
 {
-	if (xcvr_name == rig_K3.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_K3")) {
 		read_K3_vfo();
 		return;
 	}
@@ -468,7 +469,7 @@ void TRACED(set_Mode_BW_control, void *)
 	for (size_t i = 0; i < selrig->bandwidths_.size(); i++)
 		opBW->add(selrig->bandwidths_.at(i).c_str());
 
-	if (xcvr_name == rig_KX3.name_ || xcvr_name == rig_K4.name_)
+	if (rig_name_is_model(xcvr_name, "rig_KX3") || rig_name_is_model(xcvr_name, "rig_K4"))
 		return;
 
 	opBW->index(vfo->iBW);
@@ -478,7 +479,7 @@ void TRACED(set_Mode_BW_control, void *)
 // enables/disables the IF shift control, depending on the mode.
 // the IF Shift function, is ONLY valid in CW modes, with the 870S.
 
-	if (xcvr_name == rig_TS870S.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_TS870S")) {
 		if (vfo->imode == RIG_TS870S::tsCW || vfo->imode == RIG_TS870S::tsCWR) {
 			btnIFsh->activate();
 			if (sldrIFSHIFT) sldrIFSHIFT->activate();
@@ -509,7 +510,7 @@ int last_mode = -1;
 
 void read_mode()
 {
-	if (xcvr_name == rig_K3.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_K3")) {
 		read_K3_mode();
 		return;
 	}
@@ -608,7 +609,7 @@ void TRACED(setBWControl, void *)
 		opBW_A->hide();
 		opBW_B->hide();
 
-		if (xcvr_name == rig_KX3.name_ || xcvr_name == rig_K4.name_)
+		if (rig_name_is_model(xcvr_name, "rig_KX3") || rig_name_is_model(xcvr_name, "rig_K4"))
 			return;
 //		if (vfo->iBW != opBW->index())
 			opBW->index(vfo->iBW);
@@ -627,7 +628,7 @@ void set_Kx_bandwidths(void *)
 
 int lastbw = -1;
 void TRACED(read_bandwidth)
-	if (xcvr_name == rig_K2.name_ || xcvr_name == rig_K3.name_ ) {
+	if (rig_name_is_model(xcvr_name, "rig_K2") || rig_name_is_model(xcvr_name, "rig_K3") ) {
 		vfoA.iBW = vfo->iBW = selrig->get_bwA();//nu_BW;
 		Fl::awake(setBWControl);
 		vfoB.iBW = selrig->get_bwB();//nu_BW;
@@ -635,7 +636,7 @@ void TRACED(read_bandwidth)
 		xml_B.update_bw(vfoB.iBW);
 		return;
 	}
-	if (xcvr_name == rig_KX3.name_ || xcvr_name == rig_K4.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_KX3") || rig_name_is_model(xcvr_name, "rig_K4")) {
 		vfoA.iBW = selrig->get_bwA();
 		vfoB.iBW = selrig->get_bwB();
 		xml_A.update_bw(vfoA.iBW);
@@ -850,7 +851,7 @@ void read_compression()
 // preamp - attenuator
 void update_preamp(void *d)
 {
-	if (selrig->name_ == rig_FLEX1500.name_ ) {
+	if (rig_name_is_model(selrig->name_, "rig_FLEX1500") ) {
 		cbo_preamp->index(progStatus.preamp);
 		cbo_preamp->redraw();
 		return;
@@ -864,7 +865,7 @@ void update_preamp(void *d)
 
 void update_attenuator(void *d)
 {
-	if (selrig->name_ == rig_IC7610.name_ || selrig->name_ == rig_IC7760.name_) {
+	if (rig_name_is_model(selrig->name_, "rig_IC7610") || rig_name_is_model(selrig->name_, "rig_IC7760")) {
 		ic7610att->index(progStatus.index_ic7610att);
 		return;
 	}
@@ -900,11 +901,11 @@ void read_att()
 // split
 void update_split(void *d)
 {
-	if (xcvr_name == rig_FTdx1200.name_ ||
-		xcvr_name == rig_TS480SAT.name_ || xcvr_name == rig_TS480HX.name_ ||
-		xcvr_name == rig_TS590S.name_ || xcvr_name == rig_TS590SG.name_ ||
-		xcvr_name == rig_TS890S.name_ ||
-		xcvr_name == rig_TS2000.name_ || xcvr_name == rig_TS990.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_FTdx1200") ||
+		rig_name_is_model(xcvr_name, "rig_TS480SAT") || rig_name_is_model(xcvr_name, "rig_TS480HX") ||
+		rig_name_is_model(xcvr_name, "rig_TS590S") || rig_name_is_model(xcvr_name, "rig_TS590SG") ||
+		rig_name_is_model(xcvr_name, "rig_TS890S") ||
+		rig_name_is_model(xcvr_name, "rig_TS2000") || rig_name_is_model(xcvr_name, "rig_TS990")) {
 		switch (progStatus.split) {
 			case 0: btnSplit->value(0);
 					highlight_vfo(NULL);
@@ -977,7 +978,7 @@ void read_volume()
 	}
 	if (vol != progStatus.volume) {
 		if (vol <= 1 && !btnVol->value()) return;
-		if (xcvr_name == rig_K4.name_) {
+		if (rig_name_is_model(xcvr_name, "rig_K4")) {
 			if (selrig->isOnA()) progStatus.volume_A = vol;
 			else progStatus.volume_B = vol;
 		} else
@@ -1037,9 +1038,9 @@ void read_ifshift()
 	trace(1,"read_if_shift()");
 	on = selrig->get_if_shift(val);
 
-	if (xcvr_name == rig_K3.name_ ||
-		xcvr_name == rig_KX3.name_ ||
-		xcvr_name == rig_K4.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_K3") ||
+		rig_name_is_model(xcvr_name, "rig_KX3") ||
+		rig_name_is_model(xcvr_name, "rig_K4")) {
 		vfo->shift_val = progStatus.shift_val = val;
 		Fl::awake(update_ifshift, (void*)0);
 	} else if ((on != progStatus.shift) || (val != progStatus.shift_val)) {
@@ -1282,7 +1283,7 @@ void show_meters( void *tx )
 		scaleSmeter->hide();
 		sldrSWR->show();
 		sldrSWR->redraw();
-        if (selrig->name_ == rig_PowerSDR.name_) {
+        if (rig_name_is_model(selrig->name_, "rig_PowerSDR")) {
 		    btnALC_IDD_SWR->image(meter_image == SWR_IMAGE ? image_swr : image_alc40db);
         }
         else {
@@ -1318,9 +1319,9 @@ void set_ptt(void *d)
 
 int check_ptt()
 {
-/*	if (selrig->name_ == rig_FT817.name_ ||
-		selrig->name_ == rig_FT817BB.name_ ||
-		selrig->name_ == rig_FT818ND.name_ ) {
+/*	if (rig_name_is_model(selrig->name_, "rig_FT817") ||
+		rig_name_is_model(selrig->name_, "rig_FT817BB") ||
+		rig_name_is_model(selrig->name_, "rig_FT818ND") ) {
 		return PTT;
 	} */
 	return ptt_state();
@@ -1450,10 +1451,10 @@ void serviceXCVR(VFOQUEUE nuvals)
 		case sA: // select A
 			selrig->selectA();
 			vfo = &vfoA;
-			if (selrig->name_ == rig_FTdx10.name_) {
+			if (rig_name_is_model(selrig->name_, "rig_FTdx10")) {
 				FTdx10_UpdateA(&vfoA);
 			}
-			if (selrig->name_ == rig_FT2000.name_) {
+			if (rig_name_is_model(selrig->name_, "rig_FT2000")) {
 				progStatus.rfgain = selrig->get_rf_gain();
 			}
 			rig_trace(2, "case sA ", printXCVR_STATE(vfoA).c_str());
@@ -1462,10 +1463,10 @@ void serviceXCVR(VFOQUEUE nuvals)
 		case sB: // select B
 			selrig->selectB();
 			vfo = &vfoB;
-			if (selrig->name_ == rig_FTdx10.name_) {
+			if (rig_name_is_model(selrig->name_, "rig_FTdx10")) {
 				FTdx10_UpdateB(&vfoB);
 			}
-			if (selrig->name_ == rig_FT2000.name_) {
+			if (rig_name_is_model(selrig->name_, "rig_FT2000")) {
 				progStatus.rfgain = selrig->get_rf_gain();
 			}
 			rig_trace(2, "case sB ", printXCVR_STATE(vfoB).c_str());
@@ -1556,7 +1557,7 @@ void serviceA(XCVR_STATE nuvals)
 			trace(2, "B active, set alt vfo A", printXCVR_STATE(nuvals).c_str());
 			rig_trace(2, "B active, set alt vfo A", printXCVR_STATE(nuvals).c_str());
 			if (vfoA.imode != nuvals.imode) {
-				if (selrig->name_ == rig_FT891.name_) {
+				if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 					// Mode change on ft891 requires mode first, so set all values
 					yaesu891UpdateA(&nuvals);
 					vfoA = nuvals;
@@ -1588,7 +1589,7 @@ void serviceA(XCVR_STATE nuvals)
 				xml_A.update_freq(vfoA.freq);
 			}
 			vfoA = nuvals;
-		} else if (xcvr_name != rig_TT550.name_) {
+		} else if (!rig_name_is_model(xcvr_name, "rig_TT550")) {
 			trace(2, "B active, set vfo A", printXCVR_STATE(nuvals).c_str());
 			rig_trace(2, "B active, set vfo A", printXCVR_STATE(nuvals).c_str());
 			selrig->selectA();
@@ -1617,7 +1618,7 @@ void serviceA(XCVR_STATE nuvals)
 	trace(2, "service VFO A", printXCVR_STATE(nuvals).c_str());
 
 	if (nuvals.imode != -1)  {
-		if (selrig->name_ == rig_FT891.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 			// Mode change on ft891 can change frequency, so set all values
 			yaesu891UpdateA(&nuvals);
 			vfoA = nuvals;
@@ -1667,7 +1668,7 @@ void serviceB(XCVR_STATE nuvals)
 		if (selrig->can_change_alt_vfo) {
 			trace(2, "A active, set alt vfo B", printXCVR_STATE(nuvals).c_str());
 			if (vfoB.imode != nuvals.imode) {
-				if (selrig->name_ == rig_FT891.name_) {
+				if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 					// Mode change on ft891 requires mode first, so set all values
 					yaesu891UpdateB(&nuvals);
 					vfoB = nuvals;
@@ -1696,7 +1697,7 @@ void serviceB(XCVR_STATE nuvals)
 				selrig->get_vfoB();
 			}
 			vfoB = nuvals;
-		} else if (xcvr_name != rig_TT550.name_) {
+		} else if (!rig_name_is_model(xcvr_name, "rig_TT550")) {
 			trace(2, "A active, set vfo B", printXCVR_STATE(nuvals).c_str());
 			selrig->selectB();
 			selrig->set_modeB(nuvals.imode);
@@ -1718,7 +1719,7 @@ void serviceB(XCVR_STATE nuvals)
 	trace(2, "service VFO B", printXCVR_STATE(nuvals).c_str());
 
 	if (nuvals.imode != -1) {
-		if (selrig->name_ == rig_FT891.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 			// Mode change on ft891 can change frequency, so set all values
 			yaesu891UpdateB(&nuvals);
 			vfoB = nuvals;
@@ -2000,7 +2001,7 @@ void * serial_thread_loop(void *d)
 			if ((rx_poll_group_3)->poll == NULL)
 				rx_poll_group_3 = &RX_poll_group_3[0];
 
-			if (menu1 < 9  && selrig->name_ == rig_QCXP.name_) {
+			if (menu1 < 9  && rig_name_is_model(selrig->name_, "rig_QCXP")) {
 				guard_lock lk( &mutex_serial,
 					std::string(__func__).append(" ").append("QCX+"));
 				read_menu();
@@ -2075,10 +2076,10 @@ void selectFILT()
 
 void selectCENTER()
 {
-	if (xcvr_name == rig_K2.name_ ||
-		xcvr_name == rig_K3.name_ ||
-		xcvr_name == rig_KX3.name_ ||
-		xcvr_name == rig_K4.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_K2") ||
+		rig_name_is_model(xcvr_name, "rig_K3") ||
+		rig_name_is_model(xcvr_name, "rig_KX3") ||
+		rig_name_is_model(xcvr_name, "rig_K4")) {
 		return;
 	}
 
@@ -2104,8 +2105,8 @@ static int lastTCI_mode = -1;
 
 void updateTCI(void *d)
 {
-	if (!(	selrig->name_ == rig_tci_sundx.name_ ||
-			selrig->name_ == rig_tci_sunpro.name_) )
+	if (!(	rig_name_is_model(selrig->name_, "rig_tci_sundx") ||
+			rig_name_is_model(selrig->name_, "rig_tci_sunpro")) )
 		return;
 
 	vfo->FilterInner = selrig->get_pbt_inner();
@@ -2184,7 +2185,7 @@ void updateTCI(void *d)
 
 void updateFLEX1500(void *d)
 {
-	if (!(	selrig->name_ == rig_FLEX1500.name_) )
+	if (!(	rig_name_is_model(selrig->name_, "rig_FLEX1500")) )
 		return;
 
 	btnCENTER->hide();
@@ -2247,7 +2248,7 @@ void set_bandwidth_control()
 {
 	if (!selrig->has_bandwidth_control) return;
 
-//	if (selrig->name_ != rig_K3.name_) {
+//	if (!rig_name_is_model(selrig->name_, "rig_K3")) {
 //		vfo->iBW = selrig->def_bandwidth(vfo->imode);
 //		if (vfo->iBW < 256) {
 //			vfo->iBW = selrig->def_bandwidth(vfo->imode);
@@ -2265,9 +2266,9 @@ void set_bandwidth_control()
 }
 
 void TRACED ( updateBandwidthControl, void *d )
-	if (//xcvr_name == rig_K3.name_ ||
-		xcvr_name == rig_KX3.name_
-		|| xcvr_name == rig_K4.name_
+	if (//rig_name_is_model(xcvr_name, "rig_K3") ||
+		rig_name_is_model(xcvr_name, "rig_KX3")
+		|| rig_name_is_model(xcvr_name, "rig_K4")
 		) {
 		return;
 	}
@@ -2347,7 +2348,7 @@ void TRACED ( updateBandwidthControl, void *d )
 		opDSP_hi->hide();
 	}
 
-//	if (selrig->name_ == rig_FLEX1500.name_) {
+//	if (rig_name_is_model(selrig->name_, "rig_FLEX1500")) {
 //		std::string sBW = opBW->value();
 //		if (sBW.find("Var") != std::string::npos) {
 //			sldrINNER->activate();
@@ -2647,9 +2648,9 @@ void execute_swapAB()
 				selrig->selectB();
 				vfo = &vfoB;
 			}
-		} else if (selrig->name_ == rig_FT891.name_) {
+		} else if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 			selrig->swapAB();
-		} else if (selrig->name_ == rig_FTdx10.name_ ) {
+		} else if (rig_name_is_model(selrig->name_, "rig_FTdx10") ) {
 			selrig->swapAB();
 			XCVR_STATE temp = vfoB;
 			vfoB = vfoA;
@@ -2747,11 +2748,11 @@ void cbAswapB()
 
 void execute_A2B()
 {
-	if (xcvr_name == rig_K3.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_K3")) {
 		K3_A2B();
-	} else if (xcvr_name == rig_KX3.name_ || xcvr_name == rig_K4.name_) {
+	} else if (rig_name_is_model(xcvr_name, "rig_KX3") || rig_name_is_model(xcvr_name, "rig_K4")) {
 		cb_KX3_A2B();
-	} else if (xcvr_name == rig_K2.name_) {
+	} else if (rig_name_is_model(xcvr_name, "rig_K2")) {
 		trace(1,"execute A2B() 1");
 		vfoB = vfoA;
 		selrig->set_vfoB(vfoB.freq);
@@ -2778,7 +2779,7 @@ void execute_A2B()
 		trace(1,"execute A2B() 4");
 		if (selrig->inuse == onB) {
 			vfoA = vfoB;
-			if (selrig->name_ == rig_FT891.name_) {
+			if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 				yaesu891UpdateA(&vfoA);
 			} else {
 				selrig->set_vfoA(vfoA.freq);
@@ -2794,7 +2795,7 @@ void execute_A2B()
 			FreqDispA->value(vfoA.freq);
 		} else {
 			vfoB = vfoA;
-			if (selrig->name_ == rig_FT891.name_) {
+			if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 				yaesu891UpdateB(&vfoB);
 			} else {
 				selrig->set_vfoB(vfoB.freq);
@@ -2841,7 +2842,7 @@ void highlight_vfo(void *d)
 	if (selrig->inuse == onB) {
 		FreqDispA->SetCOLORS( norm_fg, dim_bg );
 		FreqDispB->SetCOLORS( norm_fg, norm_bg );
-		if (selrig->name_ == rig_tci_sundx.name_ || selrig->name_ == rig_tci_sunpro.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_tci_sundx") || rig_name_is_model(selrig->name_, "rig_tci_sunpro")) {
 			btnA->value(1);
 		} else {
 			btnA->value(0);
@@ -2855,7 +2856,7 @@ void highlight_vfo(void *d)
 	} else {
 		FreqDispA->SetCOLORS( norm_fg, norm_bg );
 		FreqDispB->SetCOLORS( norm_fg, dim_bg);
-		if (selrig->name_ == rig_tci_sundx.name_ || selrig->name_ == rig_tci_sunpro.name_) {
+		if (rig_name_is_model(selrig->name_, "rig_tci_sundx") || rig_name_is_model(selrig->name_, "rig_tci_sunpro")) {
 			btnA->value(0);
 		} else {
 			btnA->value(1);
@@ -3091,7 +3092,7 @@ void cbAttenuator()
 		guard_lock serial_lock( &mutex_serial, std::string(__func__) );
 		selrig->set_attenuator ( progStatus.attenuator = selrig->next_attenuator() );
 
-		if (xcvr_name == rig_K4.name_)
+		if (rig_name_is_model(xcvr_name, "rig_K4"))
 			selrig->get_attenuator();
 	}
 	btnAttenuator->value( progStatus.attenuator > 0 ? 1 : 0);
@@ -3112,7 +3113,7 @@ void cbPreamp()
 {
 	trace(1, "cbPreamp()");
 
-	if (selrig->name_ == rig_FLEX1500.name_) {
+	if (rig_name_is_model(selrig->name_, "rig_FLEX1500")) {
 		selrig->set_preamp(progStatus.preamp = cbo_preamp->index());
 		return;
 	}
@@ -3120,7 +3121,7 @@ void cbPreamp()
 	{
 		guard_lock serial_lock( &mutex_serial, std::string(__func__) );
 		selrig->set_preamp ( progStatus.preamp = selrig->next_preamp() );
-		if (xcvr_name == rig_K4.name_)
+		if (rig_name_is_model(xcvr_name, "rig_K4"))
 			selrig->get_preamp();
 	}
 
@@ -3264,7 +3265,7 @@ void setIFshift()
 
 
 	guard_lock lock( &mutex_serial, std::string(__func__) );
-	if (xcvr_name == rig_TS990.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_TS990")) {
 		if (progStatus.shift)
 			selrig->set_monitor(1);
 		else
@@ -3313,7 +3314,7 @@ void setLOCK()
 
 void setINNER()
 {
-	if (selrig->name_ == rig_FLEX1500.name_) {
+	if (rig_name_is_model(selrig->name_, "rig_FLEX1500")) {
 		progStatus.pbt_inner = sldrINNER->value();
 		selrig->set_pbt( progStatus.pbt_inner, progStatus.pbt_outer);
 		return;
@@ -3352,7 +3353,7 @@ void setINNER()
 
 void setOUTER()
 {
-	if (selrig->name_ == rig_FLEX1500.name_) {
+	if (rig_name_is_model(selrig->name_, "rig_FLEX1500")) {
 		progStatus.pbt_outer = sldrOUTER->value();
 		selrig->set_pbt( progStatus.pbt_inner, progStatus.pbt_outer);
 		return;
@@ -3391,7 +3392,7 @@ void setOUTER()
 
 void setCLRPBT()
 {
-	if (selrig->name_ == rig_FLEX1500.name_)
+	if (rig_name_is_model(selrig->name_, "rig_FLEX1500"))
 		return;
 
 	progStatus.pbt_inner = progStatus.pbt_outer = 0;
@@ -3470,7 +3471,7 @@ void setVolume() // UI call
 	int set;
 	if (spnrVOLUME) set = spnrVOLUME->value();
 	else set = sldrVOLUME->value();
-	if (xcvr_name == rig_K4.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_K4")) {
 		if (selrig->isOnA()) progStatus.volume_A = set;
 		else progStatus.volume_B = set;
 	} else
@@ -3704,7 +3705,7 @@ void execute_setPower()
 	double min, max, step;
 	selrig->get_pc_min_max_step(min, max, step);
 
-	if (xcvr_name == rig_K2.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_K2")) {
 		if (spnrPOWER) spnrPOWER->minimum(min);
 		if (spnrPOWER) spnrPOWER->maximum(max);
 		if (spnrPOWER) spnrPOWER->step(step);
@@ -3862,7 +3863,7 @@ void redrawAGC()
 	btnAGC->label(lbl);
 	btnAGC->redraw_label();
 
-	if (xcvr_name == rig_FT450D.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_FT450D")) {
 		switch (val) {
 			case 0 : btnAGC->selection_color(FL_BACKGROUND_COLOR);  // off
 					 break;
@@ -3876,7 +3877,7 @@ void redrawAGC()
 		btnAGC->redraw();
 	}
 
-	if (xcvr_name == rig_FT991A.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_FT991A")) {
 		switch (val) {
 			case 0 : btnAGC->selection_color(FL_BACKGROUND_COLOR);  // off
 					 break;
@@ -3892,8 +3893,8 @@ void redrawAGC()
 	}
 
 	int rignbr = 0;
-	if (xcvr_name == rig_IC7200.name_) rignbr = 1;
-	if (xcvr_name == rig_IC7300.name_) rignbr = 2;
+	if (rig_name_is_model(xcvr_name, "rig_IC7200")) rignbr = 1;
+	if (rig_name_is_model(xcvr_name, "rig_IC7300")) rignbr = 2;
 	if (rignbr) {
 		if (val == 0) btnAGC->selection_color(FL_BACKGROUND_COLOR);  // off
 		if (val == 1) btnAGC->selection_color(
@@ -4437,7 +4438,7 @@ void cbALC_IDD_SWR()
 		case SWR_IMAGE:
 		default:
 			if (selrig->has_alc_control) {
-                if (selrig->name_ == rig_PowerSDR.name_) {
+                if (rig_name_is_model(selrig->name_, "rig_PowerSDR")) {
 					btnALC_IDD_SWR->image(image_alc40db);
                 }
                 else {
@@ -4668,7 +4669,7 @@ void cb_auto_notch()
 
 void cb_vfo_adj()
 {
-	if (xcvr_name == rig_TT550.name_)
+	if (rig_name_is_model(xcvr_name, "rig_TT550"))
 		progStatus.vfo_adj = spnr_tt550_vfo_adj->value();
 	else
 		progStatus.vfo_adj = spnr_vfo_adj->value();
@@ -4747,7 +4748,7 @@ void cbNR()
 	btn = btnNR->value();
 	set = sldrNR ? sldrNR->value() : spnrNR->value();
 
-	if (xcvr_name == rig_TS2000.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_TS2000")) {
 		if (btn != -1) { // pia
 			if (selrig->noise_reduction_level() == 0) {
 				selrig->set_noise_reduction(1);
@@ -4808,11 +4809,11 @@ void setNR()
 		return;
 	}
 
-	if (xcvr_name == rig_TS2000.name_ ||
-		xcvr_name == rig_TS590S.name_ ||
-		xcvr_name == rig_TS590SG.name_ ||
-		xcvr_name == rig_TS890S.name_ ||
-		xcvr_name == rig_TS990.name_) {
+	if (rig_name_is_model(xcvr_name, "rig_TS2000") ||
+		rig_name_is_model(xcvr_name, "rig_TS590S") ||
+		rig_name_is_model(xcvr_name, "rig_TS590SG") ||
+		rig_name_is_model(xcvr_name, "rig_TS890S") ||
+		rig_name_is_model(xcvr_name, "rig_TS990")) {
 		if (sldrNR) {
 			set = sldrNR->value();
 			btn = -1;
@@ -5081,7 +5082,7 @@ void cbBandSelect(int band)
 {
 	guard_lock gl_serial( &mutex_serial, std::string(__func__) );
 
-	if (xcvr_name == rig_FT857D.name_ || xcvr_name == rig_FT897D.name_ ) {
+	if (rig_name_is_model(xcvr_name, "rig_FT857D") || rig_name_is_model(xcvr_name, "rig_FT897D") ) {
 		if (Fl::event_button() == FL_LEFT_MOUSE) {
 			selrig->set_band_selection(band);
 			updateCTCSS(band);
@@ -5144,7 +5145,7 @@ void cbBandSelect(int band)
 	if (selrig->inuse == onA) { FreqDispA->value(vfo->freq); FreqDispA->redraw(); }
 	else       { FreqDispB->value(vfo->freq); FreqDispB->redraw(); }
 
-	if (selrig->CIV && (selrig->name_ != rig_IC7200.name_)) {
+	if (selrig->CIV && (!rig_name_is_model(selrig->name_, "rig_IC7200"))) {
 		choice_tTONE->value(selrig->tTONE);
 		choice_tTONE->redraw();
 		choice_rTONE->value(selrig->rTONE);

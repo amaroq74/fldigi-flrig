@@ -341,3 +341,10 @@ const std::string *rig_model_name(const char *symbol)
 
 	return rig_name(rig);
 }
+
+bool rig_name_is_model(const std::string& name, const char *symbol)
+{
+	const std::string *model_name = rig_model_name(symbol);
+
+	return model_name != nullptr && name == *model_name;
+}
