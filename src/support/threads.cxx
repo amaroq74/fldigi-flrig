@@ -23,6 +23,8 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <errno.h>
+#include <string.h>
 
 #include "threads.h"
 #include "util.h"
@@ -43,8 +45,10 @@ guard_lock::guard_lock(pthread_mutex_t* m, std::string h, long tout) : mutex(m) 
 	how = h;
 	time_out = tout;
 	start_time = zmsec();
+	int result = EBUSY;
 	for (int i = 0; i < 1000; i++) {
-		if (pthread_mutex_trylock(mutex) == 0) {
+		result = pthread_mutex_trylock(mutex);
+		if (result == 0) {
 			std::string szlock = name(mutex);
 			szlock.append(" try lock ");
 			if (!h.empty()) {
@@ -54,14 +58,23 @@ guard_lock::guard_lock(pthread_mutex_t* m, std::string h, long tout) : mutex(m) 
 			lock_trace(1, szlock.c_str());
 			return;
 		}
+		if (result != EBUSY) {
+			break;
+		}
 		MilliSleep(1);
 	}
 
-	std::string szlock;;
-	szlock.assign("lock FAILED ").append(name(mutex));
-	if (!h.empty())
-		szlock.append(", ").append(h);
-	failure_trace(1, szlock.c_str());
+	// Failure is unrecoverable: protected code must never run unlocked.
+	char szlock[512];
+	long elapsed = zmsec() - start_time;
+	snprintf(szlock, sizeof(szlock),
+		"FATAL: lock FAILED %s [ %s ], waited %ld msec, "
+		"pthread error %d (%s)",
+		name(mutex), how.c_str(), elapsed, result, strerror(result));
+	failure_trace(1, szlock);
+	fprintf(stderr, "%s\n", szlock);
+	fflush(stderr);
+	exit(EXIT_FAILURE);
 
 }
 
