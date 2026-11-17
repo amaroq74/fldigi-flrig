@@ -2391,25 +2391,29 @@ public:
 			result = 0;
 			return;
 		}
-		unsigned long long int freq = static_cast<unsigned long long int>((double)params[0]);
+		int offset = static_cast<int>((double)params[0]);
 
-		if (freq != vfoA.freq) {
-
-
-			guard_lock serial(&mutex_serial, "xml mod vfoA");
-
-			if (!selrig->can_change_alt_vfo  && (selrig->inuse == onB)) {
-				selrig->selectA();
-				vfoA.freq += freq;
-				selrig->set_vfoA(vfoA.freq);
-				selrig->selectB();
-			} else {
-				vfoA.freq += freq;
-				selrig->set_vfoA(vfoA.freq);
-			}
-			xml_A.update_freq(vfoA.freq);
-			Fl::awake(setFreqDispA);
+		if (offset == 0 || offset < 10000 || offset > 10000) {
+			return;
 		}
+
+		guard_lock serial(&mutex_serial, "xml mod vfoA");
+
+		if (!selrig->can_change_alt_vfo &&
+			(selrig->inuse == onB)) {
+			selrig->selectA();
+			vfoA.freq += offset;
+			selrig->set_vfoA(vfoA.freq);
+			selrig->selectB();
+		} else {
+			vfoA.freq += offset;
+			selrig->set_vfoA(vfoA.freq);
+		}
+
+		xml_A.update_freq(vfoA.freq);
+
+		Fl::awake(setFreqDispA);
+
 	}
 	std::string help() { return std::string("rig.mod_vfo +/- NNN (Hz)"); }
 
@@ -2577,21 +2581,25 @@ public:
 			result = 0;
 			return;
 		}
-		unsigned long long int freq = static_cast<unsigned long long int>((double)params[0]);
+		int offset = static_cast<int>((double)params[0]);
 
-		if (freq == vfoB.freq) return;
+		if (offset == 0 || offset < 10000 || offset > 10000) {
+			return;
+		}
 
 		guard_lock serial(&mutex_serial, "xml mod vfoB");
 
-		if (!selrig->can_change_alt_vfo  && (selrig->inuse == onA)) {
+		if (!selrig->can_change_alt_vfo &&
+			(selrig->inuse == onA)) {
 			selrig->selectB();
+			vfoB.freq += offset;
 			selrig->set_vfoB(vfoB.freq);
-			vfoB.freq += freq;
 			selrig->selectA();
 		} else {
+			vfoB.freq += offset;
 			selrig->set_vfoB(vfoB.freq);
-			vfoB.freq += freq;
 		}
+
 		xml_B.update_freq(vfoB.freq);
 
 		Fl::awake(setFreqDispB);
