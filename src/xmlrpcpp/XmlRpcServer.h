@@ -23,6 +23,8 @@
 #endif
 
 #include <map>
+#include <deque>
+#include <chrono>
 #include <string>
 
 
@@ -95,7 +97,8 @@ namespace XmlRpc {
 
     //! Parses the request xml, runs the method, generates the response (header+xml).
     //! Returns a fault response if an error occurs during method execution.
-    virtual std::string executeRequest(std::string const& request);
+    virtual std::string executeRequest(std::string const& request,
+                                       const std::string& connectionKey = "");
 
 
     // XmlRpcSource interface implementation
@@ -134,6 +137,19 @@ namespace XmlRpc {
     //! Parse the methodName and parameters from the request.
     //! @returns the methodName
     std::string parseRequest(std::string const& request, XmlRpcValue& params);
+
+    bool allowSetRequest(const std::string& methodName);
+
+    struct SetActivity {
+      std::deque<std::chrono::steady_clock::time_point> times;
+      bool flagged = false;
+      unsigned strikes = 0;
+      bool disabled = false;
+      std::chrono::steady_clock::time_point suspendedUntil;
+      std::chrono::steady_clock::time_point lastSeen;
+    };
+    std::map<std::string, SetActivity> _setActivity;
+    std::string _activeConnectionKey;
 
     //! Execute a named method with the specified params.
     bool executeMethod(const std::string& methodName, XmlRpcValue& params, XmlRpcValue& result);

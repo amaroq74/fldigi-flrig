@@ -28,6 +28,7 @@
 #include "XmlRpcUtil.h"
 
 #include <stdio.h>
+#include <sstream>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -247,6 +248,8 @@ XmlRpcServerConnection::writeResponse()
 //! Helper method to execute the client request
 void XmlRpcServerConnection::executeRequest()
 {
-  _response = _server->executeRequest(_request);
+  std::ostringstream key;
+  key << "socket-" << getfd();
+  _response = _server->executeRequest(_request, key.str());
 }
 

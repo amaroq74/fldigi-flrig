@@ -28,6 +28,11 @@
 #include "XmlRpc.h"
 
 #include <stdio.h>
+#include <iomanip>
+#include <sstream>
+
+// Implemented by the flrig UI; schedules the dialog on the FLTK thread.
+extern void xmlrpc_set_denied_dialog(const std::string& client);
 
 using namespace XmlRpc;
 
@@ -363,8 +368,10 @@ XmlRpcServer::listMethods(XmlRpcValue& result)
 
 // Parse the request, run the method, generate a response string.
 std::string
-XmlRpcServer::executeRequest(std::string const& request)
+XmlRpcServer::executeRequest(std::string const& request,
+                             const std::string& connectionKey)
 {
+  _activeConnectionKey = connectionKey;
   XmlRpcValue params, resultValue;
   std::string methodName = parseRequest(request, params);
   XmlRpcUtil::log(2, "XmlRpcServer::executeRequest: server calling method '%s'", 
@@ -385,6 +392,7 @@ XmlRpcServer::executeRequest(std::string const& request)
     response = generateFaultResponse(fault.getMessage(), fault.getCode());
   }
 
+  _activeConnectionKey.clear();
   return response;
 }
 
@@ -439,6 +447,100 @@ XmlRpcServer::parseRequest(std::string const& request, XmlRpcValue& params)
   return methodName;
 }
 
+// Protect CAT access from clients issuing sustained rapid SET requests.
+// GET requests remain available, including while SET operations are suspended.
+// Clients without a usable identifier are monitored but never suspended:
+// socket descriptors do not identify a client across connections.
+bool
+XmlRpcServer::allowSetRequest(const std::string& methodName)
+{
+  bool changesRig = methodName.compare(0, 8, "rig.set_") == 0 ||
+                    methodName.compare(0, 8, "rig.mod_") == 0 ||
+                    methodName == "main.set_frequency" ||
+                    methodName == "rig.tune" ||
+                    methodName == "rig.swap" ||
+                    methodName == "rig.vfoA2B" ||
+                    methodName == "rig.freqA2B" ||
+                    methodName == "rig.modeA2B" ||
+                    methodName == "rig.cmd_string" ||
+                    methodName == "rig.cat_string";
+
+  typedef std::chrono::steady_clock Clock;
+  const Clock::time_point now = Clock::now();
+  const std::chrono::seconds window(3);
+  const std::chrono::seconds suspension(5);
+  const std::chrono::seconds expiry(60);
+
+  for (std::map<std::string, SetActivity>::iterator it = _setActivity.begin();
+       it != _setActivity.end();) {
+    // Preserve strike history for identifiable clients during this server run.
+    if (it->second.strikes == 0 &&
+        now - it->second.lastSeen > expiry) {
+      _setActivity.erase(it++);
+    } else {
+      ++it;
+    }
+  }
+
+  const bool identifiable = !client_id.empty() && client_id != "UNKNOWN";
+  const std::string identity = identifiable ? client_id :
+                               "UNKNOWN@" + _activeConnectionKey;
+  SetActivity& activity = _setActivity[identity];
+  activity.lastSeen = now;
+
+  while (!activity.times.empty() && now - activity.times.front() > window) {
+    activity.times.pop_front();
+  }
+
+  if (activity.disabled) {
+    return !changesRig;
+  }
+
+  if (activity.flagged && identifiable) {
+    if (now < activity.suspendedUntil) {
+      // Do not count rejected SETs; GETs are always allowed.
+      return !changesRig;
+    }
+    activity.flagged = false;
+    activity.times.clear();
+    std::cout << "XMLRPC SET RESUMED client=" << identity
+              << " strikes=" << activity.strikes << "/3" << std::endl;
+  } else if (activity.flagged && activity.times.empty()) {
+    activity.flagged = false;
+    std::cout << "XMLRPC SET RECOVERED client=" << identity << std::endl;
+  }
+
+  if (!changesRig) {
+    return true;
+  }
+
+  activity.times.push_back(now);
+  if (!activity.flagged && activity.times.size() >= 16) {
+    activity.flagged = true;
+    if (identifiable) {
+      ++activity.strikes;
+      activity.times.clear();
+      if (activity.strikes >= 3) {
+        activity.disabled = true;
+        std::cout << "XMLRPC SET DISABLED client=" << identity
+                  << " strike=3/3 method=" << methodName << std::endl;
+        xmlrpc_set_denied_dialog(identity);
+      } else {
+        activity.suspendedUntil = now + suspension;
+        std::cout << "XMLRPC SET SUSPENDED client=" << identity
+                  << " strike=" << activity.strikes
+                  << "/3 duration=5s method=" << methodName << std::endl;
+      }
+      return false;
+    }
+    std::cout << "XMLRPC SET RUNAWAY client=" << identity
+              << " count=" << activity.times.size()
+              << " window=3s method=" << methodName
+              << " (unidentified; diagnostic only)" << std::endl;
+  }
+  return true;
+}
+
 // Execute a named method with the specified params.
 bool
 XmlRpcServer::executeMethod(const std::string& methodName, 
@@ -449,6 +551,11 @@ XmlRpcServer::executeMethod(const std::string& methodName,
 
   if ( ! method) return false;
 
+  if (!allowSetRequest(methodName)) {
+    throw XmlRpcException("XMLRPC SET control denied: excessive SET request rate "
+                          "(temporary suspension or three-strike revocation)",
+                          -32001);
+  }
   method->execute(params, result);
 
   // Ensure a valid result value

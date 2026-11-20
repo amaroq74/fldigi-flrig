@@ -38,6 +38,7 @@
 #include <algorithm>
 
 #include <FL/Fl.H>
+#include <FL/fl_ask.H>
 #include <FL/Fl_Box.H>
 #include <FL/Enumerations.H>
 
@@ -62,6 +63,27 @@ int TOD_STALE  = 200; // 0.2 seconds
 using namespace XmlRpc;
 
 XmlRpcServer rig_server;
+
+// XmlRpcServer runs outside the FLTK UI thread. Never show a modal
+// dialog from the request handler or while holding a CAT mutex.
+static void xmlrpc_set_denied_awake(void *data)
+{
+	std::string *client = static_cast<std::string *>(data);
+	fl_alert("XML-RPC CLIENT CONTROL DENIED\n\n"
+		 "Client: %s\n\n"
+		 "This client exceeded the SET request limit three times.\n"
+		 "Further transceiver SET commands are denied for this session.\n"
+		 "GET requests remain available; other clients are unaffected.\n\n"
+		 "Restart the offending client to request control again.",
+		 client->c_str());
+	delete client;
+}
+
+void xmlrpc_set_denied_dialog(const std::string& client)
+{
+	Fl::awake(xmlrpc_set_denied_awake, new std::string(client));
+}
+
 
 void connection_OFF(void*) {
 	box_fldigi_connect->color(FL_LIGHT1);
