@@ -1341,207 +1341,120 @@ public :
 } rig_get_bws(&rig_server);
 
 //------------------------------------------------------------------------------
-// Request for active vfo bandwidth
+// Common bandwidth GET: requested = -1 (active), 0 (A), 1 (B)
 //------------------------------------------------------------------------------
+
+static void xml_get_bandwidth(int requested, const char *method,
+						  XmlRpcValue& result)
+{
+	Fl::awake(connection_ON);
+
+	result[0] = "NONE";
+	result[1] = "";
+
+	if (!xcvr_online || disable_xmlrpc->value()) return;
+	if (!selrig->has_bandwidth_control) return;
+
+	std::stringstream s;
+	s << ztime();
+	unsigned long t0 = zmsec();
+
+	int BW = 0, mode = 0;
+	bool use_b;
+	{
+		guard_lock serial_lock(&mutex_xio, method);
+		const bool active_b = (selrig->inuse == onB);
+		use_b = (requested < 0) ? active_b : (requested != 0);
+		{
+			guard_lock cache(&mutex_xcvr_state, __func__);
+			const XCVR_STATE& state = use_b ? vfoB : vfoA;
+			BW = state.iBW;
+			mode = state.imode;
+		}
+		// Do not interrogate or select an inactive VFO.
+		if (use_b == active_b &&
+			(use_b ? xml_B.bw_stale() : xml_A.bw_stale())) {
+			if (use_b) {
+				mode = selrig->get_modeB();
+				BW = selrig->get_bwB();
+			} else {
+				mode = selrig->get_modeA();
+				BW = selrig->get_bwA();
+			}
+			{
+				guard_lock cache(&mutex_xcvr_state, __func__);
+				XCVR_STATE& state = use_b ? vfoB : vfoA;
+				state.imode = mode;
+				state.iBW = BW;
+			}
+			if (use_b) {
+				xml_B.update_mode(mode);
+				xml_B.update_bw(BW);
+			} else {
+				xml_A.update_mode(mode);
+				xml_A.update_bw(BW);
+			}
+		}
+	}
+
+	try {
+		result[0] = result[1] = "";
+		if (BW < 256) {
+			std::vector<std::string>& bwt = selrig->bwtable(mode);
+			result[0] = bwt.at(BW & 0x7F);
+		} else {
+			std::vector<std::string>& dsplo = selrig->lotable(mode);
+			std::vector<std::string>& dsphi = selrig->hitable(mode);
+			result[0] = dsplo.at(BW & 0x7F);
+			result[1] = dsphi.at((BW >> 8) & 0x7F);
+		}
+	} catch (const std::exception& e) {
+		LOG_ERROR("%s", e.what());
+		result[0] = result[1] = "";
+	}
+
+	std::string s1 = result[0], s2 = result[1];
+
+#ifdef HAS_XMLRPC_CLIENT_ID
+	s << " [" << XmlRpc::client_id << "]";
+#endif
+	s << " [ " << zmsec() - t0 << " msec ]";
+	s << " " << method << " bandwidth on " << (use_b ? "B " : "A ");
+	s << " " << s1;
+	if (!s2.empty()) s << " | " << s2;
+	xml_trace( 1, s.str().c_str() );
+}
 
 class rig_get_bw : public XmlRpcServerMethod {
 public:
 	rig_get_bw(XmlRpcServer* s) : XmlRpcServerMethod("rig.get_bw", s) {}
 
-		void execute(XmlRpcValue& params, XmlRpcValue& result) { 
-		Fl::awake(connection_ON);
-
-
-		result[0] = "NONE";
-		result[1] = "";
-
-		if (!xcvr_online || disable_xmlrpc->value()) return;
-
-		std::stringstream s;
-		s << ztime();
-		unsigned int long t0 = zmsec();
-
-		int BW = 0, mode = 0;
-		bool use_b;
-		{
-			guard_lock serial_lock(&mutex_xio, __func__);
-			use_b = (selrig->inuse == onB);
-			{
-				guard_lock cache(&mutex_xcvr_state, __func__);
-				const XCVR_STATE& state = use_b ? vfoB : vfoA;
-				BW = state.iBW;
-				mode = state.imode;
-			}
-			if (use_b ? xml_B.bw_stale() : xml_A.bw_stale()) {
-				if (use_b) {
-					mode = selrig->get_modeB();
-					BW = selrig->get_bwB();
-				} else {
-					mode = selrig->get_modeA();
-					BW = selrig->get_bwA();
-				}
-				{
-					guard_lock cache(&mutex_xcvr_state, __func__);
-					XCVR_STATE& state = use_b ? vfoB : vfoA;
-					state.imode = mode;
-					state.iBW = BW;
-				}
-				if (use_b) {
-					xml_B.update_mode(mode);
-					xml_B.update_bw(BW);
-				} else {
-					xml_A.update_mode(mode);
-					xml_A.update_bw(BW);
-				}
-			}
-		}
-
-		try {
-
-			if (!selrig->has_bandwidth_control)
-				return;
-
-			result[0] = result[1] = "";
-			if (BW < 256) {
-				std::vector<std::string>& bwt = selrig->bwtable(mode);
-				result[0] = bwt[BW & 0x7F];
-			}
-			else {
-				std::vector<std::string>& dsplo = selrig->lotable(mode);
-				std::vector<std::string>& dsphi = selrig->hitable(mode);
-				result[0] = dsplo.at(BW & 0x7F);
-				result[1] = dsphi.at((BW >> 8) & 0x7F);
-			}
-		} catch (const std::exception& e) {
-			LOG_ERROR("%s", e.what());
-			result[0] = result[1] = "";
-		}
-
-		std::string s1 = result[0], s2 = result[1];
-
-#ifdef HAS_XMLRPC_CLIENT_ID
-		s << " [" << XmlRpc::client_id << "]";
-#endif
-		s << " [ " << zmsec() - t0 << " msec ]";
-		s << " bandwidth on " << (use_b ? "B " : "A ");
-		s << " " << s1;
-		if (!s2.empty()) s << " | " << s2;
-		xml_trace( 1, s.str().c_str() );
+	void execute(XmlRpcValue& params, XmlRpcValue& result) {
+		xml_get_bandwidth(-1, "rig.get_bw", result);
 	}
 
 	std::string help() { return std::string("returns current bw L/U value"); }
 
 } rig_get_bw(&rig_server);
 
-//------------------------------------------------------------------------------
-// Request for vfoA bandwidth
-//------------------------------------------------------------------------------
-
 class rig_get_bwA : public XmlRpcServerMethod {
 public:
 	rig_get_bwA(XmlRpcServer* s) : XmlRpcServerMethod("rig.get_bwA", s) {}
 
-		void execute(XmlRpcValue& params, XmlRpcValue& result) { 
-		Fl::awake(connection_ON);
-
-
-		result[0] = "NONE";
-		result[1] = "";
-
-		if (!xcvr_online || disable_xmlrpc->value()) return;
-		if (!selrig->has_bandwidth_control) return;
-
-		std::stringstream s;
-		s << ztime();
-		unsigned int long t0 = zmsec();
-
-		try {
-			int BW = xml_A.bw;
-			int mode = xml_A.mode;
-			result[0] = result[1] = "";
-
-			if (BW < 256) {
-				std::vector<std::string>& bwt = selrig->bwtable(mode);
-				result[0] = bwt.at(BW & 0x7F);
-			}
-			else {
-				std::vector<std::string>& dsplo = selrig->lotable(mode);
-				std::vector<std::string>& dsphi = selrig->hitable(mode);
-				result[0] = dsplo.at(BW & 0x7F);
-				result[1] = dsphi.at((BW >> 8) & 0x7F);
-			}
-		} catch (const std::exception& e) {
-			LOG_ERROR("%s", e.what());
-			result[0] = result[1] = "";
-		}
-		std::string s1 = result[0], s2 = result[1];
-
-#ifdef HAS_XMLRPC_CLIENT_ID
-		s << " [" << XmlRpc::client_id << "]";
-#endif
-		s << " [ " << zmsec() - t0 << " msec ]";
-		s << " bandwidth on A ";
-		s << s1;
-		if (!s2.empty()) s << " | " << s2;
-		xml_trace( 1, s.str().c_str() );
+	void execute(XmlRpcValue& params, XmlRpcValue& result) {
+		xml_get_bandwidth(0, "rig.get_bwA", result);
 	}
 
 	std::string help() { return std::string("returns current bw L/U value"); }
 
 } rig_get_bwA(&rig_server);
 
-
-//------------------------------------------------------------------------------
-// Request for vfoB bandwidth
-//------------------------------------------------------------------------------
-
 class rig_get_bwB : public XmlRpcServerMethod {
 public:
 	rig_get_bwB(XmlRpcServer* s) : XmlRpcServerMethod("rig.get_bwB", s) {}
 
-		void execute(XmlRpcValue& params, XmlRpcValue& result) { 
-		Fl::awake(connection_ON);
-
-
-		result[0] = "NONE";
-		result[1] = "";
-
-		if (!xcvr_online || disable_xmlrpc->value()) return;
-		if (!selrig->has_bandwidth_control) return;
-
-		std::stringstream s;
-		s << ztime();
-		unsigned int long t0 = zmsec();
-
-		try {
-			int BW = xml_B.bw;
-			int mode = xml_B.mode;
-			result[0] = result[1] = "";
-
-			if (BW < 256) {
-				std::vector<std::string>& bwt = selrig->bwtable(mode);
-				result[0] = bwt.at(BW & 0x7F);
-			}
-			else {
-				std::vector<std::string>& dsplo = selrig->lotable(mode);
-				std::vector<std::string>& dsphi = selrig->hitable(mode);
-				result[0] = dsplo.at(BW & 0x7F);
-				result[1] = dsphi.at((BW >> 8) & 0x7F);
-			}
-		} catch (const std::exception& e) {
-			LOG_ERROR("%s", e.what());
-			result[0] = result[1] = "";
-		}
-		std::string s1 = result[0], s2 = result[1];
-
-#ifdef HAS_XMLRPC_CLIENT_ID
-		s << " [" << XmlRpc::client_id << "]";
-#endif
-		s << " [ " << zmsec() - t0 << " msec ]";
-		s << " bandwidth on B ";
-		s << s1;
-		if (!s2.empty()) s << " | " << s2;
-		xml_trace( 1, s.str().c_str() );
+	void execute(XmlRpcValue& params, XmlRpcValue& result) {
+		xml_get_bandwidth(1, "rig.get_bwB", result);
 	}
 
 	std::string help() { return std::string("returns current bw L/U value"); }
