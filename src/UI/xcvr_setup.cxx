@@ -1001,7 +1001,7 @@ static void cb_init_ser_port(Fl_Return_Button*, void*) {
 	// close the current rig control
 	closeRig();               // local serial comm connection
 
-	{ guard_lock gl_serial(&mutex_serial);
+	{ guard_lock gl_serial(&mutex_xio);
 		bypass_serial_thread_loop = true;
 trace(1, "close serial port");
 		progStatus.xcvr_serial_port = p1;

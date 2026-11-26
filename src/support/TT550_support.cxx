@@ -145,25 +145,38 @@ void init_TT550()
 {
 	selrig->selectA();
 
-	vfoB.freq = progStatus.freq_B;
-	vfoB.imode = progStatus.imode_B;
-	vfoB.iBW = progStatus.iBW_B;
-	FreqDispB->value(vfoB.freq);
-	selrig->set_vfoB(vfoB.freq);
-	selrig->set_modeB(vfoB.imode);
-	selrig->set_bwB(vfoB.iBW);
+	XCVR_STATE localA, localB;
+	{
+		guard_lock state(&mutex_xcvr_state, "TT550 startup snapshot");
+		localA = vfoA;
+		localB = vfoB;
+	}
 
-	vfoA.freq = progStatus.freq_A;
-	vfoA.imode = progStatus.imode_A;
-	vfoA.iBW = progStatus.iBW_A;
-	FreqDispA->value( vfoA.freq );
-	selrig->set_vfoA(vfoA.freq);
-	selrig->set_modeA(vfoA.imode);
+	localB.freq = progStatus.freq_B;
+	localB.imode = progStatus.imode_B;
+	localB.iBW = progStatus.iBW_B;
+	FreqDispB->value(localB.freq);
+	selrig->set_vfoB(localB.freq);
+	selrig->set_modeB(localB.imode);
+	selrig->set_bwB(localB.iBW);
 
-	vfo = &vfoA;
+	localA.freq = progStatus.freq_A;
+	localA.imode = progStatus.imode_A;
+	localA.iBW = progStatus.iBW_A;
+	FreqDispA->value( localA.freq );
+	selrig->set_vfoA(localA.freq);
+	selrig->set_modeA(localA.imode);
 
-	if (vfoA.iBW == -1) vfoA.iBW = selrig->def_bandwidth(vfoA.imode);
-		selrig->set_bwA(vfoA.iBW);
+	if (localA.iBW == -1) {
+		localA.iBW = selrig->def_bandwidth(localA.imode);
+	}
+	{
+		guard_lock state(&mutex_xcvr_state, "TT550 startup state");
+		vfoA = localA;
+		vfoB = localB;
+		vfo = &vfoA;
+	}
+	selrig->set_bwA(localA.iBW);
 
 	rigmodes_.clear();
 	opMODE->clear();
@@ -176,7 +189,7 @@ void init_TT550()
 		LOG_ERROR("%s", e.what());
 	}
 	opMODE->activate();
-	opMODE->index(vfoA.imode);
+	opMODE->index(localA.imode);
 
 	opBW->show();
 	opBW->clear();
@@ -188,7 +201,7 @@ void init_TT550()
 		LOG_ERROR("%s", e.what());
 	}
 	opBW->activate();
-	opBW->index(vfoA.iBW);
+	opBW->index(localA.iBW);
 
 	spnr_tt550_vfo_adj->value(progStatus.vfo_adj);
 

@@ -69,7 +69,16 @@ extern std::string title;
 
 extern pthread_t *serial_thread;
 extern pthread_t *digi_thread;
-extern pthread_mutex_t mutex_serial;
+extern pthread_mutex_t mutex_xio;
+
+// Shared VFO-state lock.  Lock order when both are required:
+// mutex_xio, then mutex_xcvr_state.  Never wait for mutex_xio
+// while holding mutex_xcvr_state.  Do not hold the state lock during
+// CAT I/O, FLTK calls, or sleeps.
+//
+// This lock must not be used to protect individual reads until all
+// writers of the corresponding shared state have been converted.
+extern pthread_mutex_t mutex_xcvr_state;
 extern pthread_mutex_t mutex_xmlrpc;
 extern pthread_mutex_t mutex_vfoque;
 extern pthread_mutex_t mutex_ptt;

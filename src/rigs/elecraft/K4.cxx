@@ -949,7 +949,7 @@ void RIG_K4::set_bwA(int val)
 	sendCommand(cmd);
 	sett("");
 	bwA = val;
-	mode_bwA[vfoA.imode] = bwA;
+	mode_bwA[cached_vfo_state(false).imode] = bwA;
 }
 
 int RIG_K4::get_bwA()
@@ -967,7 +967,7 @@ int RIG_K4::get_bwA()
 	} catch (...) {
 		n = 0;
 	}
-	mode_bwA[vfoA.imode] = bwA = n;
+	mode_bwA[cached_vfo_state(false).imode] = bwA = n;
 	return bwA;
 }
 
@@ -987,7 +987,7 @@ void RIG_K4::set_bwB(int val)
 	sendCommand(cmd);
 	sett("");
 	bwB = val;
-	mode_bwB[vfoB.imode] = bwB;
+	mode_bwB[cached_vfo_state(true).imode] = bwB;
 }
 
 int RIG_K4::get_bwB()
@@ -1005,7 +1005,7 @@ int RIG_K4::get_bwB()
 	} catch (...) {
 		n = 0;
 	}
-	mode_bwB[vfoB.imode] = bwB = n;
+	mode_bwB[cached_vfo_state(true).imode] = bwB = n;
 	return bwB;
 }
 

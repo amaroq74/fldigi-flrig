@@ -114,7 +114,12 @@ std::string title;
 pthread_t *serial_thread = 0;
 pthread_t *digi_thread = 0;
 
-pthread_mutex_t mutex_serial = PTHREAD_MUTEX_INITIALIZER;
+// Serializes complete CAT transactions across all supported transports.
+pthread_mutex_t mutex_xio = PTHREAD_MUTEX_INITIALIZER;
+
+// Protects shared VFO state once all participating readers and writers
+// have been migrated.  Do not use for partial conversions.
+pthread_mutex_t mutex_xcvr_state = PTHREAD_MUTEX_INITIALIZER;
 
 //pthread_mutex_t mutex_xmlrpc = PTHREAD_MUTEX_INITIALIZER;
 

@@ -1368,9 +1368,14 @@ void TRACED(init_dsp_controls)
 		} catch (const std::exception& e) {
 			LOG_ERROR("%s", e.what());
 		}
-		if (vfo->iBW > 256) {
-			opDSP_lo->index(vfo->iBW & 0xFF);
-			opDSP_hi->index((vfo->iBW >> 8) & 0x7F);
+		int bw;
+		{
+			guard_lock state(&mutex_xcvr_state, "init DSP bandwidth");
+			bw = vfo->iBW;
+		}
+		if (bw > 256) {
+			opDSP_lo->index(bw & 0xFF);
+			opDSP_hi->index((bw >> 8) & 0x7F);
 			btnDSP->show();
 			opDSP_hi->show();
 			opDSP_lo->hide();
@@ -2344,17 +2349,23 @@ Slider controls TX monitor level");
 void cb_bw_A(Fl_ComboBox *, void *)
 {
 	int nubw = opBW_A->index();
-	guard_lock serial(&mutex_serial);
+	guard_lock serial(&mutex_xio);
 	selrig->set_bwA( nubw );
-	vfoA.iBW = nubw;
+	{
+		guard_lock state(&mutex_xcvr_state, "UI bandwidth A");
+		vfoA.iBW = nubw;
+	}
 }
 
 void cb_bw_B(Fl_ComboBox *, void *)
 {
 	int nubw = opBW_B->index();
-	guard_lock serial(&mutex_serial);
+	guard_lock serial(&mutex_xio);
 	selrig->set_bwB( nubw );
-	vfoB.iBW = nubw;
+	{
+		guard_lock state(&mutex_xcvr_state, "UI bandwidth B");
+		vfoB.iBW = nubw;
+	}
 }
 
 void TRACED(init_elecraft_xcvrs)
@@ -2393,14 +2404,21 @@ void TRACED(init_elecraft_xcvrs)
 			opBW_B->resize(opMODE->x(), opBW_A->y(), opBW_A->w(), opBW_A->h());
 			opBW_B->redraw();
 		}
+		int mode, bwA, bwB;
+		{
+			guard_lock state(&mutex_xcvr_state, "init dual bandwidth");
+			mode = vfo->imode;
+			bwA = vfoA.iBW;
+			bwB = vfoB.iBW;
+		}
 		try {
-			selrig->bandwidths_ = selrig->bwtable(vfo->imode);
+			selrig->bandwidths_ = selrig->bwtable(mode);
 			for (size_t i = 0; i < selrig->bandwidths_.size(); i++) {
 				opBW_A->add(selrig->bandwidths_.at(i).c_str());
 				opBW_B->add(selrig->bandwidths_.at(i).c_str());
 			}
-			opBW_A->index(vfoA.iBW);
-			opBW_B->index(vfoB.iBW);
+			opBW_A->index(bwA);
+			opBW_B->index(bwB);
 		} catch (const std::exception& e) {
 			LOG_ERROR("%s", e.what());
 			opBW_A->index(0);
@@ -2417,7 +2435,7 @@ void TRACED(init_elecraft_xcvrs)
 
 void cb_sdr2_A(Fl_Light_Button * b, void *)
 {
-	guard_lock A(&mutex_serial);
+	guard_lock A(&mutex_xio);
 	if (b->value()) {
 		selrig->selectB();
 		btnA->label("ch B");
@@ -2433,7 +2451,7 @@ void cb_sdr2_A(Fl_Light_Button * b, void *)
 
 void cb_sdr2_B(Fl_Light_Button * b, void *)
 {
-	guard_lock B(&mutex_serial);
+	guard_lock B(&mutex_xio);
 
 	if (b->value()) {
 		btnB->label("Rx 2");
@@ -2528,7 +2546,7 @@ trace(1, "selrig->initialize()");
 
 // disable the serial thread
 	{
-		guard_lock gl_serial(&mutex_serial);
+		guard_lock gl_serial(&mutex_xio);
 		trace(1, "init_rig()");
 
 		// Xcvr Auto Power on as soon as possible

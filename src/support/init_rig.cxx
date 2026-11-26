@@ -25,6 +25,13 @@ void TRACED(init_xcvr)
 
 	if (rig_name_is_model(selrig->name_, "rig_TT550")) return;
 
+	XCVR_STATE localA, localB;
+	{
+		guard_lock state(&mutex_xcvr_state, "init VFO snapshot");
+		localA = vfoA;
+		localB = vfoB;
+	}
+
 	if (rig_name_is_model(xcvr_name, "rig_FT817") ||
 		rig_name_is_model(xcvr_name, "rig_FT818ND") ||
 		rig_name_is_model(xcvr_name, "rig_FT857D") ||
@@ -32,15 +39,20 @@ void TRACED(init_xcvr)
 
 		// transceiver should be on VFO A before starting flrig
 		selrig->selectB();
-		vfoB.freq = selrig->get_vfoB();
-		FreqDispB->value(vfoB.freq);
-		vfoB.imode = selrig->get_modeB();
+		localB.freq = selrig->get_vfoB();
+		FreqDispB->value(localB.freq);
+		localB.imode = selrig->get_modeB();
 
 		selrig->selectA();
-		vfoA.freq = selrig->get_vfoA();
-		FreqDispA->value(vfoA.freq);
-		vfoA.imode = selrig->get_modeA();
+		localA.freq = selrig->get_vfoA();
+		FreqDispA->value(localA.freq);
+		localA.imode = selrig->get_modeA();
 
+		{
+			guard_lock state(&mutex_xcvr_state, "init VFO readback");
+			vfoA = localA;
+			vfoB = localB;
+		}
 		updateBandwidthControl();
 		set_Mode_BW_control((void *)0);
 
@@ -52,25 +64,35 @@ void TRACED(init_xcvr)
 	if (rig_name_is_model(xcvr_name, "rig_FT817BB")) {
 		if (selrig->get_vfoAorB() == onA) {
 			selrig->selectB();
-			vfoB.freq = selrig->get_vfoB();
-			FreqDispB->value(vfoB.freq);
-			vfoB.imode = selrig->get_modeB();
+			localB.freq = selrig->get_vfoB();
+			FreqDispB->value(localB.freq);
+			localB.imode = selrig->get_modeB();
 
 			selrig->selectA();
-			vfoA.freq = selrig->get_vfoA();
-			FreqDispA->value(vfoA.freq);
-			vfoA.imode = selrig->get_modeA();
+			localA.freq = selrig->get_vfoA();
+			FreqDispA->value(localA.freq);
+			localA.imode = selrig->get_modeA();
+			{
+				guard_lock state(&mutex_xcvr_state, "init VFO readback");
+				vfoA = localA;
+				vfoB = localB;
+			}
 			updateBandwidthControl();
 		} else {
 			selrig->selectA();
-			vfoA.freq = selrig->get_vfoA();
-			FreqDispA->value(vfoA.freq);
-			vfoA.imode = selrig->get_modeA();
+			localA.freq = selrig->get_vfoA();
+			FreqDispA->value(localA.freq);
+			localA.imode = selrig->get_modeA();
 
 			selrig->selectB();
-			vfoB.freq = selrig->get_vfoB();
-			FreqDispB->value(vfoB.freq);
-			vfoB.imode = selrig->get_modeB();
+			localB.freq = selrig->get_vfoB();
+			FreqDispB->value(localB.freq);
+			localB.imode = selrig->get_modeB();
+			{
+				guard_lock state(&mutex_xcvr_state, "init VFO readback");
+				vfoA = localA;
+				vfoB = localB;
+			}
 			updateBandwidthControl();
 		}
 
@@ -83,88 +105,109 @@ void TRACED(init_xcvr)
 
 	if (!progStatus.use_rig_data) {
 
-		vfoB.freq = progStatus.freq_B;
-		vfoB.imode = progStatus.imode_B;
-		vfoB.iBW = progStatus.iBW_B;
+		localB.freq = progStatus.freq_B;
+		localB.imode = progStatus.imode_B;
+		localB.iBW = progStatus.iBW_B;
 
-		if (vfoB.iBW == -1)
-			vfoB.iBW = selrig->def_bandwidth(vfoB.imode);
+		if (localB.iBW == -1)
+			localB.iBW = selrig->def_bandwidth(localB.imode);
 
 		selrig->selectB();
 
-		selrig->set_modeB(vfoB.imode);
-		selrig->set_bwB(vfoB.iBW);
-		selrig->set_vfoB(vfoB.freq);
-		FreqDispB->value(vfoB.freq);
+		selrig->set_modeB(localB.imode);
+		selrig->set_bwB(localB.iBW);
+		selrig->set_vfoB(localB.freq);
+		FreqDispB->value(localB.freq);
 
 		update_progress(progress->value() + 4);
 
-		trace(2, "init_xcvr() vfoB ", vfoB.summary(*selrig).c_str());
+		trace(2, "init_xcvr() vfoB ", localB.summary(*selrig).c_str());
 
-		vfoA.freq = progStatus.freq_A;
-		vfoA.imode = progStatus.imode_A;
-		vfoA.iBW = progStatus.iBW_A;
+		localA.freq = progStatus.freq_A;
+		localA.imode = progStatus.imode_A;
+		localA.iBW = progStatus.iBW_A;
 
-		if (vfoA.iBW == -1)
-			vfoA.iBW = selrig->def_bandwidth(vfoA.imode);
+		if (localA.iBW == -1)
+			localA.iBW = selrig->def_bandwidth(localA.imode);
 
 		selrig->selectA();
 
-		selrig->set_modeA(vfoA.imode);
-		selrig->set_bwA(vfoA.iBW);
-		selrig->set_vfoA(vfoA.freq);
-		FreqDispA->value( vfoA.freq );
+		selrig->set_modeA(localA.imode);
+		selrig->set_bwA(localA.iBW);
+		selrig->set_vfoA(localA.freq);
+		FreqDispA->value( localA.freq );
 
 		update_progress(progress->value() + 4);
 
-		vfo = &vfoA;
+		{
+			guard_lock state(&mutex_xcvr_state, "init VFO state");
+			vfoA = localA;
+			vfoB = localB;
+			vfo = &vfoA;
+		}
 		updateBandwidthControl();
 		highlight_vfo((void *)0);
 
-		trace(2, "init_xcvr() vfoA ", vfoA.summary(*selrig).c_str());
+		trace(2, "init_xcvr() vfoA ", localA.summary(*selrig).c_str());
 
 	} else {
 
 		// Capture VFOA mode and bandwidth, since it will be lost in VFO switch
 		if (rig_name_is_model(selrig->name_, "rig_FT891")) {
 			selrig->selectA();
-			vfoA.freq = selrig->get_vfoA();
+			localA.freq = selrig->get_vfoA();
 			update_progress(progress->value() + 4);
-			vfoA.imode = selrig->get_modeA();
+			localA.imode = selrig->get_modeA();
 
 			update_progress(progress->value() + 4);
 
-			vfoA.iBW = selrig->get_bwA();
+			localA.iBW = selrig->get_bwA();
 			update_progress(progress->value() + 4);
-			FreqDispA->value(vfoA.freq);
-			trace(2, "A: ", vfoA.summary(*selrig).c_str());
+			FreqDispA->value(localA.freq);
+			trace(2, "A: ", localA.summary(*selrig).c_str());
 
 			selrig->selectB();			// third select call
-			vfoB.freq = selrig->get_vfoB();
+			localB.freq = selrig->get_vfoB();
 			update_progress(progress->value() + 4);
-			vfoB.imode = selrig->get_modeB();
+			localB.imode = selrig->get_modeB();
 
 			update_progress(progress->value() + 4);
 
-			vfoB.iBW = selrig->get_bwB();
+			localB.iBW = selrig->get_bwB();
 			update_progress(progress->value() + 4);
-			FreqDispB->value(vfoB.freq);
-			trace(2, "B: ", vfoB.summary(*selrig).c_str());
+			FreqDispB->value(localB.freq);
+			trace(2, "B: ", localB.summary(*selrig).c_str());
 
 			// Restore radio VFOA mode, then freq and bandwidth
 			selrig->selectA();			// fourth select call
-			yaesu891UpdateA(&vfoA);
+			{
+				guard_lock state(&mutex_xcvr_state, "init FT891 state");
+				vfoA = localA;
+				vfoB = localB;
+			}
+			yaesu891UpdateA(&localA);
+			{
+				guard_lock state(&mutex_xcvr_state, "init FT891 readback");
+				localA.freq = vfoA.freq;
+				localA.imode = vfoA.imode;
+				localA.iBW = vfoA.iBW;
+			}
 		} else {
-			vfoB = xcvr_vfoB;
-			vfoA = xcvr_vfoA;
-			FreqDispB->value(vfoB.freq);
-			FreqDispA->value(vfoA.freq);
+			localB = xcvr_vfoB;
+			localA = xcvr_vfoA;
+			FreqDispB->value(localB.freq);
+			FreqDispA->value(localA.freq);
 		}
 
 
-		vfo = &vfoA;
-		selrig->set_modeA(vfo->imode);
-		selrig->set_bwA(vfo->iBW);
+		{
+			guard_lock state(&mutex_xcvr_state, "init VFO state");
+			vfoA = localA;
+			vfoB = localB;
+			vfo = &vfoA;
+		}
+		selrig->set_modeA(localA.imode);
+		selrig->set_bwA(localA.iBW);
 		set_Mode_BW_control((void *)0);
 
 		update_progress(progress->value() + 4);
@@ -199,25 +242,32 @@ void TRACED(init_generic_rig)
 
 		rig_startup_data();
 		if (progStatus.use_rig_data) {
+			guard_lock state(&mutex_xcvr_state, "startup VFO state");
 			vfoA = xcvr_vfoA;
 			vfoB = xcvr_vfoB;
 		}
 
-		if (selrig->inuse == onB) {
-//			selrig->selectB();
-			vfo = &vfoB;
-		} else {
-			vfo = &vfoA;
+		{
+			guard_lock state(&mutex_xcvr_state, "startup VFO pointer");
+			vfo = selrig->inuse == onB ? &vfoB : &vfoA;
 		}
 	}
 	else {
 		rig_startup_data();
 		if (progStatus.use_rig_data) {
+			guard_lock state(&mutex_xcvr_state, "startup VFO state");
 			vfoA = xcvr_vfoA;
 			vfoB = xcvr_vfoB;
 		}
 	}
 	init_xcvr();
+
+	int modeA, modeB;
+	{
+		guard_lock state(&mutex_xcvr_state, "startup mode snapshot");
+		modeA = vfoA.imode;
+		modeB = vfoB.imode;
+	}
 
 	progStatus.compON = xcvr_vfoA.compON;
 	progStatus.compression = xcvr_vfoA.compression;
@@ -246,10 +296,15 @@ void TRACED(init_generic_rig)
 		opBW->hide();
 		opBW_A->show();
 		opBW_B->show();
-		if (progStatus.iBW_A < 1) progStatus.iBW_A = selrig->def_bandwidth(vfoA.imode);
-		if (progStatus.iBW_B < 1) progStatus.iBW_B = selrig->def_bandwidth(vfoB.imode);
-		opBW_A->index(selrig->bwA = vfoA.iBW = progStatus.iBW_A);
-		opBW_B->index(selrig->bwB = vfoB.iBW = progStatus.iBW_B);
+		if (progStatus.iBW_A < 1) progStatus.iBW_A = selrig->def_bandwidth(modeA);
+		if (progStatus.iBW_B < 1) progStatus.iBW_B = selrig->def_bandwidth(modeB);
+		{
+			guard_lock state(&mutex_xcvr_state, "startup bandwidth state");
+			vfoA.iBW = progStatus.iBW_A;
+			vfoB.iBW = progStatus.iBW_B;
+		}
+		opBW_A->index(selrig->bwA = progStatus.iBW_A);
+		opBW_B->index(selrig->bwB = progStatus.iBW_B);
 		opBW_A->redraw();
 		opBW_B->redraw();
 	}
@@ -264,8 +319,8 @@ void TRACED(init_generic_rig)
 			LOG_ERROR("%s", e.what());
 		}
 		opBW->activate();
-		if (progStatus.iBW_A == -1) progStatus.iBW_A = selrig->def_bandwidth(vfoA.imode);
-		if (progStatus.iBW_B == -1) progStatus.iBW_B = selrig->def_bandwidth(vfoB.imode);
+		if (progStatus.iBW_A == -1) progStatus.iBW_A = selrig->def_bandwidth(modeA);
+		if (progStatus.iBW_B == -1) progStatus.iBW_B = selrig->def_bandwidth(modeB);
 		opBW->index(progStatus.iBW_A);
 	} else {
 		opBW->add(" ");

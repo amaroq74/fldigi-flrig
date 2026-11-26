@@ -865,7 +865,7 @@ void set_QMX_keyer()
 	char cmd[10];
 	snprintf(cmd, sizeof(cmd), "KS%03d;", progStatus.cwioWPM);
 	{
-		guard_lock serial(&mutex_serial, std::string(__func__) );
+		guard_lock serial(&mutex_xio, std::string(__func__) );
 		sendCommand(cmd);
 	}
 	QMX_sleep(0.050);
@@ -892,7 +892,7 @@ void QMX_send_char(int c)
 	char cmd[10];
 	snprintf(cmd, sizeof(cmd), "KY %c;", c);
 	{
-		guard_lock serial(&mutex_serial, std::string(__func__) );
+		guard_lock serial(&mutex_xio, std::string(__func__) );
 		sendCommand(cmd);
 	}
 	QMX_sleep(tc * len);

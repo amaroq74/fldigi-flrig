@@ -47,21 +47,29 @@ static XCVR_STATE fake_vfo;
 
 static void showfreq(void *)
 {
-	FreqDispA->value(vfoA.freq);
+	unsigned long long freq;
+	{
+		guard_lock state(&mutex_xcvr_state, "fake split display");
+		freq = vfoA.freq;
+	}
+	FreqDispA->value(freq);
 }
 
 static void fake_split(int on)
 {
-	if (on) {
-		fake_vfo = vfoA;
-		vfoA.freq = vfoB.freq;
-		selrig->set_vfoA(vfoA.freq);
-		Fl::awake(showfreq);
-	} else {
-		vfoA = fake_vfo;
-		selrig->set_vfoA(vfoA.freq);
-		Fl::awake(showfreq);
+	unsigned long long freq;
+	{
+		guard_lock state(&mutex_xcvr_state, "fake split state");
+		if (on) {
+			fake_vfo = vfoA;
+			vfoA.freq = vfoB.freq;
+		} else {
+			vfoA = fake_vfo;
+		}
+		freq = vfoA.freq;
 	}
+	selrig->set_vfoA(freq);
+	Fl::awake(showfreq);
 }
 
 extern void xmlrpc_ptt(int);
@@ -135,7 +143,12 @@ void rigPTT(bool on)
 		fake_split(on);
 
 	try {
-		std::string smode = selrig->modes_[vfo->imode];
+		int mode;
+		{
+			guard_lock state(&mutex_xcvr_state, "rigPTT mode");
+			mode = vfo->imode;
+		}
+		std::string smode = selrig->modes_[mode];
 
 		if ((smode.find("CW") != std::string::npos) && progStatus.disable_CW_ptt) {
 			CW_ptt = on;
@@ -178,7 +191,12 @@ extern bool xml_ptt_state();
 
 bool ptt_state()
 {
-	std::string smode = selrig->modes_[vfo->imode];
+	int mode;
+	{
+		guard_lock state(&mutex_xcvr_state, "ptt_state mode");
+		mode = vfo->imode;
+	}
+	std::string smode = selrig->modes_[mode];
 
 	bool PTT = false;
 	if (progStatus.xmlrpc_rig) {

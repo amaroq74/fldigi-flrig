@@ -5,6 +5,9 @@
 
 // Current transceiver state.
 extern XCVR_STATE *vfo;
+extern XCVR_STATE cached_vfo_state(bool use_b);
+extern void publish_vfo_bandwidth(bool use_b, int bandwidth);
+extern void publish_vfo_frequency(bool use_b, unsigned long long frequency);
 
 // Application progress reporting.
 extern void update_progress(int);

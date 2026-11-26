@@ -46,72 +46,123 @@ extern std::queue<XCVR_STATE> queB;
 
 void read_KX3_vfo()
 {
-	unsigned long long freq;
-	freq = selrig->get_vfoA();
-	if (freq != vfoA.freq) {
-		vfoA.freq = freq;
+	unsigned long long freq = selrig->get_vfoA();
+	bool changed;
+	{
+		guard_lock state(&mutex_xcvr_state, "Elecraft frequency A");
+		changed = (freq != vfoA.freq);
+		if (changed) {
+			vfoA.freq = freq;
+			vfo = &vfoA;
+		}
+	}
+	if (changed) {
 		Fl::awake(setFreqDispA);
-		vfo = &vfoA;
 	}
 	freq = selrig->get_vfoB();
-	if (freq != vfoB.freq) {
-		vfoB.freq = freq;
+	{
+		guard_lock state(&mutex_xcvr_state, "Elecraft frequency B");
+		changed = (freq != vfoB.freq);
+		if (changed) {
+			vfoB.freq = freq;
+		}
+	}
+	if (changed) {
 		Fl::awake(setFreqDispB);
 	}
 }
 
 void read_KX3_mode()
 {
-	int nu_mode;
-	nu_mode = selrig->get_modeA();
-	if (nu_mode != vfoA.imode) {
-		vfoA.imode = vfo->imode = nu_mode;
-		selrig->set_bwA(vfo->iBW = selrig->adjust_bandwidth(nu_mode));
+	int nu_mode = selrig->get_modeA();
+	bool changed;
+	{
+		guard_lock state(&mutex_xcvr_state, "Elecraft mode A");
+		changed = (nu_mode != vfoA.imode);
+		if (changed) {
+			vfoA.imode = vfo->imode = nu_mode;
+		}
+	}
+	if (changed) {
+		int bw = selrig->adjust_bandwidth(nu_mode);
+		{
+			guard_lock state(&mutex_xcvr_state, "Elecraft mode bandwidth");
+			vfo->iBW = bw;
+		}
+		selrig->set_bwA(bw);
 		Fl::awake(set_Mode_BW_control);
 		Fl::awake(updateBandwidthControl);
 	}
 	nu_mode = selrig->get_modeB();
-	if (nu_mode != vfoB.imode) {
-		vfoB.imode = nu_mode;
+	{
+		guard_lock state(&mutex_xcvr_state, "Elecraft mode B");
+		if (nu_mode != vfoB.imode) {
+			vfoB.imode = nu_mode;
+		}
 	}
 }
 
 void read_KX3_bw()
 {
-	int nu_BW;
-	nu_BW = selrig->get_bwA();
-	if (nu_BW != vfoA.iBW) {
-		vfoA.iBW = vfo->iBW = nu_BW;
+	int nu_BW = selrig->get_bwA();
+	bool changed;
+	{
+		guard_lock state(&mutex_xcvr_state, "Elecraft bandwidth A");
+		changed = (nu_BW != vfoA.iBW);
+		if (changed) {
+			vfoA.iBW = vfo->iBW = nu_BW;
+		}
+	}
+	if (changed) {
 		Fl::awake(setBWControl);
 	}
 	nu_BW = selrig->get_bwB();
-	if (nu_BW != vfoB.iBW) {
-		vfoB.iBW = nu_BW;
+	{
+		guard_lock state(&mutex_xcvr_state, "Elecraft bandwidth B");
+		if (nu_BW != vfoB.iBW) {
+			vfoB.iBW = nu_BW;
+		}
 	}
 }
 
 
 void KX3_set_split(int val)
 {
-	guard_lock serial_lock(&mutex_serial);
+	guard_lock serial_lock(&mutex_xio);
 	selrig->set_split(val);
 }
 
 void cb_KX3_A2B()
 {
-	guard_lock serial_lock(&mutex_serial);
-	vfoB = vfoA;
-	selrig->set_vfoB(vfoB.freq);
-	selrig->set_bwB(vfoB.iBW);
-	selrig->set_modeB(vfoB.imode);
-	FreqDispB->value(vfoB.freq);
+	guard_lock serial_lock(&mutex_xio);
+	cb_KX3_A2B_locked();
+}
+
+// Caller holds mutex_xio.
+void cb_KX3_A2B_locked()
+{
+	XCVR_STATE cached;
+	{
+		guard_lock state(&mutex_xcvr_state, "Elecraft copy A to B");
+		vfoB = vfoA;
+		cached = vfoB;
+	}
+	selrig->set_vfoB(cached.freq);
+	selrig->set_bwB(cached.iBW);
+	selrig->set_modeB(cached.imode);
+	FreqDispB->value(cached.freq);
 }
 
 void cb_KX3_swapAB()
 {
-	guard_lock serial_lock(&mutex_serial);
+	guard_lock serial_lock(&mutex_xio);
 
-	XCVR_STATE nuB = vfoA, nuA = vfoB;
+	XCVR_STATE nuB, nuA;
+	{
+		guard_lock state(&mutex_xcvr_state, "Elecraft swap snapshot");
+		nuB = vfoA;
+		nuA = vfoB;
+	}
 
 	selrig->set_vfoB(nuB.freq);
 	selrig->set_bwB(nuB.iBW);
@@ -121,20 +172,23 @@ void cb_KX3_swapAB()
 	selrig->set_bwA(nuA.iBW);
 	selrig->set_modeA(nuA.imode);
 
-	vfoA = nuA;
-	vfoB = nuB;
-	vfo = &vfoA;
+	{
+		guard_lock state(&mutex_xcvr_state, "Elecraft swap publish");
+		vfoA = nuA;
+		vfoB = nuB;
+		vfo = &vfoA;
+	}
 
-	FreqDispA->value(vfoA.freq);
-	opBW->index(vfoA.iBW);
-	opMODE->index(vfoA.imode);
+	FreqDispA->value(nuA.freq);
+	opBW->index(nuA.iBW);
+	opMODE->index(nuA.imode);
 
-	FreqDispB->value(vfoB.freq);
+	FreqDispB->value(nuB.freq);
 
 }
 
 void cb_KX3_IFsh()
 {
-	guard_lock serial_lock(&mutex_serial);
+	guard_lock serial_lock(&mutex_xio);
 	selrig->set_if_shift(9999);
 }

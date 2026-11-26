@@ -960,7 +960,7 @@ void RIG_KX3::set_bwA(int val)
 	sendCommand(cmd);
 	sett("");
 	bwA = val;
-	mode_bwA[vfoA.imode] = bwA;
+	mode_bwA[cached_vfo_state(false).imode] = bwA;
 }
 
 int RIG_KX3::get_bwA()
@@ -997,7 +997,7 @@ void RIG_KX3::set_bwB(int val)
 	sendCommand(cmd);
 	sett("");
 	bwB = val;
-	mode_bwB[vfoB.imode] = bwB;
+	mode_bwB[cached_vfo_state(true).imode] = bwB;
 }
 
 int RIG_KX3::get_bwB()

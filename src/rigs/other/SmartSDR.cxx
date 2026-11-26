@@ -372,7 +372,8 @@ int RIG_SmartSDR::get_bw(int mode)
 
 int RIG_SmartSDR::get_bwA()
 {
-	vfoA.iBW = A.iBW = get_bw(A.imode);
+	A.iBW = get_bw(A.imode);
+	publish_vfo_bandwidth(false, A.iBW);
 	progStatus.iBW_A = A.iBW;
 	return A.iBW;
 }
@@ -394,7 +395,8 @@ void RIG_SmartSDR::set_bwB(int val)
 
 int RIG_SmartSDR::get_bwB() // same as A
 {
-	vfoB.iBW = B.iBW = get_bw(B.imode);
+	B.iBW = get_bw(B.imode);
+	publish_vfo_bandwidth(true, B.iBW);
 	progStatus.iBW_B = B.iBW;
 	return B.iBW;
 }

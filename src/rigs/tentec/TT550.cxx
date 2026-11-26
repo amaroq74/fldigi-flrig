@@ -1667,153 +1667,153 @@ void RIG_TT550::tuner_bypass()
 // callbacks for tt550 transceiver
 void cb_tt550_line_out()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->set_line_out();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_agc_level()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->set_agc_level();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_cw_wpm()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->set_cw_wpm();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_cw_vol()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->set_cw_vol();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_cw_spot()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->set_cw_spot();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_cw_weight()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->set_cw_weight();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_enable_keyer()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->enable_keyer();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_spot_onoff()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->set_spot_onoff();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_vox_gain()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->set_vox_gain();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_vox_anti()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->set_vox_anti();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_vox_hang()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->set_vox_hang();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_vox_onoff()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->set_vox_onoff();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_compression()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->set_compression(0,0);
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_mon_vol()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->set_mon_vol();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_tuner_bypass()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->tuner_bypass();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_enable_xmtr()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->enable_xmtr();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_enable_tloop()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->enable_tloop();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_nb_level()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 //	progStatus.tt550_nb_level = cbo_tt550_nb_level->index();
 	selrig->set_nb_level();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_use_line_in()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	if (progStatus.tt550_use_line_in)
 		selrig->set_mic_line(0);
 	else
 		selrig->set_mic_gain(progStatus.mic_gain);
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_setXmtBW()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->set_bwA(selrig->bwA);
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 void cb_tt550_cw_qsk()
 {
-	pthread_mutex_lock(&mutex_serial);
+	pthread_mutex_lock(&mutex_xio);
 	selrig->set_cw_qsk();
-	pthread_mutex_unlock(&mutex_serial);
+	pthread_mutex_unlock(&mutex_xio);
 }
 
 // TT-550 / at-11 internal tuner i/o commands

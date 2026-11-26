@@ -344,8 +344,13 @@ void FSK::loop_xmt()
 {
 	static char c = 0;
 
-	if ( (selrig->modes_.size() == 0) ||
-		 ( selrig->modes_.at(vfo->imode).find("RTTY") == std::string::npos) ) {
+	int mode;
+	{
+		guard_lock state(&mutex_xcvr_state, "FSK mode snapshot");
+		mode = vfo->imode;
+	}
+	if (mode < 0 || static_cast<size_t>(mode) >= selrig->modes_.size() ||
+		selrig->modes_.at(mode).find("RTTY") == std::string::npos) {
 		MilliSleep(50);
 		return;
 	}

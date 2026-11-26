@@ -885,8 +885,14 @@ void tmate2_write_smeter_display (unsigned char *lcdstring, int SmeterValue)
 
 void tmate2_update (void *) 
 {
-	FreqDispA->value( vfoA.freq );
-	selrig->set_vfoA(vfoA.freq);
+	guard_lock serial(&mutex_xio, "TMATE2 frequency SET");
+	unsigned long long freq;
+	{
+		guard_lock state(&mutex_xcvr_state, "TMATE2 frequency snapshot");
+		freq = vfoA.freq;
+	}
+	FreqDispA->value(freq);
+	selrig->set_vfoA(freq);
 	FreqDispA->redraw();
 }
 
@@ -907,7 +913,12 @@ void * tmate2_thread_loop (void *d)
 	}
 	//this loop is feeding the LED and LCD and continuously read the value from the buttons
 	for (;;) {
-		tmate2_write_main_display (lcdstring, vfoA.freq);
+		unsigned long long freq;
+		{
+			guard_lock state(&mutex_xcvr_state, "TMATE2 display");
+			freq = vfoA.freq;
+		}
+		tmate2_write_main_display (lcdstring, freq);
 		if (!tmate2_set_lcd (lcdstring)) {
 			LOG_ERROR( "TMATE 2 error2");
 		}
@@ -923,7 +934,11 @@ void * tmate2_thread_loop (void *d)
 		if ( (enc1old - enc1 != 0) && (enc1old - enc1 <10000) )  {
 			//there is an overflow 0 one step backwards is 65535
 			//step size is transceiver dependent
-			vfoA.freq = vfoA.freq + (enc1old - enc1) * atoi(progStatus.tmate2_freq_step.c_str()) ;
+			{
+				guard_lock state(&mutex_xcvr_state, "TMATE2 encoder");
+				vfoA.freq += (enc1old - enc1) *
+					atoi(progStatus.tmate2_freq_step.c_str());
+			}
 			Fl::awake (tmate2_update);
 		}
 	}

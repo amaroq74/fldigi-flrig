@@ -36,6 +36,7 @@
 #include <vector>
 #include <pthread.h>
 #include <algorithm>
+#include <atomic>
 
 #include <FL/Fl.H>
 #include <FL/fl_ask.H>
@@ -43,6 +44,7 @@
 #include <FL/Enumerations.H>
 
 #include "support.h"
+#include "rig_lookup.h"
 #include "debug.h"
 #include "trace.h"
 
@@ -167,17 +169,24 @@ static std::string tempbw;
 static void freq_mode_bw()
 {
 	std::string temp;
-	int freq = 0;
+	unsigned long long freq = 0;
 	int mode = 0;
 	int BW = 0;
 	static char szval[20];
 
 	try {
-		snprintf(szval, sizeof(szval), "%d", freq);
-		tempfreq.assign("F").append((selrig->inuse == onB) ? "B:" : "A:").append(szval).append("\n");
-
-		BW = (selrig->inuse == onB) ? vfoB.iBW : vfoA.iBW;
-		mode = (selrig->inuse == onB) ? vfoB.imode : vfoA.imode;
+		guard_lock serial(&mutex_xio, __func__);
+		const bool use_b = (selrig->inuse == onB);
+		{
+			guard_lock state(&mutex_xcvr_state, __func__);
+			const XCVR_STATE& cached = use_b ? vfoB : vfoA;
+			freq = cached.freq;
+			BW = cached.iBW;
+			mode = cached.imode;
+		}
+		snprintf(szval, sizeof(szval), "%llu", freq);
+		tempfreq.assign("F").append(use_b ? "B:" : "A:")
+			.append(szval).append("\n");
 		std::vector<std::string>& bwt = selrig->bwtable(mode);
 		std::vector<std::string>& dsplo = selrig->lotable(mode);
 		std::vector<std::string>& dsphi = selrig->hitable(mode);
@@ -349,7 +358,7 @@ public:
 //		if (xml_A.ptt_stale())
 		{
 
-			guard_lock serial(&mutex_serial, "xml get_ptt");
+			guard_lock serial(&mutex_xio, "xml get_ptt");
 
 			int PTT = check_ptt();//ptt_state();
 			xml_A.update_ptt(PTT);
@@ -386,7 +395,7 @@ public:
 			s << " [" << XmlRpc::client_id << "]";
 		#endif
 
-		guard_lock serial(&mutex_serial, "xml get split");
+		guard_lock serial(&mutex_xio, "xml get split");
 
 		int split_state = selrig->get_split();
 		progStatus.split = split_state;
@@ -428,14 +437,18 @@ public:
 		static char szfreq[20];
 		unsigned long long freq;
 
-		if (selrig->ICOMmainsub) {
-			if (progStatus.split && PTT) freq = vfoB.freq;
-			else freq = vfoA.freq;
-		} else {
-			if (selrig->inuse == onB)
-				freq = vfoB.freq;
-			else
-				freq = vfoA.freq;
+		{
+			guard_lock serial(&mutex_xio, __func__);
+			guard_lock cache(&mutex_xcvr_state, __func__);
+			if (selrig->ICOMmainsub) {
+				if (progStatus.split && PTT) {
+					freq = vfoB.freq;
+				} else {
+					freq = vfoA.freq;
+				}
+			} else {
+				freq = (selrig->inuse == onB) ? vfoB.freq : vfoA.freq;
+			}
 		}
 
 		snprintf(szfreq, sizeof(szfreq), "%llu", freq);
@@ -478,10 +491,14 @@ public:
 		if ( xml_A.freq_stale() ) {
 
 
-			guard_lock serial(&mutex_serial, "xml get vfoA");
+			guard_lock serial(&mutex_xio, "xml get vfoA");
 
-			vfoA.freq = selrig->get_vfoA();
-			xml_A.update_freq(vfoA.freq);
+			const auto readback = selrig->get_vfoA();
+			{
+				guard_lock state(&mutex_xcvr_state, __func__);
+				vfoA.freq = readback;
+			}
+			xml_A.update_freq(readback);
 
 			Fl::awake(setFreqDispA);
 
@@ -528,10 +545,14 @@ public:
 		if ( xml_B.freq_stale() ) {
 
 
-			guard_lock serial(&mutex_serial, "xml get vfoB");
+			guard_lock serial(&mutex_xio, "xml get vfoB");
 
-			vfoB.freq = selrig->get_vfoB();
-			xml_B.update_freq(vfoB.freq);
+			const auto readback = selrig->get_vfoB();
+			{
+				guard_lock state(&mutex_xcvr_state, __func__);
+				vfoB.freq = readback;
+			}
+			xml_B.update_freq(readback);
 
 			Fl::awake(setFreqDispB);
 		}
@@ -570,13 +591,14 @@ public:
 			s << " [" << XmlRpc::client_id << "]";
 		#endif
 
-		if (!xcvr_online || disable_xmlrpc->value()) {
-			result = "A";
-		} else {
-			result = (selrig->inuse == onB) ? "B" : "A";
+		std::string selected = "A";
+		if (xcvr_online && !disable_xmlrpc->value()) {
+			guard_lock serial(&mutex_xio, __func__);
+			selected = (selrig->inuse == onB) ? "B" : "A";
 		}
+		result = selected;
 		s << " [ " << zmsec() - t0 << " msec ]";
-		s << " rig_get_AB " << ((selrig->inuse == onB) ? "B" : "A");
+		s << " rig_get_AB " << selected;
 		xml_trace(1, s.str().c_str());
 	}
 
@@ -635,7 +657,7 @@ public:
 		else
 			progStatus.notch = false;
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_set_notch");
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_notch");
 
 		selrig->set_notch(progStatus.notch, progStatus.notch_val);
 		xml_trace(1, "rig_set_notch");
@@ -666,7 +688,7 @@ public:
 		else
 			progStatus.notch = false;
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_set_verify_notch");
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_verify_notch");
 
 		selrig->set_notch(progStatus.notch, progStatus.notch_val);
 		xml_trace(1, "rig_set_verify_notch");
@@ -725,7 +747,7 @@ public:
 		rfg = static_cast<int>((double)((params[0])));
 		progStatus.rfgain = rfg;
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_set_rfgain");
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_rfgain");
 
 		selrig->set_rf_gain(progStatus.rfgain);
 		xml_trace(1, "rig_set_rfgain");
@@ -752,7 +774,7 @@ public:
 		rfg = static_cast<int>((double)((params[0])));
 		progStatus.rfgain = rfg;
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_set _verify_rfgain");
+		guard_lock serial_lock(&mutex_xio, "xml rig_set _verify_rfgain");
 
 		selrig->set_rf_gain(progStatus.rfgain);
 
@@ -786,7 +808,7 @@ public:
 		if (progStatus.rfgain > max) progStatus.rfgain = max;
 		if (progStatus.rfgain < min) progStatus.rfgain = min;
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_mod_rfgain");
+		guard_lock serial_lock(&mutex_xio, "xml rig_mod_rfgain");
 
 		selrig->set_rf_gain(progStatus.rfgain);
 		xml_trace(1, "rig_mod_rfgain");
@@ -845,7 +867,7 @@ public:
 		micg = (int)(params[0]);
 		progStatus.mic_gain = micg;
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_set_micgain");
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_micgain");
 
 		xml_trace(1, "rig_set_micgain");
 		selrig->set_mic_gain(progStatus.mic_gain);
@@ -872,7 +894,7 @@ public:
 		micg = (int)(params[0]);
 		progStatus.mic_gain = micg;
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_set_verify_micgain");
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_verify_micgain");
 
 		xml_trace(1, "rig_set_verify_micgain");
 		selrig->set_mic_gain(progStatus.mic_gain);
@@ -934,7 +956,7 @@ public:
 		volume = (int)(params[0]);
 		progStatus.volume = volume;
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_set_volume");
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_volume");
 
 		selrig->set_volume_control(progStatus.volume);
 		xml_trace(1, "rig_set_volume");
@@ -961,7 +983,7 @@ public:
 		volume = (int)(params[0]);
 		progStatus.volume = volume;
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_set_verify_volume");
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_verify_volume");
 
 		selrig->set_volume_control(progStatus.volume);
 
@@ -994,7 +1016,7 @@ public:
 		if (progStatus.volume > max) progStatus.volume = max;
 		if (progStatus.volume < min) progStatus.volume = min;
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_mod_volume");
+		guard_lock serial_lock(&mutex_xio, "xml rig_mod_volume");
 
 		selrig->set_volume_control(progStatus.volume);
 		xml_trace(1, "rig_mod_volume");
@@ -1025,7 +1047,7 @@ public :
 			return;
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_modes");
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_modes");
 
 		xml_trace(1, "rig_get_modes");
 		try {
@@ -1066,9 +1088,12 @@ public:
 		}
 		int mode;
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_sideband");
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_sideband");
 
-		mode = vfo->imode;
+		{
+			guard_lock state(&mutex_xcvr_state, __func__);
+			mode = vfo->imode;
+		}
 
 		std::string result_string = "";
 		result_string += selrig->get_modetype(mode);
@@ -1104,7 +1129,10 @@ public:
 		unsigned int long t0 = zmsec();
 
 		try {
-			mode = vfo->imode;
+			{
+				guard_lock cache(&mutex_xcvr_state, __func__);
+				mode = vfo->imode;
+			}
 			std::string result_string = "none";
 			result_string = selrig->modes_.at(mode);
 
@@ -1151,10 +1179,14 @@ public:
 
 			if (xml_A.mode_stale()) {
 	
-				guard_lock serial_lock(&mutex_serial, "xml rig_get_modeA");
+				guard_lock serial_lock(&mutex_xio, "xml rig_get_modeA");
 	
-				vfoA.imode = selrig->get_modeA();
-				xml_A.update_mode(vfoA.imode);
+				const auto readback = selrig->get_modeA();
+				{
+					guard_lock state(&mutex_xcvr_state, __func__);
+					vfoA.imode = readback;
+				}
+				xml_A.update_mode(readback);
 			}
 
 			std::string result_string = "none";
@@ -1202,10 +1234,14 @@ public:
 		try {
 			if (xml_B.mode_stale()) {
 	
-				guard_lock serial_lock(&mutex_serial, "xml rig_get_modeB");
+				guard_lock serial_lock(&mutex_xio, "xml rig_get_modeB");
 	
-				vfoB.imode = selrig->get_modeB();
-				xml_B.update_mode(vfoB.imode);
+				const auto readback = selrig->get_modeB();
+				{
+					guard_lock state(&mutex_xcvr_state, __func__);
+					vfoB.imode = readback;
+				}
+				xml_B.update_mode(readback);
 			}
 			std::string result_string = "none";
 			result_string = selrig->modes_.at(xml_B.mode);
@@ -1254,9 +1290,14 @@ public :
 
 		try {
 
-			guard_lock serial_lock(&mutex_serial, "xml rig_get_bws");
+			guard_lock serial_lock(&mutex_xio, "xml rig_get_bws");
 
-			int mode = (selrig->inuse == onB) ? vfoB.imode : vfoA.imode;
+			const bool use_b = (selrig->inuse == onB);
+			int mode;
+			{
+				guard_lock state(&mutex_xcvr_state, __func__);
+				mode = use_b ? vfoB.imode : vfoA.imode;
+			}
 			std::vector<std::string>& bwt = selrig->bwtable(mode);
 			std::vector<std::string>& dsplo = selrig->lotable(mode);
 			std::vector<std::string>& dsphi = selrig->hitable(mode);
@@ -1321,32 +1362,40 @@ public:
 		unsigned int long t0 = zmsec();
 
 		int BW = 0, mode = 0;
-		if (selrig->inuse == onB) {
-
-			BW = vfoB.iBW;
-			mode = vfoB.imode;
-			if ( xml_B.bw_stale() ) {
-	
-				guard_lock serial_lock (&mutex_serial, "xml rig get bw");
-	
-				mode = vfoB.imode = selrig->get_modeB();
-				BW = vfoB.iBW = selrig->get_bwB();
-				xml_B.update_mode(mode);
-				xml_B.update_bw(BW);
+		bool use_b;
+		{
+			guard_lock serial_lock(&mutex_xio, __func__);
+			use_b = (selrig->inuse == onB);
+			{
+				guard_lock cache(&mutex_xcvr_state, __func__);
+				const XCVR_STATE& state = use_b ? vfoB : vfoA;
+				BW = state.iBW;
+				mode = state.imode;
 			}
-		} else {
-			BW = vfoA.iBW;
-			mode = vfoA.imode;
-			if ( xml_A.bw_stale() ) {
-	
-				guard_lock serial_lock (&mutex_serial, "xml rig get bw");
-	
-				mode = vfoA.imode = selrig->get_modeA();
-				BW = vfoA.iBW = selrig->get_bwA();
-				xml_A.update_mode(mode);
-				xml_A.update_bw(BW);
+			if (use_b ? xml_B.bw_stale() : xml_A.bw_stale()) {
+				if (use_b) {
+					mode = selrig->get_modeB();
+					BW = selrig->get_bwB();
+				} else {
+					mode = selrig->get_modeA();
+					BW = selrig->get_bwA();
+				}
+				{
+					guard_lock cache(&mutex_xcvr_state, __func__);
+					XCVR_STATE& state = use_b ? vfoB : vfoA;
+					state.imode = mode;
+					state.iBW = BW;
+				}
+				if (use_b) {
+					xml_B.update_mode(mode);
+					xml_B.update_bw(BW);
+				} else {
+					xml_A.update_mode(mode);
+					xml_A.update_bw(BW);
+				}
 			}
 		}
+
 		try {
 
 			if (!selrig->has_bandwidth_control)
@@ -1374,7 +1423,7 @@ public:
 		s << " [" << XmlRpc::client_id << "]";
 #endif
 		s << " [ " << zmsec() - t0 << " msec ]";
-		s << " bandwidth on " << ((selrig->inuse == onB) ? "B " : "A ");
+		s << " bandwidth on " << (use_b ? "B " : "A ");
 		s << " " << s1;
 		if (!s2.empty()) s << " | " << s2;
 		xml_trace( 1, s.str().c_str() );
@@ -1606,7 +1655,7 @@ public:
 		else {
 
 
-			guard_lock serial_lock(&mutex_serial, "xml pwr scale");
+			guard_lock serial_lock(&mutex_xio, "xml pwr scale");
 
 			result = (int)(selrig->power_scale());
 		}
@@ -1640,7 +1689,7 @@ public:
 		else {
 
 
-			guard_lock serial_lock(&mutex_serial, "xml pwr meter");
+			guard_lock serial_lock(&mutex_xio, "xml pwr meter");
 
 			int val = selrig->get_power_out();
 			char szmeter[20];
@@ -1667,7 +1716,7 @@ public:
 		else {
 
 
-			guard_lock serial_lock(&mutex_serial, "xml swr meter");
+			guard_lock serial_lock(&mutex_xio, "xml swr meter");
 
 			int val = selrig->get_swr();
 			char szmeter[20];
@@ -1706,7 +1755,7 @@ public:
 			PAIRS swr_pairs( define_PAIR(swr_tbl) );
 
 
-			guard_lock serial_lock(&mutex_serial, "xml swr");
+			guard_lock serial_lock(&mutex_xio, "xml swr");
 
 			int val = selrig->get_swr();
 			double swr = swr_pairs.value(val);
@@ -1760,7 +1809,7 @@ public:
 		}
 		int power_level = (int)(params[0]);
 
-		guard_lock lock(&mutex_serial, "xml set power");
+		guard_lock lock(&mutex_xio, "xml set power");
 		selrig->set_power_control(power_level);
 		progStatus.power_level = power_level;
 		Fl::awake(update_power_control, (void*)0);
@@ -1783,7 +1832,7 @@ public:
 		}
 		int power_level = (int)(params[0]);
 
-		guard_lock lock(&mutex_serial, "xml set verify power");
+		guard_lock lock(&mutex_xio, "xml set verify power");
 		selrig->set_power_control(power_level);
 
 		progStatus.power_level = selrig->get_power_control();
@@ -1825,7 +1874,7 @@ public:
 
 		int power_change = (int)(params[0]);
 
-		guard_lock lock(&mutex_serial, "xml mod pwr");
+		guard_lock lock(&mutex_xio, "xml mod pwr");
 		progStatus.power_level += power_change;
 		if (progStatus.power_level > max) progStatus.power_level = max;
 		if (progStatus.power_level < min) progStatus.power_level = min;
@@ -1857,7 +1906,7 @@ public:
 		else {
 
 
-			guard_lock serial_lock(&mutex_serial, "xml tune");
+			guard_lock serial_lock(&mutex_xio, "xml tune");
 
 			selrig->tune_rig(2);
 		}
@@ -1896,7 +1945,7 @@ public:
 
 		s << ztime() << " rig.set_verify_ptt " << (PTT ? "ON " : "OFF ");
 
-		guard_lock ser_lock (&mutex_serial, "xml set verify ptt");
+		guard_lock ser_lock (&mutex_xio, "xml set verify ptt");
 
 		rigPTT(PTT);
 		{
@@ -1955,7 +2004,7 @@ public:
 		s << " rig.set_ptt " << (val ? "ON " : "OFF ");
 
 		{
-			guard_lock ser_lock (&mutex_serial, "xml set ptt");
+			guard_lock ser_lock (&mutex_xio, "xml set ptt");
 			int n = 0;
 			rigPTT(val);
 			if (cat_ground_stop_active()) {
@@ -2007,7 +2056,7 @@ public:
 		#endif
 		s << " rig.set_ptt_fast " << (PTT ? "ON " : "OFF ");
 
-		guard_lock ser_lock (&mutex_serial, "xml set ptt fast");
+		guard_lock ser_lock (&mutex_xio, "xml set ptt fast");
 
 		s << " @ " << ztime();
 
@@ -2199,15 +2248,21 @@ public:
 			return;
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_set_AB");
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_AB");
 
 		if (ans == "A") {
 			selrig->selectA();
-			xml_trace(4, "set_AB ", ans.c_str(), " ", vfoA.summary(*selrig).c_str());
 		} else {
 			selrig->selectB();
-			xml_trace(4, "set_AB ", ans.c_str(), " ", vfoB.summary(*selrig).c_str());
 		}
+		XCVR_STATE cached;
+		{
+			guard_lock state(&mutex_xcvr_state, "xml select VFO");
+			vfo = selrig->inuse == onB ? &vfoB : &vfoA;
+			cached = ans == "A" ? vfoA : vfoB;
+		}
+		xml_trace(4, "set_AB ", ans.c_str(), " ",
+			cached.summary(*selrig).c_str());
 
 	}
 
@@ -2236,20 +2291,34 @@ public:
 			return;
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_set_AB");
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_AB");
 
 		if (ans == "A") {
 			selrig->selectA();
-			xml_trace(4, "set_AB ", ans.c_str(), " ", vfoA.summary(*selrig).c_str());
 		} else {
 			selrig->selectB();
-			xml_trace(4, "set_AB ", ans.c_str(), " ", vfoB.summary(*selrig).c_str());
 		}
+		XCVR_STATE cached;
+		{
+			guard_lock state(&mutex_xcvr_state, "xml select VFO");
+			vfo = selrig->inuse == onB ? &vfoB : &vfoA;
+			cached = ans == "A" ? vfoA : vfoB;
+		}
+		xml_trace(4, "set_AB ", ans.c_str(), " ",
+			cached.summary(*selrig).c_str());
 	}
 
 	std::string help() { return std::string("sets & verifies vfo in use A or B"); }
 
 } rig_set_verify_AB(&rig_server);
+
+// Read the cached frequency without acquiring the CAT transaction mutex.
+// All corresponding writers must use mutex_xcvr_state.
+static unsigned long long int xml_cached_vfo_freq(bool use_b)
+{
+	guard_lock state(&mutex_xcvr_state, "xml cached VFO frequency");
+	return use_b ? vfoB.freq : vfoA.freq;
+}
 
 //------------------------------------------------------------------------------
 // Set vfoA frequency
@@ -2276,23 +2345,34 @@ public:
 			s << " [" << XmlRpc::client_id << "]";
 		#endif
 
-		if (freq != vfoA.freq) {
+		if (freq != xml_cached_vfo_freq(false)) {
 
 
-			guard_lock serial(&mutex_serial, "xml set vfoA");
+			guard_lock serial(&mutex_xio, "xml set vfoA");
+
+			// Another CAT transaction may have completed while waiting.
+			if (freq == xml_cached_vfo_freq(false)) {
+				return;
+			}
 
 			s << " @ " << ztime();
 
 			if (!selrig->can_change_alt_vfo  && (selrig->inuse == onB)) {
 				selrig->selectA();
-				vfoA.freq = freq;
-				selrig->set_vfoA(vfoA.freq);
+				{
+					guard_lock state(&mutex_xcvr_state, "xml publish vfoA");
+					vfoA.freq = freq;
+				}
+				selrig->set_vfoA(freq);
 				selrig->selectB();
 			} else {
-				vfoA.freq = freq;
-				selrig->set_vfoA(vfoA.freq);
+				{
+					guard_lock state(&mutex_xcvr_state, "xml publish vfoA");
+					vfoA.freq = freq;
+				}
+				selrig->set_vfoA(freq);
 			}
-			xml_A.update_freq(vfoA.freq);
+			xml_A.update_freq(freq);
 			Fl::awake(setFreqDispA);
 		}
 
@@ -2327,21 +2407,29 @@ public:
 			s << " [" << XmlRpc::client_id << "]";
 		#endif
 
-		if (vfoA.freq != freq) {
+		if (xml_cached_vfo_freq(false) != freq) {
+			guard_lock serial(&mutex_xio, "xml set verify vfoA");
 
+			if (freq == xml_cached_vfo_freq(false)) {
+				return;
+			}
 
-			guard_lock serial(&mutex_serial, "xml set verify vfoA");
+			unsigned long long int verified;
 
 			if (!selrig->can_change_alt_vfo  && (selrig->inuse == onB)) {
 				selrig->selectA();
 				selrig->set_vfoA(freq);
-				vfoA.freq = selrig->get_vfoA();
+				verified = selrig->get_vfoA();
 				selrig->selectB();
 			} else {
 				selrig->set_vfoA(freq);
-				vfoA.freq = selrig->get_vfoA();
+				verified = selrig->get_vfoA();
 			}
-			xml_A.update_freq(vfoA.freq);
+			{
+				guard_lock state(&mutex_xcvr_state, "xml publish vfoA");
+				vfoA.freq = verified;
+			}
+			xml_A.update_freq(verified);
 			s << " [ " << zmsec() - start << " msec ]";
 			s << " rig.set_verify_vfoA " << freq;
 			xml_trace(1, s.str().c_str());
@@ -2374,23 +2462,34 @@ public:
 			s << " [" << XmlRpc::client_id << "]";
 		#endif
 
-		if (vfoA.freq != freq) {
+		if (xml_cached_vfo_freq(false) != freq) {
 
 
-			guard_lock serial(&mutex_serial, "xml set vfoA fast");
+			guard_lock serial(&mutex_xio, "xml set vfoA fast");
+
+			// Another CAT transaction may have completed while waiting.
+			if (freq == xml_cached_vfo_freq(false)) {
+				return;
+			}
 
 			s << " @ " << ztime();
 
 			if (!selrig->can_change_alt_vfo  && (selrig->inuse == onB)) {
 				selrig->selectA();
-				vfoA.freq = freq;
-				selrig->set_vfoA(vfoA.freq);
+				{
+					guard_lock state(&mutex_xcvr_state, "xml publish vfoA");
+					vfoA.freq = freq;
+				}
+				selrig->set_vfoA(freq);
 				selrig->selectB();
 			} else {
-				vfoA.freq = freq;
-				selrig->set_vfoA(vfoA.freq);
+				{
+					guard_lock state(&mutex_xcvr_state, "xml publish vfoA");
+					vfoA.freq = freq;
+				}
+				selrig->set_vfoA(freq);
 			}
-			xml_A.update_freq(vfoA.freq);
+			xml_A.update_freq(freq);
 		}
 		s << " [ " << zmsec() - start << " msec ]";
 		s << " rig.set_verify_vfoA_fast " << freq;
@@ -2419,20 +2518,24 @@ public:
 			return;
 		}
 
-		guard_lock serial(&mutex_serial, "xml mod vfoA");
+		guard_lock serial(&mutex_xio, "xml mod vfoA");
+
+		const unsigned long long int freq = xml_cached_vfo_freq(false) + offset;
 
 		if (!selrig->can_change_alt_vfo &&
 			(selrig->inuse == onB)) {
 			selrig->selectA();
-			vfoA.freq += offset;
-			selrig->set_vfoA(vfoA.freq);
+			selrig->set_vfoA(freq);
 			selrig->selectB();
 		} else {
-			vfoA.freq += offset;
-			selrig->set_vfoA(vfoA.freq);
+			selrig->set_vfoA(freq);
 		}
 
-		xml_A.update_freq(vfoA.freq);
+		{
+			guard_lock state(&mutex_xcvr_state, "xml publish vfoA");
+			vfoA.freq = freq;
+		}
+		xml_A.update_freq(freq);
 
 		Fl::awake(setFreqDispA);
 
@@ -2466,21 +2569,32 @@ public:
 			s << " [" << XmlRpc::client_id << "]";
 		#endif
 
-		if (vfoB.freq != freq) {
+		if (xml_cached_vfo_freq(true) != freq) {
 
 
-			guard_lock serial(&mutex_serial, "xml set vfoB");
+			guard_lock serial(&mutex_xio, "xml set vfoB");
+
+			// Another CAT transaction may have completed while waiting.
+			if (freq == xml_cached_vfo_freq(true)) {
+				return;
+			}
 
 			if (!selrig->can_change_alt_vfo  && (selrig->inuse == onA)) {
 				selrig->selectB();
 				selrig->set_vfoB(freq);
-				vfoB.freq = freq;
+				{
+					guard_lock state(&mutex_xcvr_state, "xml publish vfoB");
+					vfoB.freq = freq;
+				}
 				selrig->selectA();
 			} else {
 				selrig->set_vfoB(freq);
-				vfoB.freq = freq;
+				{
+					guard_lock state(&mutex_xcvr_state, "xml publish vfoB");
+					vfoB.freq = freq;
+				}
 			}
-			xml_B.update_freq(vfoB.freq);
+			xml_B.update_freq(freq);
 			Fl::awake(setFreqDispB);
 		}
 
@@ -2514,21 +2628,29 @@ public:
 			s << " [" << XmlRpc::client_id << "]";
 		#endif
 
-		if (vfoB.freq != freq) {
+		if (xml_cached_vfo_freq(true) != freq) {
+			guard_lock serial(&mutex_xio, "xml set verify vfoB");
 
+			if (freq == xml_cached_vfo_freq(true)) {
+				return;
+			}
 
-			guard_lock serial(&mutex_serial, "xml set verify vfoB");
+			unsigned long long int verified;
 
 			if (!selrig->can_change_alt_vfo  && (selrig->inuse == onA)) {
 				selrig->selectB();
 				selrig->set_vfoB(freq);
-				vfoB.freq = selrig->get_vfoB();
+				verified = selrig->get_vfoB();
 				selrig->selectA();
 			} else {
 				selrig->set_vfoB(freq);
-				vfoB.freq = selrig->get_vfoB();
+				verified = selrig->get_vfoB();
 			}
-			xml_B.update_freq(vfoB.freq);
+			{
+				guard_lock state(&mutex_xcvr_state, "xml publish vfoB");
+				vfoB.freq = verified;
+			}
+			xml_B.update_freq(verified);
 			Fl::awake(setFreqDispB);
 		}
 		s << " [ " << zmsec() - start << " msec ]";
@@ -2553,7 +2675,7 @@ public:
 		}
 		unsigned long long int freq = static_cast<unsigned long long int>((double)params[0]);
 
-		if (freq == vfoB.freq) return;
+		if (freq == xml_cached_vfo_freq(true)) return;
 
 		std::stringstream s;
 		long start = zmsec();
@@ -2563,23 +2685,34 @@ public:
 			s << " [" << XmlRpc::client_id << "]";
 		#endif
 
-		if (vfoB.freq != freq) {
+		if (xml_cached_vfo_freq(true) != freq) {
 
 
-			guard_lock serial(&mutex_serial, "xml set vfoB fast");
+			guard_lock serial(&mutex_xio, "xml set vfoB fast");
+
+			// Another CAT transaction may have completed while waiting.
+			if (freq == xml_cached_vfo_freq(true)) {
+				return;
+			}
 
 			s << " @ " << ztime();
 
 			if (!selrig->can_change_alt_vfo  && (selrig->inuse == onA)) {
 				selrig->selectB();
 				selrig->set_vfoB(freq);
-				vfoB.freq = freq;
+				{
+					guard_lock state(&mutex_xcvr_state, "xml publish vfoB");
+					vfoB.freq = freq;
+				}
 				selrig->selectA();
 			} else {
 				selrig->set_vfoB(freq);
-				vfoB.freq = freq;
+				{
+					guard_lock state(&mutex_xcvr_state, "xml publish vfoB");
+					vfoB.freq = freq;
+				}
 			}
-			xml_B.update_freq(vfoB.freq);
+			xml_B.update_freq(freq);
 		}
 
 		s << " [ " << zmsec() - start << " msec ]";
@@ -2609,20 +2742,24 @@ public:
 			return;
 		}
 
-		guard_lock serial(&mutex_serial, "xml mod vfoB");
+		guard_lock serial(&mutex_xio, "xml mod vfoB");
+
+		const unsigned long long int freq = xml_cached_vfo_freq(true) + offset;
 
 		if (!selrig->can_change_alt_vfo &&
 			(selrig->inuse == onA)) {
 			selrig->selectB();
-			vfoB.freq += offset;
-			selrig->set_vfoB(vfoB.freq);
+			selrig->set_vfoB(freq);
 			selrig->selectA();
 		} else {
-			vfoB.freq += offset;
-			selrig->set_vfoB(vfoB.freq);
+			selrig->set_vfoB(freq);
 		}
 
-		xml_B.update_freq(vfoB.freq);
+		{
+			guard_lock state(&mutex_xcvr_state, "xml publish vfoB");
+			vfoB.freq = freq;
+		}
+		xml_B.update_freq(freq);
 
 		Fl::awake(setFreqDispB);
 
@@ -2647,15 +2784,35 @@ public:
 			return;
 		}
 
-		if ((vfoB.freq == vfoA.freq) && (vfoB.imode == vfoA.imode)) return;
+		guard_lock serial(&mutex_xio, "xml vfoA2B");
 
-		guard_lock serial(&mutex_serial, "xml vfoA2B");
+		unsigned long long freq;
+		int imode;
+		{
+			guard_lock state(&mutex_xcvr_state, __func__);
+			if ((vfoB.freq == vfoA.freq) &&
+				(vfoB.imode == vfoA.imode)) {
+				return;
+			}
+			freq = vfoA.freq;
+			imode = vfoA.imode;
+		}
 
-		vfoB.freq = vfoA.freq;
-		vfoB.imode = vfoA.imode;
+		// Mode changes can shift frequency on these Yaesu rigs.
+		if (rig_name_is_model(selrig->name_, "rig_FT891") ||
+			rig_name_is_model(selrig->name_, "rig_FTdx10")) {
+			selrig->set_modeB(imode);
+			selrig->set_vfoB(freq);
+		} else {
+			selrig->set_vfoB(freq);
+			selrig->set_modeB(imode);
+		}
 
-		selrig->set_vfoB(vfoB.freq);
-		selrig->set_modeB(vfoB.imode);
+		{
+			guard_lock state(&mutex_xcvr_state, __func__);
+			vfoB.freq = freq;
+			vfoB.imode = imode;
+		}
 
 		Fl::awake(setFreqDispB);
 
@@ -2680,13 +2837,24 @@ public:
 			return;
 		}
 
-		if ((vfoA.freq == vfoB.freq) && (vfoA.imode == vfoB.imode)) return;
+		guard_lock serial(&mutex_xio, "xml freqA2B");
 
-		guard_lock serial(&mutex_serial, "xml freqA2B");
+		unsigned long long freq;
+		{
+			guard_lock state(&mutex_xcvr_state, __func__);
+			if ((vfoA.freq == vfoB.freq) &&
+				(vfoA.imode == vfoB.imode)) {
+				return;
+			}
+			freq = vfoA.freq;
+		}
 
-		vfoB.freq = vfoA.freq;
+		selrig->set_vfoB(freq);
 
-		selrig->set_vfoB(vfoB.freq);
+		{
+			guard_lock state(&mutex_xcvr_state, __func__);
+			vfoB.freq = freq;
+		}
 
 		Fl::awake(setFreqDispB);
 
@@ -2711,13 +2879,23 @@ public:
 			return;
 		}
 
-		if (vfoB.imode == vfoA.imode) return;
+		guard_lock serial(&mutex_xio, "xml modeA2B");
 
-		guard_lock serial(&mutex_serial, "xml modeA2B");
+		int imode;
+		{
+			guard_lock state(&mutex_xcvr_state, __func__);
+			if (vfoB.imode == vfoA.imode) {
+				return;
+			}
+			imode = vfoA.imode;
+		}
 
-		vfoB.imode = vfoA.imode;
+		selrig->set_modeB(imode);
 
-		selrig->set_modeB(vfoB.imode);
+		{
+			guard_lock state(&mutex_xcvr_state, __func__);
+			vfoB.imode = imode;
+		}
 
 	}
 	std::string help() { return std::string("sets modeA to modeB"); }
@@ -2741,8 +2919,7 @@ public:
 		}
 		unsigned long long freq = static_cast<unsigned long long>(double(params[0]));
 
-		if ((selrig->inuse == onB) && (freq == vfoB.freq)) return;
-		if ((selrig->inuse == onA) && (freq == vfoA.freq)) return;
+		// Selection must be read with mutex_xio held.
 
 		std::stringstream s;
 		long start = zmsec();
@@ -2753,17 +2930,29 @@ public:
 		#endif
 		s << " rig.set_vfo ";
 
-		guard_lock serial(&mutex_serial, "xml set vfo");
+		guard_lock serial(&mutex_xio, "xml set vfo");
+
+		// Another request may have changed frequency or VFO selection.
+		bool use_b = (selrig->inuse == onB);
+		if (freq == xml_cached_vfo_freq(use_b)) {
+			return;
+		}
 
 		s << " @ " << ztime();
 
-		if (selrig->inuse == onB) {
+		if (use_b) {
 			selrig->set_vfoB(freq);
-			vfoB.freq = freq;
+			{
+				guard_lock state(&mutex_xcvr_state, "xml publish active B");
+				vfoB.freq = freq;
+			}
 			Fl::awake(setFreqDispB);
-		}else {
+		} else {
 			selrig->set_vfoA(freq);
-			vfoA.freq = freq;
+			{
+				guard_lock state(&mutex_xcvr_state, "xml publish active A");
+				vfoA.freq = freq;
+			}
 			Fl::awake(setFreqDispA);
 		}
 
@@ -2788,9 +2977,6 @@ public:
 		}
 		unsigned long long freq = static_cast<unsigned long long>(double(params[0]));
 
-		if ((selrig->inuse == onB) && (freq == vfoB.freq)) return;
-		if ((selrig->inuse == onA) && (freq == vfoA.freq)) return;
-
 		std::stringstream s;
 		long start = zmsec();
 
@@ -2798,22 +2984,37 @@ public:
 		#ifdef HAS_XMLRPC_CLIENT_ID
 			s << " [" << XmlRpc::client_id << "]";
 		#endif
-		s  << " rig.set_verify_vfo ";
+		s  << " rig.set_verify_vfo " << " @ " << ztime() << " ";
 
-		guard_lock serial(&mutex_serial, "xml set verify vfo");
 
-		s << " @ " << ztime();
+		// Selection and cached frequency must be checked under CAT serialization.
+		guard_lock serial(&mutex_xio, "xml set verify vfo");
+		bool use_b = (selrig->inuse == onB);
+		unsigned long long verified = xml_cached_vfo_freq(use_b);
 
-		if (selrig->inuse == onB) {
-			selrig->set_vfoB(freq);
-			vfoB.freq = selrig->get_vfoB();
-			Fl::awake(setFreqDispB);
-		}else {
-			selrig->set_vfoA(freq);
-			vfoA.freq = selrig->get_vfoA();
-			Fl::awake(setFreqDispA);
+		if (freq != verified) {
+				if (use_b) {
+					selrig->set_vfoB(freq);
+					verified = selrig->get_vfoB();
+					{
+						guard_lock state(
+							&mutex_xcvr_state, "xml verify active B");
+						vfoB.freq = verified;
+					}
+					Fl::awake(setFreqDispB);
+				} else {
+					selrig->set_vfoA(freq);
+					verified = selrig->get_vfoA();
+					{
+						guard_lock state(
+							&mutex_xcvr_state, "xml verify active A");
+						vfoA.freq = verified;
+					}
+					Fl::awake(setFreqDispA);
+				}
 		}
 
+		s << ((freq == verified) ? "true" : "false");
 		s << " # " << ztime() << " [ " << zmsec() - start << " msec ]";
 		xml_trace(1, s.str().c_str());
 
@@ -2836,18 +3037,29 @@ public:
 		}
 		unsigned long long freq = static_cast<unsigned long long>(double(params[0]));
 
-		if ((selrig->inuse == onB) && (freq == vfoB.freq)) return;
-		if ((selrig->inuse == onA) && (freq == vfoA.freq)) return;
+		// Check selection only after acquiring mutex_xio.
 
-		guard_lock serial(&mutex_serial, "xml set frequency");
+		guard_lock serial(&mutex_xio, "xml set frequency");
 
-		if (selrig->inuse == onB) {
+		// Recheck after CAT serialization; the cache may have changed.
+		bool use_b = (selrig->inuse == onB);
+		if (freq == xml_cached_vfo_freq(use_b)) {
+			return;
+		}
+
+		if (use_b) {
 			selrig->set_vfoB(freq);
-			vfoB.freq = freq;
+			{
+				guard_lock state(&mutex_xcvr_state, "xml publish frequency B");
+				vfoB.freq = freq;
+			}
 			Fl::awake(setFreqDispB);
 		}else {
 			selrig->set_vfoA(freq);
-			vfoA.freq = freq;
+			{
+				guard_lock state(&mutex_xcvr_state, "xml publish frequency A");
+				vfoA.freq = freq;
+			}
 			Fl::awake(setFreqDispA);
 		}
 
@@ -2869,18 +3081,29 @@ public:
 		}
 		unsigned long long freq = static_cast<unsigned long long>(double(params[0]));
 
-		if ((selrig->inuse == onB) && (freq == vfoB.freq)) return;
-		if ((selrig->inuse == onA) && (freq == vfoA.freq)) return;
+		// Check selection only after acquiring mutex_xio.
 
-		guard_lock serial(&mutex_serial, "xml rig set frequency");
+		guard_lock serial(&mutex_xio, "xml rig set frequency");
 
-		if (selrig->inuse == onB) {
+		// Recheck after CAT serialization; the cache may have changed.
+		bool use_b = (selrig->inuse == onB);
+		if (freq == xml_cached_vfo_freq(use_b)) {
+			return;
+		}
+
+		if (use_b) {
 			selrig->set_vfoB(freq);
-			vfoB.freq = freq;
+			{
+				guard_lock state(&mutex_xcvr_state, "xml publish frequency B");
+				vfoB.freq = freq;
+			}
 			Fl::awake(setFreqDispB);
 		}else {
 			selrig->set_vfoA(freq);
-			vfoA.freq = freq;
+			{
+				guard_lock state(&mutex_xcvr_state, "xml publish frequency A");
+				vfoA.freq = freq;
+			}
 			Fl::awake(setFreqDispA);
 		}
 
@@ -2903,18 +3126,31 @@ public:
 		}
 		unsigned long long freq = static_cast<unsigned long long>(double(params[0]));
 
-		if ((selrig->inuse == onB) && (freq == vfoB.freq)) return;
-		if ((selrig->inuse == onA) && (freq == vfoA.freq)) return;
+		// Check selection only after acquiring mutex_xio.
 
-		guard_lock serial(&mutex_serial, "xml set verify frequency");
+		guard_lock serial(&mutex_xio, "xml set verify frequency");
 
-		if (selrig->inuse == onB) {
+		// Recheck after CAT serialization; the cache may have changed.
+		bool use_b = (selrig->inuse == onB);
+		if (freq == xml_cached_vfo_freq(use_b)) {
+			return;
+		}
+
+		if (use_b) {
 			selrig->set_vfoB(freq);
-			vfoB.freq = selrig->get_vfoB();
+			unsigned long long verified = selrig->get_vfoB();
+			{
+				guard_lock state(&mutex_xcvr_state, "xml verify frequency B");
+				vfoB.freq = verified;
+			}
 			Fl::awake(setFreqDispB);
 		}else {
 			selrig->set_vfoA(freq);
-			vfoA.freq = selrig->get_vfoA();
+			unsigned long long verified = selrig->get_vfoA();
+			{
+				guard_lock state(&mutex_xcvr_state, "xml verify frequency A");
+				vfoA.freq = verified;
+			}
 			Fl::awake(setFreqDispA);
 		}
 
@@ -2938,9 +3174,20 @@ public:
 			return;
 		}
 
+		guard_lock serial(&mutex_xio, "xml set mode");
+		int modeA, modeB, active_mode;
+		{
+			guard_lock state(&mutex_xcvr_state, __func__);
+			modeA = vfoA.imode;
+			modeB = vfoB.imode;
+			active_mode = vfo->imode;
+		}
+
+
+
 		std::string numode = (std::string)params[0];
 
-		if ( selrig->modes_.at(vfo->imode).find("RTTY") != std::string::npos)
+		if ( selrig->modes_.at(active_mode).find("RTTY") != std::string::npos)
 			if (progStatus.reject_xmlrpc_mode)
 				return;
 
@@ -2958,27 +3205,33 @@ public:
 				if (numode == selrig->modes_.at(imode))  {
 					s << " @ " << ztime();
 					if (selrig->inuse == onB) {
-						if ((int)imode != vfoB.imode) {
+						if ((int)imode != modeB) {
 
 				
-							guard_lock serial(&mutex_serial, "xml set mode");
 				
-							vfo->imode = vfoB.imode = imode;
-							selrig->set_modeB(imode);
-							vfo->iBW = vfoB.iBW = selrig->def_bandwidth(imode);
-							selrig->set_bwB(vfo->iBW);
+							int bandwidth = selrig->def_bandwidth(imode);
+						selrig->set_modeB(imode);
+						selrig->set_bwB(bandwidth);
+						{
+							guard_lock state(&mutex_xcvr_state, __func__);
+							vfoB.imode = imode;
+							vfoB.iBW = bandwidth;
+						}
 							Fl::awake(set_Mode_BW_control);
 						}
 					} else {
-						if ((int)imode != vfoA.imode) {
+						if ((int)imode != modeA) {
 
 				
-							guard_lock serial(&mutex_serial, "xml set mode");
 				
-							vfo->imode = vfoA.imode = imode;
-							selrig->set_modeA(imode);
-							vfo->iBW = vfoA.iBW = selrig->def_bandwidth(imode);
-							selrig->set_bwA(vfo->iBW);
+							int bandwidth = selrig->def_bandwidth(imode);
+						selrig->set_modeA(imode);
+						selrig->set_bwA(bandwidth);
+						{
+							guard_lock state(&mutex_xcvr_state, __func__);
+							vfoA.imode = imode;
+							vfoA.iBW = bandwidth;
+						}
 							Fl::awake(set_Mode_BW_control);
 						}
 					}
@@ -3013,7 +3266,18 @@ public:
 			return;
 		}
 
-		if ( selrig->modes_.at(vfo->imode).find("RTTY") != std::string::npos)
+		guard_lock serial(&mutex_xio, "xml set mode");
+		int modeA, modeB, active_mode;
+		{
+			guard_lock state(&mutex_xcvr_state, __func__);
+			modeA = vfoA.imode;
+			modeB = vfoB.imode;
+			active_mode = vfo->imode;
+		}
+
+
+
+		if ( selrig->modes_.at(active_mode).find("RTTY") != std::string::npos)
 			if (progStatus.reject_xmlrpc_mode)
 				return;
 
@@ -3025,29 +3289,35 @@ public:
 			for (size_t imode = 0; imode < selrig->modes_.size(); imode++) {
 				if (numode == selrig->modes_.at(imode))  {
 					if (selrig->inuse == onB) {
-						if ((int)imode != vfoB.imode) {
+						if ((int)imode != modeB) {
 							s << "rig_set_verify mode @ " << ztime();
 
 				
-							guard_lock serial(&mutex_serial, "xml set mode");
 				
-							vfo->imode = vfoB.imode = imode;
-							selrig->set_modeB(imode);
-							vfo->iBW = vfoB.iBW = selrig->def_bandwidth(imode);
-							selrig->set_bwB(vfo->iBW);
+							int bandwidth = selrig->def_bandwidth(imode);
+						selrig->set_modeB(imode);
+						selrig->set_bwB(bandwidth);
+						{
+							guard_lock state(&mutex_xcvr_state, __func__);
+							vfoB.imode = imode;
+							vfoB.iBW = bandwidth;
+						}
 							Fl::awake(set_Mode_BW_control);
 						}
 					} else {
-						if ((int)imode != vfoA.imode) {
+						if ((int)imode != modeA) {
 							s << "rig_set_verify mode @ " << ztime();
 
 				
-							guard_lock serial(&mutex_serial, "xml set mode");
 				
-							vfo->imode = vfoA.imode = imode;
-							selrig->set_modeA(imode);
-							vfo->iBW = vfoA.iBW = selrig->def_bandwidth(imode);
-							selrig->set_bwA(vfo->iBW);
+							int bandwidth = selrig->def_bandwidth(imode);
+						selrig->set_modeA(imode);
+						selrig->set_bwA(bandwidth);
+						{
+							guard_lock state(&mutex_xcvr_state, __func__);
+							vfoA.imode = imode;
+							vfoA.iBW = bandwidth;
+						}
 							Fl::awake(set_Mode_BW_control);
 						}
 					}
@@ -3085,7 +3355,16 @@ public:
 			return;
 		}
 
-		if ( selrig->modes_.at(vfoA.imode).find("RTTY") != std::string::npos)
+		guard_lock serial(&mutex_xio, "xml set mode");
+		int modeA;
+		{
+			guard_lock state(&mutex_xcvr_state, __func__);
+			modeA = vfoA.imode;
+		}
+
+
+
+		if ( selrig->modes_.at(modeA).find("RTTY") != std::string::npos)
 			if (progStatus.reject_xmlrpc_mode)
 				return;
 
@@ -3102,16 +3381,19 @@ public:
 		try {
 			for (size_t imode = 0; imode < selrig->modes_.size(); imode++) {
 				if (numode == selrig->modes_.at(imode))  {
-					if ((int)imode != vfoA.imode) {
+					if ((int)imode != modeA) {
 						s << " rig.set_modeA " << numode << " @ " << ztime();
 
 			
-						guard_lock serial(&mutex_serial, "xml set modeA");
 			
-						vfo->imode = vfoA.imode = imode;
+						int bandwidth = selrig->def_bandwidth(imode);
 						selrig->set_modeA(imode);
-						vfo->iBW = vfoA.iBW = selrig->def_bandwidth(imode);
-						selrig->set_bwA(vfo->iBW);
+						selrig->set_bwA(bandwidth);
+						{
+							guard_lock state(&mutex_xcvr_state, __func__);
+							vfoA.imode = imode;
+							vfoA.iBW = bandwidth;
+						}
 						Fl::awake(set_Mode_BW_control);
 					}
 					s << " # " << ztime() << " [ " << zmsec() - start << " msec ]";
@@ -3146,7 +3428,16 @@ public:
 			return;
 		}
 
-		if ( selrig->modes_.at(vfoA.imode).find("RTTY") != std::string::npos)
+		guard_lock serial(&mutex_xio, "xml set mode");
+		int modeA;
+		{
+			guard_lock state(&mutex_xcvr_state, __func__);
+			modeA = vfoA.imode;
+		}
+
+
+
+		if ( selrig->modes_.at(modeA).find("RTTY") != std::string::npos)
 			if (progStatus.reject_xmlrpc_mode)
 				return;
 
@@ -3157,16 +3448,19 @@ public:
 		try {
 			for (size_t imode = 0; imode < selrig->modes_.size(); imode++) {
 				if (numode == selrig->modes_.at(imode))  {
-					if ((int)imode != vfoA.imode) {
+					if ((int)imode != modeA) {
 						s << "set_verify_modeA @ " << ztime();
 
 			
-						guard_lock serial(&mutex_serial, "xml set modeA");
 			
-						vfo->imode = vfoA.imode = imode;
+						int bandwidth = selrig->def_bandwidth(imode);
 						selrig->set_modeA(imode);
-						vfo->iBW = vfoA.iBW = selrig->def_bandwidth(imode);
-						selrig->set_bwA(vfo->iBW);
+						selrig->set_bwA(bandwidth);
+						{
+							guard_lock state(&mutex_xcvr_state, __func__);
+							vfoA.imode = imode;
+							vfoA.iBW = bandwidth;
+						}
 						Fl::awake(set_Mode_BW_control);
 					}
 					s << " # " << ztime() << " [ " << zmsec() - start << " msec ]";
@@ -3200,7 +3494,16 @@ public:
 			return;
 		}
 
-		if ( selrig->modes_.at(vfoB.imode).find("RTTY") != std::string::npos)
+		guard_lock serial(&mutex_xio, "xml set mode");
+		int modeB;
+		{
+			guard_lock state(&mutex_xcvr_state, __func__);
+			modeB = vfoB.imode;
+		}
+
+
+
+		if ( selrig->modes_.at(modeB).find("RTTY") != std::string::npos)
 			if (progStatus.reject_xmlrpc_mode)
 				return;
 
@@ -3216,16 +3519,17 @@ public:
 		try {
 			for (size_t imode = 0; imode < selrig->modes_.size(); imode++) {
 				if (numode == selrig->modes_.at(imode))  {
-					if ((int)imode != vfoB.imode) {
+					if ((int)imode != modeB) {
 						s << " rig.set_modeB " << numode << " @  " << ztime();
 
-			
-						guard_lock serial(&mutex_serial, "xml set modeB");
-			
-						vfo->imode = vfoB.imode = imode;
+						int bandwidth = selrig->def_bandwidth(imode);
 						selrig->set_modeB(imode);
-						vfo->iBW = vfoB.iBW = selrig->def_bandwidth(imode);
-						selrig->set_bwB(vfo->iBW);
+						selrig->set_bwB(bandwidth);
+						{
+							guard_lock state(&mutex_xcvr_state, __func__);
+							vfoB.imode = imode;
+							vfoB.iBW = bandwidth;
+						}
 						Fl::awake(set_Mode_BW_control);
 					}
 					s << " # " << ztime() << " [ " << zmsec() - start << " msec ]";
@@ -3258,7 +3562,16 @@ public:
 			return;
 		}
 
-		if ( selrig->modes_.at(vfoB.imode).find("RTTY") != std::string::npos)
+		guard_lock serial(&mutex_xio, "xml set mode");
+		int modeB;
+		{
+			guard_lock state(&mutex_xcvr_state, __func__);
+			modeB = vfoB.imode;
+		}
+
+
+
+		if ( selrig->modes_.at(modeB).find("RTTY") != std::string::npos)
 			if (progStatus.reject_xmlrpc_mode)
 				return;
 
@@ -3269,16 +3582,19 @@ public:
 		try {
 			for (size_t imode = 0; imode < selrig->modes_.size(); imode++) {
 				if (numode == selrig->modes_.at(imode))  {
-					if ((int)imode != vfoB.imode) {
+					if ((int)imode != modeB) {
 						s << " rig.set_modeB " << numode << " @  " << ztime();
 
 			
-						guard_lock serial(&mutex_serial, "xml set modeB");
 			
-						vfo->imode = vfoB.imode = imode;
+						int bandwidth = selrig->def_bandwidth(imode);
 						selrig->set_modeB(imode);
-						vfo->iBW = vfoB.iBW = selrig->def_bandwidth(imode);
-						selrig->set_bwB(vfo->iBW);
+						selrig->set_bwB(bandwidth);
+						{
+							guard_lock state(&mutex_xcvr_state, __func__);
+							vfoB.imode = imode;
+							vfoB.iBW = bandwidth;
+						}
 						Fl::awake(set_Mode_BW_control);
 					}
 					s << " # " << ztime() << " [ " << zmsec() - start << " msec ]";
@@ -3317,6 +3633,19 @@ void exec_set_int_bw(void *)
 	}
 }
 
+// Caller owns mutex_xio.  Copy cached fields without holding the state
+// mutex across CAT operations performed by serviceA/serviceB.
+static XCVR_STATE xml_bw_state(bool use_b, int bandwidth)
+{
+	XCVR_STATE state;
+	{
+		guard_lock cache(&mutex_xcvr_state, __func__);
+		state = use_b ? vfoB : vfoA;
+	}
+	state.iBW = bandwidth;
+	return state;
+}
+
 class rig_set_bandwidth : public XmlRpcServerMethod {
 public:
 	rig_set_bandwidth(XmlRpcServer* s) : XmlRpcServerMethod("rig.set_bandwidth", s) {}
@@ -3330,7 +3659,7 @@ public:
 		}
 		int bw = (int)params[0];
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_set_bandwidth");
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_bandwidth");
 
 //		XCVR_STATE nuvals;
 		int iBW = 0;
@@ -3355,11 +3684,17 @@ public:
 			xml_trace(2,"Set to ", s.str().c_str());
 
 			if (selrig->inuse == onB) {
-				vfoB.iBW = iBW;
 				selrig->set_bwB(iBW);
+				{
+					guard_lock cache(&mutex_xcvr_state, __func__);
+					vfoB.iBW = iBW;
+				}
 			} else {
-				vfoA.iBW = iBW;
 				selrig->set_bwA(iBW);
+				{
+					guard_lock cache(&mutex_xcvr_state, __func__);
+					vfoA.iBW = iBW;
+				}
 			}
 
 		} catch (const std::exception& e) {
@@ -3385,7 +3720,7 @@ public:
 		}
 		int bw = int(params[0]);
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_set_verify_bandwidth");
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_verify_bandwidth");
 
 		XCVR_STATE nuvals;
 
@@ -3405,13 +3740,11 @@ public:
 
 		int retbw;
 		if (selrig->inuse == onB) {
-			nuvals.freq = vfoB.freq;
-			nuvals.imode = vfoB.imode;
+			nuvals = xml_bw_state(true, nuvals.iBW);
 			serviceB(nuvals);
 			retbw = selrig->get_bwB();
 		} else {
-			nuvals.freq = vfoA.freq;
-			nuvals.imode = vfoA.imode;
+			nuvals = xml_bw_state(false, nuvals.iBW);
 			serviceA(nuvals);
 			retbw = selrig->get_bwA();
 		}
@@ -3436,6 +3769,8 @@ public:
 		}
 		int bw = (int)params[0];
 
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_bw");
+
 		XCVR_STATE nuvals;
 
 		if (bw > 256) {
@@ -3453,16 +3788,13 @@ public:
 			}
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_bw");
 
 		nuvals.iBW = bw;
 		if (selrig->inuse == onB) {
-			nuvals.freq = vfoB.freq;
-			nuvals.imode = vfoB.imode;
+			nuvals = xml_bw_state(true, nuvals.iBW);
 			serviceB(nuvals);
 		} else {
-			nuvals.freq = vfoA.freq;
-			nuvals.imode = vfoA.imode;
+			nuvals = xml_bw_state(false, nuvals.iBW);
 			serviceA(nuvals);
 		}
 		result = 1;
@@ -3485,6 +3817,8 @@ public:
 		std::string bwstr = params;
 
 		int bw = (int)params[0];
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_bw");
+
 		XCVR_STATE nuvals;
 
 		if (bw > 256) {
@@ -3502,18 +3836,15 @@ public:
 			}
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_bw");
 
 		int retbw;
 		nuvals.iBW = bw;
 		if (selrig->inuse == onB) {
-			nuvals.freq = vfoB.freq;
-			nuvals.imode = vfoB.imode;
+			nuvals = xml_bw_state(true, nuvals.iBW);
 			serviceB(nuvals);
 			retbw = selrig->get_bwB();
 		} else {
-			nuvals.freq = vfoA.freq;
-			nuvals.imode = vfoA.imode;
+			nuvals = xml_bw_state(false, nuvals.iBW);
 			serviceA(nuvals);
 			retbw = selrig->get_bwA();
 		}
@@ -3537,6 +3868,8 @@ public:
 		std::string bwstr = params;
 
 		int bw = (int)params[0];
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_BW");
+
 		XCVR_STATE nuvals;
 
 		if (bw > 256) {
@@ -3554,17 +3887,12 @@ public:
 			}
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_BW");
 
 		if (selrig->inuse == onB) {
-		nuvals.freq = vfoB.freq;
-			nuvals.imode = vfoB.imode;
-			nuvals.iBW = bw;
+			nuvals = xml_bw_state(true, bw);
 			serviceB(nuvals);
 		} else {
-			nuvals.freq = vfoA.freq;
-			nuvals.imode = vfoA.imode;
-			nuvals.iBW = bw;
+			nuvals = xml_bw_state(false, bw);
 			serviceA(nuvals);
 		}
 		result = 1;
@@ -3587,6 +3915,8 @@ public:
 		std::string bwstr = params;
 
 		int bw = (int)params[0];
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_BW");
+
 		XCVR_STATE nuvals;
 
 		if (bw > 256) {
@@ -3604,18 +3934,15 @@ public:
 			}
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_BW");
 
 		int retbw;
 		nuvals.iBW = bw;
 		if (selrig->inuse == onB) {
-			nuvals.freq = vfoB.freq;
-			nuvals.imode = vfoB.imode;
+			nuvals = xml_bw_state(true, nuvals.iBW);
 			serviceB(nuvals);
 			retbw = selrig->get_bwB();
 		} else {
-			nuvals.freq = vfoA.freq;
-			nuvals.imode = vfoA.imode;
+			nuvals = xml_bw_state(false, nuvals.iBW);
 			retbw = selrig->get_bwA();
 			serviceA(nuvals);
 		}
@@ -3640,16 +3967,15 @@ public:
 		XCVR_STATE nuvals;
 		int bwch = (int)params[0];
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_mod_bandwidth");
+		guard_lock serial_lock(&mutex_xio, "xml rig_mod_bandwidth");
 
-		if (selrig->inuse == onB) {
-			nuvals.freq  = vfoB.freq;
-			nuvals.imode = vfoB.imode;
-			nuvals.iBW   = vfoB.iBW;
-		} else {
-			nuvals.freq  = vfoA.freq;
-			nuvals.imode = vfoA.imode;
-			nuvals.iBW   = vfoA.iBW;
+		const bool use_b = (selrig->inuse == onB);
+		{
+			guard_lock state(&mutex_xcvr_state, __func__);
+			const XCVR_STATE& cached = use_b ? vfoB : vfoA;
+			nuvals.freq  = cached.freq;
+			nuvals.imode = cached.imode;
+			nuvals.iBW   = cached.iBW;
 		}
 
 		std::vector<std::string>& widths = selrig->bandwidths_;
@@ -3703,7 +4029,7 @@ public:
 
 		if (!xcvr_online || disable_xmlrpc->value() || !selrig->has_pbt_controls) return;
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_");
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_");
 
 		char inner[10];
 		char outer[10];
@@ -3734,7 +4060,7 @@ public:
 
 		if (!xcvr_online || disable_xmlrpc->value() || !selrig->has_pbt_controls) return;
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_");
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_");
 
 		char inner[10];
 		snprintf(inner, sizeof(inner), "%d", progStatus.pbt_inner);
@@ -3762,7 +4088,7 @@ public:
 
 		if (!xcvr_online || disable_xmlrpc->value() || !selrig->has_pbt_controls) return;
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_");
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_");
 
 		char outer[10];
 		snprintf(outer, sizeof(outer), "%d", progStatus.pbt_outer);
@@ -3789,7 +4115,7 @@ public:
 			return;
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_set_pbt");
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_pbt");
 
 		progStatus.pbt_inner = (int)(params[0]);
 		progStatus.pbt_outer = (int)(params[1]);
@@ -3816,7 +4142,7 @@ public:
 			return;
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_set_pbt_inner");
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_pbt_inner");
 
 		progStatus.pbt_inner = (int)(params[0]);
 
@@ -3841,7 +4167,7 @@ public:
 			return;
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_set_pbt_outer");
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_pbt_outer");
 
 		progStatus.pbt_outer = (int)(params[0]);
 
@@ -3914,7 +4240,7 @@ public:
 
 		{
 
-			guard_lock serial_lock(&mutex_serial, "rig_cmd_string");
+			guard_lock serial_lock(&mutex_xio, "rig_cmd_string");
 
 			RigSerial->WriteBuffer(cmd.c_str(), cmd.length());
 			xml_trace(2, "xmlrpc command:", cmd.c_str());
@@ -3945,7 +4271,7 @@ public:
 		std::string cmd = recv_hex(command);
 
 		{
-			guard_lock lock2(&mutex_serial, "xml cat string");
+			guard_lock lock2(&mutex_xio, "xml cat string");
 
 			if (progStatus.use_tcpip) 
 				send_to_remote(cmd);
@@ -4170,7 +4496,7 @@ public:
 		if (!xcvr_online || disable_xmlrpc->value() || !selrig->has_agc_control)
 			result = "0";
 		else {
-			guard_lock serial_lock(&mutex_serial, "xml get agc");
+			guard_lock serial_lock(&mutex_xio, "xml get agc");
 
 			int val = selrig->get_agc();
 
@@ -4196,7 +4522,7 @@ public:
 		if (!xcvr_online || disable_xmlrpc->value() || !selrig->has_agc_control)
 			result = "0";
 		else {
-			guard_lock serial_lock(&mutex_serial, "xml incr agc");
+			guard_lock serial_lock(&mutex_xio, "xml incr agc");
 
 			selrig->incr_agc();
 
@@ -4231,7 +4557,7 @@ public:
 		std::string str_val;
 
 		try {
-			guard_lock serial_lock(&mutex_serial, "xml rig_get_agc_label");
+			guard_lock serial_lock(&mutex_xio, "xml rig_get_agc_label");
 
 			str_val = selrig->agc_label();
 
@@ -4268,7 +4594,7 @@ public :
 			return;
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_agc_labels");
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_agc_labels");
 
 		xml_trace(1, "rig_get_agc_labels");
 		try {
@@ -4309,7 +4635,7 @@ public:
 		std::string str_val;
 
 		try {
-			guard_lock serial_lock(&mutex_serial, "xml rig_get_att_label");
+			guard_lock serial_lock(&mutex_xio, "xml rig_get_att_label");
 
 			str_val = selrig->att_label();
 
@@ -4346,7 +4672,7 @@ public :
 			return;
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_att_labels");
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_att_labels");
 
 		xml_trace(1, "rig_get_att_labels");
 		try {
@@ -4387,7 +4713,7 @@ public:
 		std::string str_val;
 
 		try {
-			guard_lock serial_lock(&mutex_serial, "xml rig_get_pre_label");
+			guard_lock serial_lock(&mutex_xio, "xml rig_get_pre_label");
 
 			str_val = selrig->pre_label();
 
@@ -4424,7 +4750,7 @@ public :
 			return;
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_pre_labels");
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_pre_labels");
 
 		xml_trace(1, "rig_get_pre_labels");
 		try {
@@ -4465,7 +4791,7 @@ public:
 		std::string str_val;
 
 		try {
-			guard_lock serial_lock(&mutex_serial, "xml rig_get_nb_label");
+			guard_lock serial_lock(&mutex_xio, "xml rig_get_nb_label");
 
 			str_val = selrig->nb_label();
 
@@ -4502,7 +4828,7 @@ public :
 			return;
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_nb_labels");
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_nb_labels");
 
 		xml_trace(1, "rig_get_nb_labels");
 		try {
@@ -4543,7 +4869,7 @@ public:
 		std::string str_val;
 
 		try {
-			guard_lock serial_lock(&mutex_serial, "xml rig_get_nr_label");
+			guard_lock serial_lock(&mutex_xio, "xml rig_get_nr_label");
 
 			str_val = selrig->nr_label();
 
@@ -4580,7 +4906,7 @@ public :
 			return;
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_nr_labels");
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_nr_labels");
 
 		xml_trace(1, "rig_get_nr_labels");
 		try {
@@ -4621,7 +4947,7 @@ public:
 		std::string str_val;
 
 		try {
-			guard_lock serial_lock(&mutex_serial, "xml rig_get_bk_label");
+			guard_lock serial_lock(&mutex_xio, "xml rig_get_bk_label");
 
 			str_val = selrig->bk_label();
 
@@ -4658,7 +4984,7 @@ public :
 			return;
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_bk_labels");
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_bk_labels");
 
 		xml_trace(1, "rig_get_bk_labels");
 		try {
@@ -4699,7 +5025,7 @@ public:
 		std::string str_val;
 
 		try {
-			guard_lock serial_lock(&mutex_serial, "xml rig_get_60M_label");
+			guard_lock serial_lock(&mutex_xio, "xml rig_get_60M_label");
 
 			str_val = selrig->m60_label();
 
@@ -4736,7 +5062,7 @@ public :
 			return;
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_60M_labels");
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_60M_labels");
 
 		xml_trace(1, "rig_get_60M_labels");
 		try {
@@ -4777,7 +5103,7 @@ public:
 		std::string str_val;
 
 		try {
-			guard_lock serial_lock(&mutex_serial, "xml rig_get_an_label");
+			guard_lock serial_lock(&mutex_xio, "xml rig_get_an_label");
 
 			str_val = selrig->an_label();
 
@@ -4814,7 +5140,7 @@ public :
 			return;
 		}
 
-		guard_lock serial_lock(&mutex_serial, "xml rig_get_an_labels");
+		guard_lock serial_lock(&mutex_xio, "xml rig_get_an_labels");
 
 		xml_trace(1, "rig_get_an_labels");
 		try {
@@ -5038,6 +5364,7 @@ struct MLIST {
 	{ "rig.set_verify_notch",     "n:i", "set & verify NOTCH value in Hz" },
 	{ "rig.set_verify_power",     "n:i", "set & verify power control level, watts" },
 	{ "rig.set_verify_ptt",       "n:i", "set & verify PTT 1/0 (on/off)" },
+	{ "rig.set_verify_vfo",       "d:d", "set & verify current vfo in Hz" },
 	{ "rig.set_verify_vfoA",      "d:d", "set & verify vfo A in Hz" },
 	{ "rig.set_verify_vfoB",      "d:d", "set & verify vfo B in Hz" },
 	{ "rig.set_verify_split",     "n:i", "set & verify split 1/0 (on/off)" },
@@ -5104,14 +5431,14 @@ public:
 
 pthread_t *xml_thread = 0;
 
-static bool run_server = false;
+static std::atomic<bool> run_server(false);
 
 void * xml_thread_loop(void *d)
 {
-	run_server = true;
-	for(;;) {
-		if (!run_server) break;
-		rig_server.work(-1.0);
+	while (run_server.load()) {
+		// Bound the idle wait so shutdown can join without modifying
+		// the dispatcher's state from another thread.
+		rig_server.work(0.1);
 	}
 	return NULL;
 }
@@ -5130,6 +5457,7 @@ void start_server(int port)
 // Enable introspection
 	rig_server.enableIntrospection(true);
 
+	run_server.store(true);
 	xml_thread = new pthread_t;
 	if (pthread_create(xml_thread, NULL, xml_thread_loop, NULL)) {
 		perror("pthread_create");
@@ -5139,13 +5467,20 @@ void start_server(int port)
 
 void exit_server()
 {
-	rig_server.exit();
-	run_server = false;
+	if (!xml_thread) {
+		return;
+	}
+	run_server.store(false);
+	pthread_join(*xml_thread, NULL);
+	delete xml_thread;
+	xml_thread = 0;
+	rig_server.shutdown();
 }
 
 void set_server_port(int port)
 {
-	rig_server.bindAndListen(port);
+	exit_server();
+	start_server(port);
 }
 
 std::string print_xmlhelp()

@@ -754,8 +754,14 @@ static void cb_btnCENTER(Fl_Button *, void *) {
 static void cb_opCENTER(Fl_ComboBox*, void*) {
 	progStatus.tci_center = opCENTER->index();
 	tci_adjust_widths();
-	if (selrig->inuse == onA) selrig->set_bwA(vfoA.iBW);
-	else                      selrig->set_bwB(vfoB.iBW);
+	int bwA, bwB;
+	{
+		guard_lock state(&mutex_xcvr_state, "UI center bandwidth");
+		bwA = vfoA.iBW;
+		bwB = vfoB.iBW;
+	}
+	if (selrig->inuse == onA) selrig->set_bwA(bwA);
+	else                      selrig->set_bwB(bwB);
 }
 
 static void cb_opBW(Fl_ComboBox*, void*) {
@@ -1126,13 +1132,13 @@ static void cb_ic7610_att(Fl_ComboBox *o, void *d) {
 
 //static void cb_cbo_attenuator(Fl_ComboBox *o, void *d) {
 //	progStatus.attenuator = o->index();
-//	guard_lock serial(&mutex_serial);
+//	guard_lock serial(&mutex_xio);
 //	selrig->set_attenuator(progStatus.attenuator);
 //}
 
 static void cb_cbo_preamp(Fl_ComboBox *o, void *d) {
 	progStatus.preamp = o->index();
-	guard_lock serial(&mutex_serial);
+	guard_lock serial(&mutex_xio);
 	selrig->set_preamp(progStatus.preamp);
 }
 
@@ -1380,13 +1386,13 @@ void cb_tones(Fl_Button *b, void *)
 {
 	int tTONE = PL_tones[choice_FT8n_tTONE->value()];
 	int rTONE = PL_tones[choice_FT8n_rTONE->value()];
-	guard_lock serial(&mutex_serial);
+	guard_lock serial(&mutex_xio);
 	selrig->set_tones(tTONE, rTONE);
 }
 
 void cb_offset(Fl_Button *b, void*)
 {
-	guard_lock serial(&mutex_serial);
+	guard_lock serial(&mutex_xio);
 	selrig->set_offset(FMoffset->index(), FMoff_freq->value());
 }
 

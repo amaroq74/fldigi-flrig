@@ -34,7 +34,7 @@
 
 extern pthread_mutex_t mutex_replystr;
 extern pthread_mutex_t command_mutex;
-extern pthread_mutex_t mutex_serial;
+extern pthread_mutex_t mutex_xio;
 extern pthread_mutex_t debug_mutex;
 extern pthread_mutex_t mutex_rcv_socket;
 extern pthread_mutex_t mutex_trace;
@@ -97,7 +97,8 @@ const char * guard_lock::name(pthread_mutex_t *m) {
 	if (m == &mutex_replystr) return "mutex_replystr";
 	if (m == &command_mutex) return "command_mutex";
 	if (m == &mutex_replystr) return "mutex_replystr";
-	if (m == &mutex_serial) return "mutex_serial";
+	if (m == &mutex_xio) return "mutex_xio";
+	if (m == &mutex_xcvr_state) return "mutex_xcvr_state";
 	if (m == &debug_mutex) return "debug_mutex";
 	if (m == &mutex_rcv_socket) return "mutex_rcv_socket";
 	if (m == &mutex_srvc_reqs) return "mutex_service_requests";

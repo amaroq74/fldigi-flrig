@@ -160,7 +160,7 @@ void RIG_IC910H::set_vfoA (unsigned long long freq)
 	freqA = nufreq;
 
 	if (freqA != freq) {
-		vfoA.freq = freqA;
+		publish_vfo_frequency(false, freqA);
 		setFreqDispA((void*)0);
 	}
 	A.freq = freqA;

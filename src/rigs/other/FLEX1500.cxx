@@ -558,7 +558,7 @@ void RIG_FLEX1500::set_modeA(int val)
 		showresp(WARN, ASC, "set mode", cmd, "");
 		sett("modeA");
 		A.iBW = set_widths(val);
-		vfoA.iBW = A.iBW;
+		publish_vfo_bandwidth(false, A.iBW);
 	} catch (const std::exception& e) {
 		std::cout << e.what() << '\n';
 	}
@@ -599,7 +599,7 @@ void RIG_FLEX1500::set_modeB(int val)
 		sett("modeB");
 		MilliSleep(100); // give rig a chance to change width
 		B.iBW = set_widths(val);
-		vfoB.iBW = B.iBW;
+		publish_vfo_bandwidth(true, B.iBW);
 	} catch (const std::exception& e) {
 		std::cout << e.what() << '\n';
 	}
@@ -735,7 +735,8 @@ int RIG_FLEX1500::get_bw(int mode)
 
 int RIG_FLEX1500::get_bwA()
 {
-	vfoA.iBW = A.iBW = get_bw(A.imode);
+	A.iBW = get_bw(A.imode);
+	publish_vfo_bandwidth(false, A.iBW);
 	progStatus.iBW_A = A.iBW;
 	return A.iBW;
 }
@@ -752,7 +753,8 @@ void RIG_FLEX1500::set_bwB(int val)
 
 int RIG_FLEX1500::get_bwB() // same as A
 {
-	vfoB.iBW = B.iBW = get_bw(B.imode);
+	B.iBW = get_bw(B.imode);
+	publish_vfo_bandwidth(true, B.iBW);
 	progStatus.iBW_B = B.iBW;
 	return B.iBW;
 }

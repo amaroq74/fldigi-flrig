@@ -634,7 +634,7 @@ void RIG_PowerSDR::set_modeA(int val)
 		showresp(WARN, ASC, "set mode", cmd, "");
 		sett("modeA");
 		A.iBW = set_widths(val);
-		vfoA.iBW = A.iBW;
+		publish_vfo_bandwidth(false, A.iBW);
 	} catch (const std::exception& e) {
 		std::cout << e.what() << '\n';
 	}
@@ -675,7 +675,7 @@ void RIG_PowerSDR::set_modeB(int val)
 		sett("modeB");
 		MilliSleep(100); // give rig a chance to change width
 		B.iBW = set_widths(val);
-		vfoB.iBW = B.iBW;
+		publish_vfo_bandwidth(true, B.iBW);
 	} catch (const std::exception& e) {
 		std::cout << e.what() << '\n';
 	}
@@ -834,7 +834,7 @@ int RIG_PowerSDR::get_bwA()
 			}
 		}
 	}
-	vfoA.iBW = A.iBW;
+	publish_vfo_bandwidth(false, A.iBW);
 	progStatus.iBW_A = A.iBW;
 	return A.iBW;
 }
@@ -855,7 +855,7 @@ int RIG_PowerSDR::get_bwB() // same as A
 	std::stringstream str;
 	str << "B.iBW = " << B.iBW;
 	trace(2, __func__, str.str().c_str());
-	vfoB.iBW = B.iBW;
+	publish_vfo_bandwidth(true, B.iBW);
 	progStatus.iBW_B = B.iBW;
 	return B.iBW;
 }

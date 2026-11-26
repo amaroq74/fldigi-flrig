@@ -86,7 +86,7 @@ void TRACED(restore_xcvr_vals)
 
 	update_progress(0);
 
-	guard_lock serial_lock(&mutex_serial, "restore_xcvr_vals");
+	guard_lock serial_lock(&mutex_xio, "restore_xcvr_vals");
 
 	if (selrig->inuse == onA) {
 		selrig->selectB();
