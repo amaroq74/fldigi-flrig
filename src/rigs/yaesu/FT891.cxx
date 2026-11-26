@@ -1015,6 +1015,23 @@ int RIG_FT891::get_modeB()
 	return modeB;
 }
 
+// FT-891 bandwidth control:
+//
+// NA00; selects the wide bandwidth table.
+// NA01; selects the narrow bandwidth table.
+//
+// SH01nn; sets the bandwidth index in either table.
+// SH00nn; is rejected by the transceiver.
+//
+// The NA command must precede the SH SET command.
+// Use NA0; and SH0; to determine the current bandwidth.
+//
+// P2 of the SH command is NOT the narrow/wide selector,
+// despite the ambiguous OFF/ON description in the
+// Yaesu CAT reference manual.
+//
+// Command sequences verified on actual FT-891 hardware.
+
 void RIG_FT891::set_bwA(int val)
 {
 	bool toggle = false;
@@ -1032,9 +1049,9 @@ void RIG_FT891::set_bwA(int val)
 	set_trace(1, __func__);
 
 	cmd = "NA00;";
-	if ( ((modeA == mLSB || modeA == mUSB) && val <= 9) ||
-		 ((modeA == mCW || modeA == mCWR) && val <= 10) ||
-		 ((modeA == mTTYL || modeA == mTTYU) && val <= 10)  ||
+	if ( ((modeA == mLSB || modeA == mUSB) && val <= 8) ||
+		 ((modeA == mCW || modeA == mCWR) && val <= 9) ||
+		 ((modeA == mTTYL || modeA == mTTYU) && val <= 9)  ||
 		 ((modeA == mDATAL || modeA == mDATAU) && val <= 9) )
 		cmd = "NA01;";
 
@@ -1109,9 +1126,9 @@ void RIG_FT891::set_bwB(int val)
 	set_trace(1, __func__);
 
 	cmd = "NA00;";
-	if ( ((modeB == mLSB || modeB == mUSB) && val <= 9) ||
-		 ((modeB == mCW || modeB == mCWR) && val <= 10) ||
-		 ((modeB == mTTYL || modeB == mTTYU) && val <= 10)  ||
+	if ( ((modeB == mLSB || modeB == mUSB) && val <= 8) ||
+		 ((modeB == mCW || modeB == mCWR) && val <= 9) ||
+		 ((modeB == mTTYL || modeB == mTTYU) && val <= 9)  ||
 		 ((modeB == mDATAL || modeB == mDATAU) && val <= 9) )
 		cmd = "NA01;";
 
