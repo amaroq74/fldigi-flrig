@@ -580,17 +580,34 @@ bool Cserial::WriteByte(char by)
 ///////////////////////////////////////////////////////
 void Cserial::FlushBuffer()
 {
-	if (fd < 0)
+	if (fd < 0) {
 		return;
-	tcflush (fd, TCIFLUSH);
-	int bytes;
+	}
+
+	tcflush(fd, TCIFLUSH);
+
+	int bytes = 0;
 	char uctemp[100];
+
 	do {
 		MilliSleep(5);
-		ioctl( fd, FIONREAD, &bytes);
-		if (bytes) read (fd, uctemp, bytes);
-	} while (bytes);
 
+		if (ioctl(fd, FIONREAD, &bytes) < 0) {
+			break;
+		}
+
+		if (bytes <= 0) {
+			break;
+		}
+
+		if (bytes > static_cast<int>(sizeof(uctemp))) {
+			bytes = sizeof(uctemp);
+		}
+
+		if (read(fd, uctemp, bytes) <= 0) {
+			break;
+		}
+	} while (bytes);
 }
 
 //=============================================================================
