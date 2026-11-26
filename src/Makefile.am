@@ -520,6 +520,6 @@ EXTRA_DIST += \
 	$(FLRIG_WIN32_SRC) \
 	$(FLRIG_FL_SRC)
 
-EXTRA_DIST += \
-	CMakeLists.txt
+
+
 

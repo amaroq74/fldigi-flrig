@@ -19,7 +19,10 @@ EXTRA_DIST = \
 	scripts/build-cmake-mxe.sh \
 	CMakeLists.txt \
 	cmake/config.h.in \
-	cmake/mxe-x86_64.cmake
+	cmake/mxe-x86_64.cmake \
+	DEVELOPER-README.md \
+	DEVELOPER-README.pdf \
+	src/rigs/DEVELOPER-README.md
 
 if DARWIN
 appbundle:
