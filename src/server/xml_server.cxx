@@ -2514,7 +2514,7 @@ public:
 		}
 		int offset = static_cast<int>((double)params[0]);
 
-		if (offset == 0 || offset < 10000 || offset > 10000) {
+		if (offset == 0 || offset < -10000 || offset > 10000) {
 			return;
 		}
 
@@ -2738,7 +2738,7 @@ public:
 		}
 		int offset = static_cast<int>((double)params[0]);
 
-		if (offset == 0 || offset < 10000 || offset > 10000) {
+		if (offset == 0 || offset < -10000 || offset > 10000) {
 			return;
 		}
 
