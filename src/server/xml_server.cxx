@@ -649,6 +649,9 @@ public:
 			return;
 		}
 
+		// Serialize the cached control update with CAT polling.
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_notch");
+
 		static int ntch;
 		ntch = (int)(params[0]);
 		progStatus.notch_val = ntch;
@@ -656,8 +659,6 @@ public:
 			progStatus.notch = true;
 		else
 			progStatus.notch = false;
-
-		guard_lock serial_lock(&mutex_xio, "xml rig_set_notch");
 
 		selrig->set_notch(progStatus.notch, progStatus.notch_val);
 		xml_trace(1, "rig_set_notch");
@@ -680,6 +681,9 @@ public:
 			return;
 		}
 
+		// Serialize the cached control update with CAT polling.
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_verify_notch");
+
 		static int ntch;
 		ntch = (int)(params[0]);
 		progStatus.notch_val = ntch;
@@ -687,8 +691,6 @@ public:
 			progStatus.notch = true;
 		else
 			progStatus.notch = false;
-
-		guard_lock serial_lock(&mutex_xio, "xml rig_set_verify_notch");
 
 		selrig->set_notch(progStatus.notch, progStatus.notch_val);
 		xml_trace(1, "rig_set_verify_notch");
@@ -743,11 +745,12 @@ public:
 			return;
 		}
 
+		// Serialize the cached control update with CAT polling.
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_rfgain");
+
 		static int rfg;
 		rfg = static_cast<int>((double)((params[0])));
 		progStatus.rfgain = rfg;
-
-		guard_lock serial_lock(&mutex_xio, "xml rig_set_rfgain");
 
 		selrig->set_rf_gain(progStatus.rfgain);
 		xml_trace(1, "rig_set_rfgain");
@@ -770,11 +773,12 @@ public:
 			return;
 		}
 
+		// Serialize the cached control update with CAT polling.
+		guard_lock serial_lock(&mutex_xio, "xml rig_set _verify_rfgain");
+
 		static int rfg;
 		rfg = static_cast<int>((double)((params[0])));
 		progStatus.rfgain = rfg;
-
-		guard_lock serial_lock(&mutex_xio, "xml rig_set _verify_rfgain");
 
 		selrig->set_rf_gain(progStatus.rfgain);
 
@@ -800,6 +804,9 @@ public:
 			return;
 		}
 
+		// Serialize the cached control update with CAT polling.
+		guard_lock serial_lock(&mutex_xio, "xml rig_mod_rfgain");
+
 		int min, max, step;
 		selrig->get_rf_min_max_step(min, max, step);
 
@@ -807,8 +814,6 @@ public:
 		progStatus.rfgain += change;
 		if (progStatus.rfgain > max) progStatus.rfgain = max;
 		if (progStatus.rfgain < min) progStatus.rfgain = min;
-
-		guard_lock serial_lock(&mutex_xio, "xml rig_mod_rfgain");
 
 		selrig->set_rf_gain(progStatus.rfgain);
 		xml_trace(1, "rig_mod_rfgain");
@@ -863,11 +868,12 @@ public:
 			return;
 		}
 
+		// Serialize the cached control update with CAT polling.
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_micgain");
+
 		static int micg;
 		micg = (int)(params[0]);
 		progStatus.mic_gain = micg;
-
-		guard_lock serial_lock(&mutex_xio, "xml rig_set_micgain");
 
 		xml_trace(1, "rig_set_micgain");
 		selrig->set_mic_gain(progStatus.mic_gain);
@@ -890,11 +896,12 @@ public:
 			return;
 		}
 
+		// Serialize the cached control update with CAT polling.
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_verify_micgain");
+
 		static int micg;
 		micg = (int)(params[0]);
 		progStatus.mic_gain = micg;
-
-		guard_lock serial_lock(&mutex_xio, "xml rig_set_verify_micgain");
 
 		xml_trace(1, "rig_set_verify_micgain");
 		selrig->set_mic_gain(progStatus.mic_gain);
@@ -952,11 +959,12 @@ public:
 			return;
 		}
 
+		// Serialize the cached control update with CAT polling.
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_volume");
+
 		static int volume;
 		volume = (int)(params[0]);
 		progStatus.volume = volume;
-
-		guard_lock serial_lock(&mutex_xio, "xml rig_set_volume");
 
 		selrig->set_volume_control(progStatus.volume);
 		xml_trace(1, "rig_set_volume");
@@ -979,11 +987,12 @@ public:
 			return;
 		}
 
+		// Serialize the cached control update with CAT polling.
+		guard_lock serial_lock(&mutex_xio, "xml rig_set_verify_volume");
+
 		static int volume;
 		volume = (int)(params[0]);
 		progStatus.volume = volume;
-
-		guard_lock serial_lock(&mutex_xio, "xml rig_set_verify_volume");
 
 		selrig->set_volume_control(progStatus.volume);
 
@@ -1008,6 +1017,9 @@ public:
 			result = 0;
 			return;
 		}
+		// Serialize the cached control update with CAT polling.
+		guard_lock serial_lock(&mutex_xio, "xml rig_mod_volume");
+
 		int min, max, step;
 		selrig->get_vol_min_max_step(min, max, step);
 
@@ -1015,8 +1027,6 @@ public:
 		progStatus.volume += change;
 		if (progStatus.volume > max) progStatus.volume = max;
 		if (progStatus.volume < min) progStatus.volume = min;
-
-		guard_lock serial_lock(&mutex_xio, "xml rig_mod_volume");
 
 		selrig->set_volume_control(progStatus.volume);
 		xml_trace(1, "rig_mod_volume");
