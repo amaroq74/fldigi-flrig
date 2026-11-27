@@ -1861,23 +1861,30 @@ public:
 			return;
 		}
 
-		PTT = int(params[0]);
+		const bool ptt_request = int(params[0]) != 0;
 
 		std::stringstream s;
 		long start = zmsec();
 
-		s << ztime() << " rig.set_verify_ptt " << (PTT ? "ON " : "OFF ");
+		s << ztime() << " rig.set_verify_ptt " << (ptt_request ? "ON " : "OFF ");
 
 		guard_lock ser_lock (&mutex_xio, "xml set verify ptt");
 
-		rigPTT(PTT);
+		rigPTT(ptt_request);
+		if (cat_ground_stop_active()) {
+			result = 0;
+			return;
+		}
+		PTT = ptt_request;
 		{
 			bool get = 0;
 			int cnt = 0;
 			while (cnt < 100) {
 				get = ptt_state();
 //std::cout << "PTT: " << PTT << ", ptt state: " << get << std::endl;
-				if (PTT == get) break;
+				if (ptt_request == get) {
+					break;
+				}
 				MilliSleep(10);
 				++cnt;
 			}
@@ -1971,19 +1978,24 @@ public:
 
 		std::stringstream s;
 		long start = zmsec();
-		PTT = int(params[0]);
+		const bool ptt_request = int(params[0]) != 0;
 
 		s << ztime();
 		#ifdef HAS_XMLRPC_CLIENT_ID
 			s << " [" << XmlRpc::client_id << "]";
 		#endif
-		s << " rig.set_ptt_fast " << (PTT ? "ON " : "OFF ");
+		s << " rig.set_ptt_fast " << (ptt_request ? "ON " : "OFF ");
 
 		guard_lock ser_lock (&mutex_xio, "xml set ptt fast");
 
 		s << " @ " << ztime();
 
-		rigPTT(PTT);
+		rigPTT(ptt_request);
+		if (cat_ground_stop_active()) {
+			result = 0;
+			return;
+		}
+		PTT = ptt_request;
 
 		s << " # " << ztime() << " [ " << zmsec() - start << " msec ]";
 		xml_trace(1, s.str().c_str());
