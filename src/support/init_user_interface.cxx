@@ -831,7 +831,8 @@ void TRACED(init_Generic_Tabs)
 			tab_FT8n_CTCSS->redraw();
 			tab_FT8n_bands->show();
 			tab_FT8n_CTCSS->show();
-		} else if (rig_name_is_model(selrig->name_, "rig_FT991A")) {
+		} else if (rig_name_is_model(selrig->name_, "rig_FT991A") ||
+			rig_name_is_model(selrig->name_, "rig_FTX_1")) {
 			tabsGeneric->add(tab_ft991_bands);
 			tab_ft991_bands->redraw();
 			tab_ft991_bands->show();
