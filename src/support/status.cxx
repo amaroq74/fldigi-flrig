@@ -2542,6 +2542,7 @@ void status::loadLastState()
 	}
 
 	loadXcvrState(xcvr_name);
+
 }
 
 void status::UI_laststate()
@@ -2921,42 +2922,5 @@ std::string status::info()
 	info << "VE                 : " << VE << "\n";
 
 	return retinfo = info.str();
-}
-
-static bool strace;
-static bool srigtrace;
-static bool ssettrace;
-static bool sgettrace;
-static bool sstrace;
-static bool stcitrace;
-static bool slocktrace;
-
-void ss_trace(bool on)
-{
-	if (on) {
-		strace = progStatus.trace;
-		srigtrace = progStatus.rigtrace;
-		ssettrace = progStatus.settrace;
-		sgettrace = progStatus.gettrace;
-		sstrace   = progStatus.serialtrace;
-		stcitrace = progStatus.tcitrace;
-		slocktrace = progStatus.locktrace;
-
-		progStatus.trace =
-		progStatus.rigtrace =
-		progStatus.settrace =
-		progStatus.serialtrace =
-//		progStatus.locktrace =
-		progStatus.gettrace = 
-		progStatus.tcitrace = true;
-	} else {
-		progStatus.trace = strace;
-		progStatus.rigtrace = srigtrace;
-		progStatus.settrace = ssettrace;
-		progStatus.gettrace = sgettrace;
-		progStatus.serialtrace = sstrace;
-//		progStatus.locktrace = slocktrace;
-		progStatus.tcitrace = stcitrace;
-	}
 }
 

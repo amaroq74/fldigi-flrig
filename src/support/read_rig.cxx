@@ -151,9 +151,6 @@ void TRACED(vfo_startup_data, XCVR_STATE &xcvrvfo)
 
 void TRACED(vfoA_startup_data)
 
-	if (progStatus.start_stop_trace) ss_trace(true);
-	else ss_trace(false);
-
 	update_progress(progress->value() + 4);
 
 	rig_trace(1, "Read Xcvr vfo A values:\n");
@@ -172,14 +169,10 @@ void TRACED(vfoA_startup_data)
 
 	trace(2, "Restore xcvr A values:\n", xcvr_vfoA.dump(*selrig).c_str());
 
-	if (progStatus.start_stop_trace) ss_trace(false);
 
 }
 
 void TRACED(vfoB_startup_data) 
-
-	if (progStatus.start_stop_trace) ss_trace(true);
-	else ss_trace(false);
 
 	rig_trace(1, "Read Xcvr vfo B values:\n");
 
@@ -198,8 +191,6 @@ void TRACED(vfoB_startup_data)
 	vfo_startup_data(xcvr_vfoB);
 
 	rig_trace(1, xcvr_vfoB.dump(*selrig).c_str());
-
-	if (progStatus.start_stop_trace) ss_trace(false);
 
 }
 

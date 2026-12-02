@@ -498,7 +498,7 @@ int main (int argc, char *argv[])
 
 #endif
 
-	make_trace_window();
+//	make_trace_window();
 	checkdirectories();
 
 #if SERIAL_DEBUG

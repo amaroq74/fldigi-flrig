@@ -152,6 +152,14 @@ static void cb_selectlevel(Fl_ComboBox *, void *) {
 void make_config_trace_dialog()
 {
 	config_trace_dialog = new Fl_Double_Window(100, 100, 475, 210, "Configure trace");
+std::cout << "make_config_trace_dialog: " <<
+		"trace " << progStatus.trace << ", " <<
+		"rig trace " << progStatus.rigtrace << ", " <<
+		"set trace " << progStatus.settrace << ", " <<
+		"serial trace " << progStatus.serialtrace << ", " <<
+		"lock trace " << progStatus.locktrace << ", " <<
+		"get trace " << progStatus.gettrace  << ", " <<
+		"tci trace " << progStatus.tcitrace  << ", " << std::endl;
 
 	btn_trace = new Fl_Check_Button(10, 20, 80, 20, _("Trace support code"));
 	btn_trace->value(progStatus.trace);

@@ -81,9 +81,6 @@ void TRACED(restore_rig_vals_, XCVR_STATE &xcvrvfo)
 
 void TRACED(restore_xcvr_vals)
 
-	if (progStatus.start_stop_trace) ss_trace(true);
-	else ss_trace(false);
-
 	update_progress(0);
 
 	guard_lock serial_lock(&mutex_xio, "restore_xcvr_vals");
@@ -130,8 +127,6 @@ void TRACED(restore_xcvr_vals)
 	}
 
 	restore_rig_vals_(xcvr_vfoA);
-
-	if (progStatus.start_stop_trace) ss_trace(false);
 
 	exit_commands();
 

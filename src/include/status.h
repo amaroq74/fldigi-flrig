@@ -709,6 +709,4 @@ struct status {
 extern status progStatus;
 extern std::string xcvr_name;
 
-extern void ss_trace(bool on);
-
 #endif
