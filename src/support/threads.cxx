@@ -25,6 +25,12 @@
 #include <stdlib.h>
 #include <errno.h>
 #include <string.h>
+#include <time.h>
+#include <chrono>
+#include <map>
+#include <mutex>
+#include <sstream>
+#include <thread>
 
 #include "threads.h"
 #include "util.h"
@@ -32,12 +38,126 @@
 
 /// This ensures that a mutex is always unlocked when leaving a function or block.
 
+extern std::string RigHomeDir;
+
 extern pthread_mutex_t mutex_replystr;
 extern pthread_mutex_t command_mutex;
 extern pthread_mutex_t mutex_xio;
 extern pthread_mutex_t debug_mutex;
 extern pthread_mutex_t mutex_rcv_socket;
 extern pthread_mutex_t mutex_trace;
+
+namespace {
+
+using owner_clock = std::chrono::steady_clock;
+
+struct lock_owner {
+	std::thread::id thread;
+	owner_clock::time_point acquired;
+	char context[256];
+};
+
+// Never trace, sleep or perform CAT I/O while holding this mutex.
+// Target mutex acquisition under it must remain nonblocking.
+std::mutex owner_mutex;
+std::map<pthread_mutex_t*, lock_owner> owners;
+
+int tracked_trylock(pthread_mutex_t* mutex, const std::string& how)
+{
+	std::lock_guard<std::mutex> lock(owner_mutex);
+	int result = pthread_mutex_trylock(mutex);
+	if (result == 0) {
+		lock_owner owner;
+		owner.thread = std::this_thread::get_id();
+		owner.acquired = owner_clock::now();
+		snprintf(owner.context, sizeof(owner.context), "%s", how.c_str());
+		try {
+			owners[mutex] = owner;
+		} catch (...) {
+			// Diagnostics must not prevent a successful acquisition.
+			owners.erase(mutex);
+		}
+	}
+	return result;
+}
+
+void tracked_unlock(pthread_mutex_t* mutex)
+{
+	std::lock_guard<std::mutex> lock(owner_mutex);
+	if (pthread_mutex_unlock(mutex) == 0) {
+		owners.erase(mutex);
+	}
+}
+
+std::string owner_report(pthread_mutex_t* mutex)
+{
+	lock_owner owner;
+	bool found = false;
+	bool available = false;
+	owner_clock::time_point observed;
+	{
+		std::unique_lock<std::mutex> lock(owner_mutex, std::try_to_lock);
+		available = lock.owns_lock();
+		if (available) {
+			auto it = owners.find(mutex);
+			if (it != owners.end()) {
+				owner = it->second;
+				observed = owner_clock::now();
+				found = true;
+			}
+		}
+	}
+
+	std::ostringstream out;
+	out << "LOCK OWNER: requester=" << std::this_thread::get_id();
+	if (!available) {
+		out << ", registry busy; owner unknown";
+	} else if (!found) {
+		out << ", no tracked owner at snapshot";
+	} else {
+		const auto held = std::chrono::duration_cast<
+			std::chrono::milliseconds>(observed - owner.acquired).count();
+		out << ", owner=" << owner.thread
+			<< ", context=[ " << owner.context << " ]"
+			<< ", held=" << held << " msec"
+			<< ", same thread="
+			<< (owner.thread == std::this_thread::get_id() ? "YES" : "NO");
+	}
+	return out.str();
+}
+
+// Write independently of the application tracing subsystem.
+void persist_lock_failure(const char* failure, const char* owner)
+{
+	const std::string path = RigHomeDir + "fatal_lock.log";
+	FILE* file = fopen(path.c_str(), "a");
+	if (!file) {
+		fprintf(stderr, "Cannot open %s: %s\n", path.c_str(),
+			strerror(errno));
+		return;
+	}
+
+	const time_t now = time(NULL);
+	struct tm utc;
+	char stamp[40] = "UTC time unavailable";
+#ifdef _WIN32
+	if (gmtime_s(&utc, &now) == 0) {
+#else
+	if (gmtime_r(&now, &utc) != NULL) {
+#endif
+		strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M:%S UTC", &utc);
+	}
+
+	const int written = fprintf(file, "%s\n%s\n%s\n\n",
+		stamp, failure, owner);
+	const int flushed = fflush(file);
+	const int closed = fclose(file);
+	if (written < 0 || flushed != 0 || closed != 0) {
+		fprintf(stderr, "Cannot complete write to %s\n", path.c_str());
+	}
+}
+
+} // namespace
 
 guard_lock::guard_lock(pthread_mutex_t* m, std::string h, long tout) : mutex(m) {
 
@@ -47,7 +167,7 @@ guard_lock::guard_lock(pthread_mutex_t* m, std::string h, long tout) : mutex(m) 
 	start_time = zmsec();
 	int result = EBUSY;
 	for (int i = 0; i < 1000; i++) {
-		result = pthread_mutex_trylock(mutex);
+		result = tracked_trylock(mutex, how);
 		if (result == 0) {
 			std::string szlock = name(mutex);
 			szlock.append(" try lock ");
@@ -71,9 +191,12 @@ guard_lock::guard_lock(pthread_mutex_t* m, std::string h, long tout) : mutex(m) 
 		"FATAL: lock FAILED %s [ %s ], waited %ld msec, "
 		"pthread error %d (%s)",
 		name(mutex), how.c_str(), elapsed, result, strerror(result));
-	failure_trace(1, szlock);
-	fprintf(stderr, "%s\n", szlock);
+	const std::string owner = owner_report(mutex);
+	persist_lock_failure(szlock, owner.c_str());
+	fprintf(stderr, "%s\n%s\n", szlock, owner.c_str());
 	fflush(stderr);
+	failure_trace(1, szlock);
+	failure_trace(1, owner.c_str());
 	exit(EXIT_FAILURE);
 
 }
@@ -90,7 +213,7 @@ guard_lock::~guard_lock(void) {
 		failure_trace(1, szlock);
 	}
 
-	pthread_mutex_unlock(mutex);
+	tracked_unlock(mutex);
 }
 
 const char * guard_lock::name(pthread_mutex_t *m) {
