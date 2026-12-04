@@ -2201,6 +2201,12 @@ int read_tune()
 	return 0;
 }
 
+static inline bool serial_polling_suspended()
+{
+	return !run_serial_thread || bypass_serial_thread_loop ||
+		cat_ground_stop_active();
+}
+
 void * serial_thread_loop(void *d)
 {
 
@@ -2219,8 +2225,7 @@ void * serial_thread_loop(void *d)
 			break;
 		}
 
-		if (cat_ground_stop_active() || bypass_serial_thread_loop ||
-			disable_polling->value()) {
+		if (serial_polling_suspended() || disable_polling->value()) {
 			goto serial_bypass_loop;
 		}
 
@@ -2232,6 +2237,8 @@ void * serial_thread_loop(void *d)
 			MilliSleep(10);
 			poll_interval -= 10;
 //std::cout << ztime() << " poll ptt: " << std::endl;
+			if (serial_polling_suspended())
+				goto serial_bypass_loop;
 			guard_lock lk( &mutex_xio, std::string(__func__).append(" ").append("ptt"));
 			PTT = check_ptt();
 //restd::cout << ztime() << " pole tune: " << std::endl;
@@ -2252,13 +2259,16 @@ void * serial_thread_loop(void *d)
 			if (!cat_ground_stop_active() && progStatus.poll_frequency) {
 				MilliSleep(10);
 				poll_interval -= 10;
+				if (serial_polling_suspended())
+					goto serial_bypass_loop;
 				guard_lock lk( &mutex_xio,
 					std::string(__func__).append(" ").append("vfo"));
 				read_vfo();
 			}
 
 			while ( tx_polling->poll != NULL ) {
-				if (cat_ground_stop_active()) break;
+				if (serial_polling_suspended())
+					goto serial_bypass_loop;
 				Fl::awake();
 				if (	!(PTT ||
 					  (cwio_process == SEND) ||
@@ -2267,6 +2277,8 @@ void * serial_thread_loop(void *d)
 				if (tx_polling->enabled(selrig))  {
 					MilliSleep(10);
 					poll_interval -= 10;
+					if (serial_polling_suspended())
+						goto serial_bypass_loop;
 					guard_lock lk( &mutex_xio,
 						std::string(__func__).append(" ").append(tx_polling->name));
 					(tx_polling->pollfunc)();
@@ -2285,11 +2297,15 @@ void * serial_thread_loop(void *d)
 			Fl::awake(show_meters, (void *)0);
 
 			while ( (rx_poll_group_1->poll != NULL) ) {
+				if (serial_polling_suspended())
+					goto serial_bypass_loop;
 				Fl::awake();
 				if ( PTT ) break;
 				if (rx_poll_group_1->enabled(selrig)) {
 					MilliSleep(10);
 					poll_interval -= 10;
+					if (serial_polling_suspended())
+						goto serial_bypass_loop;
 					guard_lock lk( &mutex_xio,
 						std::string(__func__).append(" ").append(rx_poll_group_1->name));
 					(rx_poll_group_1->pollfunc)();
@@ -2300,11 +2316,15 @@ void * serial_thread_loop(void *d)
 				rx_poll_group_1 = &RX_poll_group_1[0];
 
 			while ( (rx_poll_group_2->poll != NULL) ) {
+				if (serial_polling_suspended())
+					goto serial_bypass_loop;
 				Fl::awake();
 				if ( PTT ) break;
 				if (rx_poll_group_2->enabled(selrig)) {
 					MilliSleep(10);
 					poll_interval -= 10;
+					if (serial_polling_suspended())
+						goto serial_bypass_loop;
 					guard_lock lk( &mutex_xio,
 						std::string(__func__).append(" ").append(rx_poll_group_2->name));
 					(rx_poll_group_2->pollfunc)();
@@ -2315,11 +2335,15 @@ void * serial_thread_loop(void *d)
 				rx_poll_group_2 = &RX_poll_group_2[0];
 
 			while ( (rx_poll_group_3->poll != NULL) ) {
+				if (serial_polling_suspended())
+					goto serial_bypass_loop;
 				Fl::awake();
 				if ( PTT ) break;
 				if (rx_poll_group_3->enabled(selrig)) {
 					MilliSleep(10);
 					poll_interval -= 10;
+					if (serial_polling_suspended())
+						goto serial_bypass_loop;
 					guard_lock lk( &mutex_xio,
 						std::string(__func__).append(" ").append(rx_poll_group_3->name));
 					(rx_poll_group_3->pollfunc)();
@@ -2330,6 +2354,8 @@ void * serial_thread_loop(void *d)
 				rx_poll_group_3 = &RX_poll_group_3[0];
 
 			if (menu1 < 9  && rig_name_is_model(selrig->name_, "rig_QCXP")) {
+				if (serial_polling_suspended())
+					goto serial_bypass_loop;
 				guard_lock lk( &mutex_xio,
 					std::string(__func__).append(" ").append("QCX+"));
 				read_menu();
