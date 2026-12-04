@@ -4925,6 +4925,10 @@ void TRACED(close_UI)
 void TRACED(closeRig)
 
 	trace(1, "closeRig()");
+
+	bool saved_bypass = bypass_serial_thread_loop;
+	bypass_serial_thread_loop = true;
+
 	if (selrig->io_class == TCI) {
 		restore_xcvr_vals();
 		selrig->shutdown();
@@ -4934,6 +4938,8 @@ void TRACED(closeRig)
 		selrig->shutdown();
 	}
 	xcvr_online = false;
+
+	bypass_serial_thread_loop = saved_bypass;
 }
 
 void TRACED(cbExit)
