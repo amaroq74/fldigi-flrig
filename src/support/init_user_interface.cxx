@@ -1178,6 +1178,7 @@ void TRACED(init_Generic_Tabs)
 	poll_pout->activate(); poll_pout->value(progStatus.poll_pout);
 	poll_swr->activate(); poll_swr->value(progStatus.poll_swr);
 	poll_alc->activate(); poll_alc->value(progStatus.poll_alc);
+	poll_voltage->activate(); poll_voltage->value(progStatus.poll_voltage);
 	poll_volume->activate(); poll_volume->value(progStatus.poll_volume);
 	poll_notch->activate(); poll_notch->value(progStatus.poll_notch);
 	poll_auto_notch->activate(); poll_auto_notch->value(progStatus.poll_auto_notch);
@@ -1213,7 +1214,7 @@ void TRACED(init_Generic_Tabs)
 	if (!selrig->has_notch_control) {
 		poll_notch->deactivate();
 		poll_notch->value( progStatus.poll_notch = 0 ); }
-	if (!selrig->has_tune_control) {
+	if (!selrig->has_voltmeter) {
 		poll_voltage->deactivate();
 		poll_voltage->value( progStatus.poll_voltage = 0 ); }
 	if (!selrig->has_cw_break_in) {
