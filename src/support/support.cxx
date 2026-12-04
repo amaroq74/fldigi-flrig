@@ -2073,51 +2073,87 @@ struct POLL_PAIR {
 	int *poll;
 	void (*pollfunc)();
 	std::string name;
+	bool rigbase::*capability;
+	bool rigbase::*alternate;
+
+	bool enabled(const rigbase *rig) const {
+		return poll && *poll &&
+			(!capability || (rig && (rig->*capability ||
+			(alternate && rig->*alternate))));
+	}
 };
 
 POLL_PAIR RX_poll_group_1[] = {
-	{&progStatus.poll_smeter, read_smeter, "SMETER"},
-	{NULL, NULL, ""}
+	{&progStatus.poll_smeter, read_smeter, "SMETER",
+		&rigbase::has_smeter, nullptr},
+	{NULL, NULL, "", nullptr, nullptr}
 };
 
 POLL_PAIR RX_poll_group_2[] = {
-	{&progStatus.poll_frequency, read_vfo, "FREQ"},
-	{&progStatus.poll_mode, read_mode, "MODE"},
-	{&progStatus.poll_bandwidth, read_bandwidth, "BW"},
-	{NULL, NULL, ""}
+	{&progStatus.poll_frequency, read_vfo, "FREQ",
+		nullptr, nullptr},
+	{&progStatus.poll_mode, read_mode, "MODE",
+		nullptr, nullptr},
+	{&progStatus.poll_bandwidth, read_bandwidth, "BW",
+		&rigbase::has_bandwidth_control, nullptr},
+	{NULL, NULL, "", nullptr, nullptr}
 };
 
 POLL_PAIR RX_poll_group_3[] = {
 //	{&progStatus.poll_vfoAorB, read_vfoAorB, "A/B"},
-	{&progStatus.poll_volume, read_volume, "volume"},
-	{&progStatus.poll_micgain, read_mic_gain, "mic gain"},
-	{&progStatus.poll_rfgain, read_rfgain, "rfgain"},
-	{&progStatus.poll_power_control, read_power_control, "power"},
-	{&progStatus.poll_ifshift, read_ifshift, "if shift"},
-	{&progStatus.poll_notch, read_notch, "notch"},
-	{&progStatus.poll_auto_notch, read_auto_notch, "auto notch"},
-	{&progStatus.poll_voltage, read_voltmeter, "voltage"},
-	{&progStatus.poll_pre_att, read_preamp, "preamp"},
-	{&progStatus.poll_pre_att, read_att, "atten"},
-	{&progStatus.poll_squelch, read_squelch, "squelch"},
-	{&progStatus.poll_split, read_split, "split"},
-	{&progStatus.poll_break_in, check_break_in, "break-in"},
-	{&progStatus.poll_noise, read_noise, "noise"},
-	{&progStatus.poll_nr, read_nr, "noise reduction"},
-	{&progStatus.poll_compression, read_compression, "compression"},
-	{&progStatus.poll_pbt, read_pbt, "pass band tunning"},
-	{NULL, NULL}
+	{&progStatus.poll_volume, read_volume, "volume",
+		&rigbase::has_volume_control, nullptr},
+	{&progStatus.poll_micgain, read_mic_gain, "mic gain",
+		&rigbase::has_micgain_control, nullptr},
+	{&progStatus.poll_rfgain, read_rfgain, "rfgain",
+		&rigbase::has_rf_control, nullptr},
+	{&progStatus.poll_power_control, read_power_control, "power",
+		&rigbase::has_power_control, nullptr},
+	{&progStatus.poll_ifshift, read_ifshift, "if shift",
+		&rigbase::has_ifshift_control, nullptr},
+	{&progStatus.poll_notch, read_notch, "notch",
+		&rigbase::has_notch_control, nullptr},
+	{&progStatus.poll_auto_notch, read_auto_notch, "auto notch",
+		&rigbase::has_auto_notch, nullptr},
+	{&progStatus.poll_voltage, read_voltmeter, "voltage",
+		&rigbase::has_voltmeter, nullptr},
+	{&progStatus.poll_pre_att, read_preamp, "preamp",
+		&rigbase::has_preamp_control, nullptr},
+	{&progStatus.poll_pre_att, read_att, "atten",
+		&rigbase::has_attenuator_control, nullptr},
+	{&progStatus.poll_squelch, read_squelch, "squelch",
+		&rigbase::has_sql_control, nullptr},
+	{&progStatus.poll_split, read_split, "split",
+		&rigbase::has_split, nullptr},
+	{&progStatus.poll_break_in, check_break_in, "break-in",
+		&rigbase::has_cw_break_in, nullptr},
+	{&progStatus.poll_noise, read_noise, "noise",
+		&rigbase::has_noise_control, nullptr},
+	{&progStatus.poll_nr, read_nr, "noise reduction",
+		&rigbase::has_noise_reduction, nullptr},
+	{&progStatus.poll_compression, read_compression, "compression",
+		&rigbase::has_compression, &rigbase::has_compON},
+	{&progStatus.poll_pbt, read_pbt, "pass band tunning",
+		&rigbase::has_pbt_controls, nullptr},
+	{NULL, NULL, "", nullptr, nullptr}
 };
 
 POLL_PAIR TX_poll_pairs[] = {
-	{&progStatus.poll_power_control, read_power_control, "power"},
-	{&progStatus.poll_pout, read_power_out, "pout"},
-	{&progStatus.poll_swr, read_swr, "swr"},
-	{&progStatus.poll_alc, read_alc, "alc"},
-	{&progStatus.poll_alc, read_idd, "idd"},
-	{&progStatus.poll_voltage, read_voltmeter, "voltage"},
-	{&progStatus.poll_split, read_split, "split"},
-	{NULL, NULL, ""}
+	{&progStatus.poll_power_control, read_power_control, "power",
+		&rigbase::has_power_control, nullptr},
+	{&progStatus.poll_pout, read_power_out, "pout",
+		&rigbase::has_power_out, nullptr},
+	{&progStatus.poll_swr, read_swr, "swr",
+		&rigbase::has_swr_control, nullptr},
+	{&progStatus.poll_alc, read_alc, "alc",
+		&rigbase::has_alc_control, nullptr},
+	{&progStatus.poll_alc, read_idd, "idd",
+		&rigbase::has_idd_control, nullptr},
+	{&progStatus.poll_voltage, read_voltmeter, "voltage",
+		&rigbase::has_voltmeter, nullptr},
+	{&progStatus.poll_split, read_split, "split",
+		&rigbase::has_split, nullptr},
+	{NULL, NULL, "", nullptr, nullptr}
 };
 
 static int menu1 = 0, menu2 = 1;
@@ -2228,7 +2264,7 @@ void * serial_thread_loop(void *d)
 					  (cwio_process == SEND) ||
 					  (cwio_process == CALIBRATE) ||
 					  (cwio_process == KEYDOWN) )) break;
-				if (*tx_polling->poll)  {
+				if (tx_polling->enabled(selrig))  {
 					MilliSleep(10);
 					poll_interval -= 10;
 					guard_lock lk( &mutex_xio,
@@ -2251,7 +2287,7 @@ void * serial_thread_loop(void *d)
 			while ( (rx_poll_group_1->poll != NULL) ) {
 				Fl::awake();
 				if ( PTT ) break;
-				if (*rx_poll_group_1->poll) {
+				if (rx_poll_group_1->enabled(selrig)) {
 					MilliSleep(10);
 					poll_interval -= 10;
 					guard_lock lk( &mutex_xio,
@@ -2266,7 +2302,7 @@ void * serial_thread_loop(void *d)
 			while ( (rx_poll_group_2->poll != NULL) ) {
 				Fl::awake();
 				if ( PTT ) break;
-				if (*rx_poll_group_2->poll) {
+				if (rx_poll_group_2->enabled(selrig)) {
 					MilliSleep(10);
 					poll_interval -= 10;
 					guard_lock lk( &mutex_xio,
@@ -2281,7 +2317,7 @@ void * serial_thread_loop(void *d)
 			while ( (rx_poll_group_3->poll != NULL) ) {
 				Fl::awake();
 				if ( PTT ) break;
-				if (*rx_poll_group_3->poll) {
+				if (rx_poll_group_3->enabled(selrig)) {
 					MilliSleep(10);
 					poll_interval -= 10;
 					guard_lock lk( &mutex_xio,
