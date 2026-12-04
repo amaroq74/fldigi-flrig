@@ -1055,12 +1055,12 @@ int RIG_IC9100::get_power_out(void)
 		size_t p = replystr.rfind(resp);
 		if (p != std::string::npos) {
 			mtr = fm_bcd(replystr.substr(p+6), 3);
-			size_t i = 0;
-			for (i = 0; i < sizeof(pwrtbl) / sizeof(meterpair) - 1; i++)
-				if (mtr >= pwrtbl[i].mtr && mtr < pwrtbl[i+1].mtr)
-					break;
 			if (mtr < 0) mtr = 0;
 			if (mtr > 255) mtr = 255;
+			size_t i = 0;
+			for (i = 0; i < sizeof(pwrtbl) / sizeof(meterpair) - 1; i++)
+				if (mtr >= pwrtbl[i].mtr && mtr <= pwrtbl[i+1].mtr)
+					break;
 			mtr = (int)ceil(pwrtbl[i].val + 
 				(pwrtbl[i+1].val - pwrtbl[i].val)*(mtr - pwrtbl[i].mtr)/(pwrtbl[i+1].mtr - pwrtbl[i].mtr));
 			
@@ -1094,12 +1094,12 @@ int RIG_IC9100::get_swr(void)
 		size_t p = replystr.rfind(resp);
 		if (p != std::string::npos) {
 			mtr = fm_bcd(replystr.substr(p+6), 3);
-			size_t i = 0;
-			for (i = 0; i < sizeof(swrtbl) / sizeof(meterpair) - 1; i++)
-				if (mtr >= swrtbl[i].mtr && mtr < swrtbl[i+1].mtr)
-					break;
 			if (mtr < 0) mtr = 0;
 			if (mtr > 255) mtr = 255;
+			size_t i = 0;
+			for (i = 0; i < sizeof(swrtbl) / sizeof(meterpair) - 1; i++)
+				if (mtr >= swrtbl[i].mtr && mtr <= swrtbl[i+1].mtr)
+					break;
 			mtr = (int)ceil(swrtbl[i].val + 
 				(swrtbl[i+1].val - swrtbl[i].val)*(mtr - swrtbl[i].mtr)/(swrtbl[i+1].mtr - swrtbl[i].mtr));
 
