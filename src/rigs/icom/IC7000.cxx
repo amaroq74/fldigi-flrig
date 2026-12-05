@@ -613,24 +613,11 @@ void RIG_IC7000::set_split(bool val)
 	isett("set_split()");
 }
 
-int  RIG_IC7000::get_split()
+int RIG_IC7000::get_split()
 {
-	int read_split = 0;
-	cmd.assign(pre_to);
-	cmd.append("\x0F");
-	cmd.append( post );
-	get_trace(1, "get split");
-	ret = waitFOR(7, "get split");
-	igett("");
-	if (ret) {
-		std::string resp = pre_fm;
-		resp.append("\x0F");
-		size_t p = replystr.find(resp);
-		if (p != std::string::npos)
-			read_split = replystr[p+5];
-		if (read_split != 0xFA) // fail byte
-			split = read_split;
-	}
+	// IC-7000 CI-V command 0x0F supports setting split,
+	// but does not support reading split status.
+	// Return the software-maintained split state.
 	return split;
 }
 
