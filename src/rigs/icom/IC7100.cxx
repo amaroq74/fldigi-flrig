@@ -550,35 +550,12 @@ int RIG_IC7100::get_split()
 // Tranceiver PTT on/off
 void RIG_IC7100::set_PTT_control(int val)
 {
-	cmd = pre_to;
-	cmd += '\x1c';
-	cmd += '\x00';
-	cmd += (unsigned char) val;
-	cmd.append( post );
-	set_trace(1, "set_PTT()");
-	waitFB("set ptt");
-	ptt_ = val;
-	seth();
+	RIG_ICOM::set_PTT_control(val);
 }
 
 int RIG_IC7100::get_PTT()
 {
-	cmd = pre_to;
-	cmd += '\x1c'; cmd += '\x00';
-	std::string resp = pre_fm;
-	resp += '\x1c'; resp += '\x00';
-	cmd.append(post);
-
-	get_trace(1,"get_PTT()");
-	ret = waitFOR(8, "get PTT");
-	geth();
-
-	if (ret) {
-		size_t p = replystr.rfind(resp);
-		if (p != std::string::npos)
-			ptt_ = replystr[p + 6];
-	}
-	return ptt_;
+	return RIG_ICOM::get_PTT();
 }
 
 void RIG_IC7100::set_modeA(int val)

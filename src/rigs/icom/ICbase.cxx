@@ -151,7 +151,7 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 	bool emergency)
 {
 	last_civ_result = civ_result::not_attempted;
-	const bool protected_ic7000 = cat_ptt_ground_stop_supported();
+	const bool protected_icom = cat_ptt_ground_stop_supported();
 	if (cat_ground_stop_active() && !emergency) {
 		return false;
 	}
@@ -192,7 +192,7 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 	if(!progStatus.use_tcpip && !RigSerial->IsOpen()) {
 		last_civ_result = civ_result::io_error;
 		LOG_DEBUG("TEST %s", sz);
-		if (protected_ic7000) cat_ground_stop_fault(sz);
+		if (protected_icom) cat_ground_stop_fault(sz);
 		return false;
 	}
 	   if (progStatus.use_tcpip) {
@@ -234,7 +234,7 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 			// transactions require protective action on rejection.
 			const bool ptt_command = cmd.size() >= 7 &&
 				cmd[4] == '\x1c' && cmd[5] == '\x00';
-			if (protected_ic7000 && ptt_command && !emergency) {
+			if (protected_icom && ptt_command && !emergency) {
 				cat_ground_stop_fault(sz);
 			}
 			return false;
@@ -260,7 +260,7 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 	const char *reason = last_civ_result == civ_result::collision ?
 		"collision" : last_civ_result == civ_result::malformed ?
 		"malformed" : "timeout";
-	if (protected_ic7000) cat_ground_stop_fault(sz);
+	if (protected_icom) cat_ground_stop_fault(sz);
 	LOG_ERROR("%s: FAILED (%s) in %d msec; %s",
 			sz, reason,
 			(int)(zmsec() - tstart),

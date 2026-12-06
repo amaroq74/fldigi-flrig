@@ -114,6 +114,7 @@ public:
 	void set_split(bool val);
 	int get_split();
 
+	bool cat_ptt_ground_stop_supported() const { return true; }
 	void set_PTT_control(int val);
 	int  get_PTT();
 

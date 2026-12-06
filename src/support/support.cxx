@@ -77,7 +77,7 @@
 
 rigbase *selrig = rigs[0].rig;
 
-// Only the IC-7000 backend currently reports CAT failures to this latch.
+// Opt-in Icom backends report CAT failures to this latch.
 // The state is independent of the normal polling enable/disable control.
 static std::atomic<bool> cat_stop(false);
 static std::atomic<bool> cat_tx_armed(false);
@@ -155,7 +155,7 @@ void cat_ground_stop_fault(const char *operation)
 		return;
 	}
 	if (!cat_stop.exchange(true)) {
-		LOG_ERROR("GROUND STOP: IC-7000 CAT failure during TX: %s",
+		LOG_ERROR("GROUND STOP: Icom CAT failure during TX: %s",
 			operation ? operation : "unknown operation");
 		if (!cat_dialog_queued.exchange(true)) {
 			Fl::awake(cat_ground_stop_dialog);
