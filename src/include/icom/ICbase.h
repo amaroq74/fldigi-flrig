@@ -39,6 +39,7 @@ protected:
 	civ_result last_civ_result = civ_result::not_attempted;
 	bool waitFOR_impl(size_t n, const char *sz, ullint timeout,
 		bool emergency);
+	void log_civ_broadcasts(const std::string& bytes, size_t& pos);
 	int    waited;
 	const char *_mode_type;
 public:

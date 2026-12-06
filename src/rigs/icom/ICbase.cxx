@@ -37,6 +37,81 @@ pthread_mutex_t command_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 //=============================================================================
 
+// Accept only complete, address-qualified legacy Transceive broadcasts.
+static bool civ_broadcast_frame(const std::string& bytes, size_t start,
+	size_t end, unsigned char address)
+{
+	if (end - start < 6 || bytes[start + 2] != '\x00' ||
+		static_cast<unsigned char>(bytes[start + 3]) != address) {
+		return false;
+	}
+	const size_t payload = end - start - 5;
+	if (bytes[start + 4] == '\x00') {
+		if (payload != 4 && payload != 5) {
+			return false;
+		}
+		for (size_t i = start + 5; i < end; ++i) {
+			const unsigned char b = bytes[i];
+			if ((b >> 4) > 9 || (b & 0x0f) > 9) {
+				return false;
+			}
+		}
+		return true;
+	}
+	if (bytes[start + 4] != '\x01' ||
+		(payload != 1 && payload != 2)) {
+		return false;
+	}
+	const unsigned char mode = bytes[start + 5];
+	if (mode > 8 && mode != 0x17 && mode != 0x22) {
+		return false;
+	}
+	return payload == 1 ||
+		(bytes[start + 6] >= 1 && bytes[start + 6] <= 3);
+}
+
+// Keep the scan position across reads within a transaction. An incomplete
+// frame is reconsidered when more bytes arrive, but complete frames are
+// reported only once. A new preamble resynchronizes damaged traffic.
+void RIG_ICOM::log_civ_broadcasts(const std::string& bytes, size_t& pos)
+{
+	while (pos < bytes.size()) {
+		size_t start = bytes.find("\xFE\xFE", pos);
+		if (start == std::string::npos) {
+			pos = bytes.size();
+			if (bytes.back() == '\xFE') {
+				--pos;
+			}
+			return;
+		}
+		pos = start;
+		if (bytes.size() - start < 3) {
+			return;
+		}
+		if (bytes[start + 2] == '\xFE') {
+			++pos;
+			continue;
+		}
+		const size_t end = bytes.find('\xFD', start + 2);
+		const size_t next = bytes.find("\xFE\xFE", start + 2);
+		if (next != std::string::npos &&
+			(end == std::string::npos || next < end)) {
+			pos = next;
+			continue;
+		}
+		if (end == std::string::npos) {
+			return;
+		}
+		if (civ_broadcast_frame(bytes, start, end, CIV)) {
+			const std::string frame = bytes.substr(start, end - start + 1);
+			LOG_WARN("CI-V Transceive broadcast (%s): %s",
+				bytes[start + 4] == 0 ? "frequency" : "mode",
+				str2hex(frame.c_str(), frame.length()));
+		}
+		pos = end + 1;
+	}
+}
+
 void RIG_ICOM::adjustCIV(uchar adr)
 {
 	CIV = adr;
@@ -64,11 +139,15 @@ bool RIG_ICOM::sendICcommand(std::string cmd, int nbr)
 
 	if (progStatus.xmlrpc_rig) {
 		respstr = xml_cat_string(cmd);
+		size_t broadcast_pos = 0;
+		log_civ_broadcasts(respstr, broadcast_pos);
 //std::cout << "respstr: " << str2hex(respstr.c_str(), respstr.length()) << std::endl;
 		return respstr.length();
 	}
 
 	int ret = sendCommand(cmd);
+	size_t broadcast_pos = 0;
+	log_civ_broadcasts(respstr, broadcast_pos);
 
 	if (!progStatus.use_tcpip && !RigSerial->IsOpen())
 		return false;
@@ -177,6 +256,8 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 
 	if (progStatus.xmlrpc_rig) {
 		replystr = xml_cat_string(cmd);
+		size_t broadcast_pos = 0;
+		log_civ_broadcasts(replystr, broadcast_pos);
 		// Remote XML-RPC retains its legacy opaque response semantics.
 		last_civ_result = replystr.empty() ? civ_result::timeout :
 			(replystr.find(bad) != std::string::npos ?
@@ -210,6 +291,7 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 
 	std::string tempstr;
 	int nret = 0;
+	size_t broadcast_pos = 0;
 
 	while ( zmsec() < tout ) {
 		tempstr.clear();
@@ -224,6 +306,7 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 				eor);
 		}
 		replystr.append(tempstr);
+		log_civ_broadcasts(replystr, broadcast_pos);
 		retnbr += nret;
 
 		if (replystr.rfind(bad) != std::string::npos) {
