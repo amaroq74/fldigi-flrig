@@ -230,7 +230,13 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 			last_civ_result = civ_result::nak;
 			LOG_ERROR("%s: BAD response (NAK); %s", sz,
 				str2hex(replystr.c_str(), replystr.length()));
-			if (protected_ic7000) cat_ground_stop_fault(sz);
+			// A valid rejection proves the radio answered. Only PTT
+			// transactions require protective action on rejection.
+			const bool ptt_command = cmd.size() >= 7 &&
+				cmd[4] == '\x1c' && cmd[5] == '\x00';
+			if (protected_ic7000 && ptt_command && !emergency) {
+				cat_ground_stop_fault(sz);
+			}
 			return false;
 		}
 		pcheck = replystr.rfind(check);
