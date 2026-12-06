@@ -30,8 +30,13 @@
 #define isett(s) set_trace(2, s, str2hex(cmd.c_str(), cmd.length()));
 #define igett(s) get_trace(2, s, str2hex(replystr.c_str(), replystr.length()));
 
+enum class civ_result {
+	not_attempted, ok, nak, timeout, collision, malformed, io_error
+};
+
 class RIG_ICOM : public rigbase {
 protected:
+	civ_result last_civ_result = civ_result::not_attempted;
 	bool waitFOR_impl(size_t n, const char *sz, ullint timeout,
 		bool emergency);
 	int    waited;

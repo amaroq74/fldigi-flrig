@@ -112,9 +112,45 @@ bool RIG_ICOM::waitFOR(size_t n, const char *sz, ullint timeout)
 	return waitFOR_impl(n, sz, timeout, false);
 }
 
+// Classify accumulated traffic at the transaction deadline. Echoes and
+// complete unrelated frames are not themselves malformed responses.
+static civ_result civ_deadline_result(const std::string& bytes,
+	const std::string& expected)
+{
+	bool malformed = false;
+	for (size_t i = 0; i < bytes.size();) {
+		if (bytes[i] == '\xFC') {
+			return civ_result::collision;
+		}
+		if (bytes.compare(i, 2, "\xFE\xFE") != 0) {
+			malformed = true;
+			++i;
+			continue;
+		}
+		size_t end = bytes.find('\xFD', i + 2);
+		size_t next = bytes.find("\xFE\xFE", i + 2);
+		if (next != std::string::npos &&
+			(end == std::string::npos || next < end)) {
+			malformed = true;
+			i = next;
+			continue;
+		}
+		if (end == std::string::npos || end - i < 5) {
+			malformed = true;
+			break;
+		}
+		if (bytes.compare(i, expected.size(), expected) == 0) {
+			malformed = true;
+		}
+		i = end + 1;
+	}
+	return malformed ? civ_result::malformed : civ_result::timeout;
+}
+
 bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 	bool emergency)
 {
+	last_civ_result = civ_result::not_attempted;
 	const bool protected_ic7000 = cat_ptt_ground_stop_supported();
 	if (cat_ground_stop_active() && !emergency) {
 		return false;
@@ -124,7 +160,7 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 	memset(sztemp, 0, 200);
 	std::string check = "1234";
 	std::string eor   = "\xFD";
-	std::string bad   = "\xFA\xFD";
+	std::string bad;
 
 	// This code creates the preamble of the response from the preamble of the command
 	// by swapping the controller / radio addresses.
@@ -132,6 +168,7 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 	check[1] = cmd[1];
 	check[2] = cmd[3];
 	check[3] = cmd[2];
+	bad = check + "\xFA\xFD";
 
 //	int delay =  n * 11000.0 / RigSerial->Baud();
 	int retnbr = 0;
@@ -140,6 +177,10 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 
 	if (progStatus.xmlrpc_rig) {
 		replystr = xml_cat_string(cmd);
+		// Remote XML-RPC retains its legacy opaque response semantics.
+		last_civ_result = replystr.empty() ? civ_result::timeout :
+			(replystr.find(bad) != std::string::npos ?
+			 civ_result::nak : civ_result::not_attempted);
 		return replystr.length();
 	}
 
@@ -149,6 +190,7 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 	size_t peor = 0;
 
 	if(!progStatus.use_tcpip && !RigSerial->IsOpen()) {
+		last_civ_result = civ_result::io_error;
 		LOG_DEBUG("TEST %s", sz);
 		if (protected_ic7000) cat_ground_stop_fault(sz);
 		return false;
@@ -185,7 +227,9 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 		retnbr += nret;
 
 		if (replystr.rfind(bad) != std::string::npos) {
-			LOG_ERROR("%s: BAD response; %s", sz, str2hex(replystr.c_str(), replystr.length()));
+			last_civ_result = civ_result::nak;
+			LOG_ERROR("%s: BAD response (NAK); %s", sz,
+				str2hex(replystr.c_str(), replystr.length()));
 			if (protected_ic7000) cat_ground_stop_fault(sz);
 			return false;
 		}
@@ -200,14 +244,19 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 					retnbr,
 					(int)(zmsec() - tstart), 
 					str2hex(replystr.c_str(), replystr.length()));
+			last_civ_result = civ_result::ok;
 			return true;
 		}
 		MilliSleep(1);
 	}
 
+	last_civ_result = civ_deadline_result(replystr, check);
+	const char *reason = last_civ_result == civ_result::collision ?
+		"collision" : last_civ_result == civ_result::malformed ?
+		"malformed" : "timeout";
 	if (protected_ic7000) cat_ground_stop_fault(sz);
-	LOG_ERROR("%s: FAILED in %d msec; %s", 
-			sz,
+	LOG_ERROR("%s: FAILED (%s) in %d msec; %s",
+			sz, reason,
 			(int)(zmsec() - tstart),
 			str2hex(replystr.c_str(), replystr.length()));
 	return false;
