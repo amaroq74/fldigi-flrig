@@ -483,6 +483,7 @@ int vl_;
 int ptt_;
 int tune_;
 	virtual void set_PTT_control(int val) {ptt_ = val;}
+	virtual bool emergency_unkey() { return false; }
 	virtual int  get_PTT() {return ptt_;}
 	virtual void tune_rig() {}
 	virtual void tune_rig(int how) {}

@@ -109,8 +109,14 @@ void RIG_ICOM::ICtrace(std::string cmd, std::string hexstr)
 
 bool RIG_ICOM::waitFOR(size_t n, const char *sz, ullint timeout)
 {
+	return waitFOR_impl(n, sz, timeout, false);
+}
+
+bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
+	bool emergency)
+{
 	const bool protected_ic7000 = cat_ptt_ground_stop_supported();
-	if (protected_ic7000 && cat_ground_stop_active()) {
+	if (cat_ground_stop_active() && !emergency) {
 		return false;
 	}
 
@@ -207,8 +213,33 @@ bool RIG_ICOM::waitFOR(size_t n, const char *sz, ullint timeout)
 	return false;
 }
 
+// Called only with mutex_xio held by the protective shutdown handler.
+// Bypass the latch only for these explicit OFF and status transactions.
+bool RIG_ICOM::emergency_unkey()
+{
+	if (!cat_ground_stop_active() || !cat_ptt_ground_stop_supported()) {
+		return false;
+	}
+	const std::string status = pre_fm + std::string("\x1c\x00\x00\xfd", 4);
+	for (int attempt = 0; attempt < 2; ++attempt) {
+		cmd = pre_to + std::string("\x1c\x00\x00", 3) + post;
+		waitFOR_impl(6, "emergency PTT OFF", 500, true);
+		// Even a missing ACK does not prove that OFF failed.
+		cmd = pre_to + std::string("\x1c\x00", 2) + post;
+		if (waitFOR_impl(8, "emergency verify RX", 500, true) &&
+			replystr.find(status) != std::string::npos) {
+			ptt_ = 0;
+			return true;
+		}
+	}
+	return false;
+}
+
 void RIG_ICOM::set_PTT_control(int val)
 {
+	if (cat_ground_stop_active()) {
+		return;
+	}
 	if (!cat_ptt_ground_stop_supported()) {
 		cmd = pre_to;
 		cmd.append("\x1c\x00", 2);

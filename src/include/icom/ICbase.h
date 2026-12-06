@@ -32,6 +32,8 @@
 
 class RIG_ICOM : public rigbase {
 protected:
+	bool waitFOR_impl(size_t n, const char *sz, ullint timeout,
+		bool emergency);
 	int    waited;
 	const char *_mode_type;
 public:
@@ -49,6 +51,7 @@ public:
 	virtual bool cat_ptt_ground_stop_supported() const { return false; }
 	virtual void set_PTT_control(int val);
 	virtual int get_PTT();
+	virtual bool emergency_unkey();
 	void checkresponse();
 	bool sendICcommand(std::string str, int nbr);
 	bool  waitFB(const char *sz, ullint timeout = 500);

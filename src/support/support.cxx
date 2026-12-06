@@ -107,14 +107,39 @@ void cat_ground_stop_disarm_tx()
 
 static void cat_ground_stop_dialog(void *)
 {
+	// The reporting thread may still own mutex_xio. Never use the fatal
+	// guard_lock acquisition path for emergency recovery.
+	bool verified_rx = false;
+	bool acquired = false;
+	for (int i = 0; i < 500; ++i) {
+		int result = pthread_mutex_trylock(&mutex_xio);
+		if (result == 0) {
+			acquired = true;
+			break;
+		}
+		if (result != EBUSY) {
+			break;
+		}
+		MilliSleep(1);
+	}
+	if (acquired) {
+		try {
+			verified_rx = selrig->emergency_unkey();
+		} catch (...) {
+			LOG_ERROR("GROUND STOP: emergency unkey exception");
+		}
+		pthread_mutex_unlock(&mutex_xio);
+	}
+	LOG_ERROR("GROUND STOP: emergency RX %s",
+		verified_rx ? "confirmed" : "NOT confirmed");
 	fl_alert2("CAT COMMUNICATION FAILURE DURING TRANSMISSION\n\n"
-		"The transceiver may still be transmitting.\n"
-		"IMMEDIATELY check the radio and manually disable TX.\n\n"
+		"%s\n\n"
 		"Possible RF interference or CAT interface failure.\n"
 		"Check cabling, grounding and common-mode choking.\n\n"
-		"flrig has inhibited CAT control. Verify RX at the radio.\n"
 		"Acknowledge this warning to EXIT flrig.\n"
-		"Restart only after correcting the problem.");
+		"Restart only after correcting the problem.",
+		verified_rx ? "Emergency CAT PTT OFF: RX reported. Verify at radio."
+		: "RX NOT CONFIRMED. IMMEDIATELY stop TX manually at the radio.");
 
 	// Do not use cbExit(): it can restore radio settings and issue CAT
 	// commands. The operator has acknowledged the warning; terminate
@@ -4969,6 +4994,10 @@ void TRACED(closeRig)
 }
 
 void TRACED(cbExit)
+
+	if (cat_ground_stop_active()) {
+		return; // Protective dialog owns termination.
+	}
 
 	// Drain XML-RPC requests before saving or restoring radio state.
 	exit_server();
