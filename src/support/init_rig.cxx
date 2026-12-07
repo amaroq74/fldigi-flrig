@@ -120,6 +120,9 @@ void TRACED(init_xcvr)
 		FreqDispB->value(localB.freq);
 
 		update_progress(progress->value() + 4);
+		if (cat_ground_stop_active()) {
+			return;
+		}
 
 		trace(2, "init_xcvr() vfoB ", localB.summary(*selrig).c_str());
 
@@ -138,6 +141,9 @@ void TRACED(init_xcvr)
 		FreqDispA->value( localA.freq );
 
 		update_progress(progress->value() + 4);
+		if (cat_ground_stop_active()) {
+			return;
+		}
 
 		{
 			guard_lock state(&mutex_xcvr_state, "init VFO state");
@@ -157,24 +163,42 @@ void TRACED(init_xcvr)
 			selrig->selectA();
 			localA.freq = selrig->get_vfoA();
 			update_progress(progress->value() + 4);
+			if (cat_ground_stop_active()) {
+				return;
+			}
 			localA.imode = selrig->get_modeA();
 
 			update_progress(progress->value() + 4);
+			if (cat_ground_stop_active()) {
+				return;
+			}
 
 			localA.iBW = selrig->get_bwA();
 			update_progress(progress->value() + 4);
+			if (cat_ground_stop_active()) {
+				return;
+			}
 			FreqDispA->value(localA.freq);
 			trace(2, "A: ", localA.summary(*selrig).c_str());
 
 			selrig->selectB();			// third select call
 			localB.freq = selrig->get_vfoB();
 			update_progress(progress->value() + 4);
+			if (cat_ground_stop_active()) {
+				return;
+			}
 			localB.imode = selrig->get_modeB();
 
 			update_progress(progress->value() + 4);
+			if (cat_ground_stop_active()) {
+				return;
+			}
 
 			localB.iBW = selrig->get_bwB();
 			update_progress(progress->value() + 4);
+			if (cat_ground_stop_active()) {
+				return;
+			}
 			FreqDispB->value(localB.freq);
 			trace(2, "B: ", localB.summary(*selrig).c_str());
 
@@ -211,10 +235,16 @@ void TRACED(init_xcvr)
 		set_Mode_BW_control((void *)0);
 
 		update_progress(progress->value() + 4);
+		if (cat_ground_stop_active()) {
+			return;
+		}
 
 		updateBandwidthControl();
 
 		update_progress(progress->value() + 4);
+		if (cat_ground_stop_active()) {
+			return;
+		}
 
 		highlight_vfo((void *)0);
 	}
@@ -241,6 +271,9 @@ void TRACED(init_generic_rig)
 //		selrig->inuse = ret;
 
 		rig_startup_data();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		if (progStatus.use_rig_data) {
 			guard_lock state(&mutex_xcvr_state, "startup VFO state");
 			vfoA = xcvr_vfoA;
@@ -254,6 +287,9 @@ void TRACED(init_generic_rig)
 	}
 	else {
 		rig_startup_data();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		if (progStatus.use_rig_data) {
 			guard_lock state(&mutex_xcvr_state, "startup VFO state");
 			vfoA = xcvr_vfoA;
@@ -261,6 +297,9 @@ void TRACED(init_generic_rig)
 		}
 	}
 	init_xcvr();
+	if (cat_ground_stop_active()) {
+		return;
+	}
 
 	int modeA, modeB;
 	{

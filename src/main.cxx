@@ -371,6 +371,9 @@ void close_controls(void*)
 void startup(void*)
 {
 	initStatusConfigDialog();
+	if (cat_ground_stop_active()) {
+		return;
+	}
 
 	if (iconified)
 		for (Fl_Window* w = Fl::first_window(); w; w = Fl::next_window(w))

@@ -2478,7 +2478,26 @@ void TRACED(init_sdr2)
 
 extern void read_menus();
 
+// Construct outside the CAT lock scope so every return releases the
+// lock before the pending protective callback can be dispatched.
+class rig_init_stop_guard {
+public:
+	rig_init_stop_guard() { cat_ground_stop_init_begin(); }
+	~rig_init_stop_guard() {
+		if (cat_ground_stop_active()) {
+			xcvr_online = false;
+			bypass_serial_thread_loop = true;
+		}
+		cat_ground_stop_init_end();
+	}
+};
+
 void TRACED(initRig)
+
+	rig_init_stop_guard stop_guard;
+	if (cat_ground_stop_active()) {
+		return;
+	}
 
 	xcvr_online = false;
 	RigSerial->failed(0);
@@ -2492,7 +2511,13 @@ void TRACED(initRig)
 	mainwindow->damage();
 	mainwindow->redraw();
 	update_progress(0);
+	if (cat_ground_stop_active()) {
+		return;
+	}
 	Fl::check();
+	if (cat_ground_stop_active()) {
+		return;
+	}
 
 	sldrRcvSignal->aging(progStatus.rx_peak);
 	sldrRcvSignal->avg(progStatus.rx_avg);
@@ -2544,7 +2569,10 @@ void TRACED(initRig)
 	}
 
 trace(1, "selrig->initialize()");
-		selrig->initialize();
+	selrig->initialize();
+	if (cat_ground_stop_active()) {
+		return;
+	}
 
 // disable the serial thread
 	{
@@ -2556,45 +2584,132 @@ trace(1, "selrig->initialize()");
 			progress->label("Auto Start");
 			progress->redraw_label();
 			update_progress(0);
+			if (cat_ground_stop_active()) {
+				return;
+			}
 			selrig->set_xcvr_auto_on();
+			if (cat_ground_stop_active()) {
+				return;
+			}
 			progress->label("Initializing");
 			progress->redraw_label();
 			update_progress(0);
+			if (cat_ground_stop_active()) {
+				return;
+			}
 		}
 
 		init_special_controls();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_external_tuner();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_rit();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_xit();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_bfo();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_dsp_controls();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_volume_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_rf_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_sql_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_noise_reduction_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_if_shift_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_notch_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_micgain_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_power_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_attenuator_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_agc_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_preamp_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_noise_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_tune_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_ptt_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_auto_notch();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_swr_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_split_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 
 		if (rig_name_is_model(selrig->name_, "rig_QCXP")) read_menus();
 
 	if (!testmode && !rig_name_is_model(xcvr_name, "rig_null") && (progStatus.xcvr_serial_port != "xml_client")) {
 		trace(1, "selrig->check()");
 		if (!selrig->check()) {
+			if (cat_ground_stop_active()) {
+				return;
+			}
 			MilliSleep(500);
 			if (!selrig->check()) {
+				if (cat_ground_stop_active()) {
+					return;
+				}
 				MilliSleep(500);
 				if (!selrig->check()) {
+					if (cat_ground_stop_active()) {
+						return;
+					}
 					trace(1, "FAILED");
 
 					xcvr_online = false;
@@ -2629,31 +2744,94 @@ trace(1, "selrig->initialize()");
 			init_TT550();
 		else
 			init_generic_rig();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 
 		set_init_volume_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		set_init_rf_gain();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		set_init_sql_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		set_init_noise_reduction_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		set_init_if_shift_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		set_init_micgain_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		set_init_power_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		set_init_attenuator_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		set_init_preamp_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		set_init_noise_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		set_init_auto_notch();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		set_init_notch_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		set_init_compression_control();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		set_init_break_in();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 
 		initTabs();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		buildlist();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 
 		init_CIV();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 
 		selrig->post_initialize();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 
 		init_TS990_special();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		init_elecraft_xcvrs();
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		if (rig_name_is_model(selrig->name_, "rig_tci_sundx") || rig_name_is_model(selrig->name_, "rig_tci_sunpro") )
 			init_sdr2();
 
@@ -2665,6 +2843,9 @@ trace(1, "selrig->initialize()");
 		}
 	}
 
+	if (cat_ground_stop_active()) {
+		return;
+	}
 	bypass_serial_thread_loop = false;
 
 	grpInitializing->hide();
@@ -2684,6 +2865,9 @@ trace(1, "selrig->initialize()");
 
 	Fl::flush();
 
+	if (cat_ground_stop_active()) {
+		return;
+	}
 	xcvr_online = true;
 	box_xcvr_connect->color(FL_GREEN);
 	box_xcvr_connect->redraw();
@@ -2708,6 +2892,9 @@ trace(1, "selrig->initialize()");
 	sigbar_IDD->maximum(25);
 	sigbar_IDD->minimum(0);
 
+	if (cat_ground_stop_active()) {
+		return;
+	}
 	start_commands();
 
 	return;
@@ -2879,6 +3066,9 @@ Check separate serial (COM) port connection",
 	init_title();
 
 	initRig();
+	if (cat_ground_stop_active()) {
+		return;
+	}
 
 	if (progStatus.tmate2_connected)
 		tmate2_open();

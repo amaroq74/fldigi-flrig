@@ -83,6 +83,30 @@ static std::atomic<bool> cat_stop(false);
 static std::atomic<bool> cat_tx_armed(false);
 static std::atomic<bool> cat_dialog_queued(false);
 static std::atomic<bool> cat_transceive_stop(false);
+static std::atomic<unsigned> cat_init_depth(0);
+static std::atomic<bool> cat_stop_ready(false);
+
+static void cat_ground_stop_dialog(void *);
+
+static void cat_dispatch_stop()
+{
+	if (cat_stop_ready.load() && !cat_init_depth.load() &&
+		!cat_dialog_queued.exchange(true)) {
+		Fl::awake(cat_ground_stop_dialog);
+	}
+}
+
+void cat_ground_stop_init_begin()
+{
+	++cat_init_depth;
+}
+
+void cat_ground_stop_init_end()
+{
+	if (--cat_init_depth == 0) {
+		cat_dispatch_stop();
+	}
+}
 
 bool cat_ground_stop_active()
 {
@@ -118,6 +142,12 @@ static void cat_stop_log(const char *message)
 
 static void cat_ground_stop_dialog(void *)
 {
+	// A request queued just before initialization may be serviced by
+	// Fl::check() inside it. Leave dispatch to the outermost init guard.
+	if (cat_init_depth.load()) {
+		cat_dialog_queued.store(false);
+		return;
+	}
 	// The reporting thread may still own mutex_xio. Never use the fatal
 	// guard_lock acquisition path for emergency recovery.
 	bool verified_rx = false;
@@ -140,6 +170,11 @@ static void cat_ground_stop_dialog(void *)
 			cat_stop_log("GROUND STOP: emergency unkey exception");
 		}
 		pthread_mutex_unlock(&mutex_xio);
+		if (!verified_rx) {
+			cat_stop_log("GROUND STOP: emergency CAT RX verification failed");
+		}
+	} else {
+		cat_stop_log("GROUND STOP: emergency mutex_xio acquisition failed");
 	}
 	cat_stop_log(verified_rx ? "GROUND STOP: emergency RX confirmed" :
 		"GROUND STOP: emergency RX NOT confirmed");
@@ -180,9 +215,8 @@ void cat_ground_stop_fault(const char *operation)
 		std::string message = "GROUND STOP: Icom CAT failure during TX: ";
 		message += operation ? operation : "unknown operation";
 		cat_stop_log(message.c_str());
-		if (!cat_dialog_queued.exchange(true)) {
-			Fl::awake(cat_ground_stop_dialog);
-		}
+		cat_stop_ready.store(true);
+		cat_dispatch_stop();
 	}
 }
 
@@ -194,9 +228,8 @@ void cat_ground_stop_transceive(const char *frame)
 		std::string message = "GROUND STOP: CI-V Transceive broadcast: ";
 		message += frame;
 		cat_stop_log(message.c_str());
-		if (!cat_dialog_queued.exchange(true)) {
-			Fl::awake(cat_ground_stop_dialog);
-		}
+		cat_stop_ready.store(true);
+		cat_dispatch_stop();
 	}
 }
 
@@ -4952,11 +4985,11 @@ void TRACED(synchronize_now)
 
 void TRACED(start_commands)
 
-	if (!progStatus.cmd_on_start1.empty()) send_st_ex_command(progStatus.cmd_on_start1);
-	if (!progStatus.cmd_on_start2.empty()) send_st_ex_command(progStatus.cmd_on_start2);
-	if (!progStatus.cmd_on_start3.empty()) send_st_ex_command(progStatus.cmd_on_start3);
-	if (!progStatus.cmd_on_start4.empty()) send_st_ex_command(progStatus.cmd_on_start4);
-	if (progStatus.sync_clock && selrig->can_synch_clock)
+	if (!cat_ground_stop_active() && !progStatus.cmd_on_start1.empty()) send_st_ex_command(progStatus.cmd_on_start1);
+	if (!cat_ground_stop_active() && !progStatus.cmd_on_start2.empty()) send_st_ex_command(progStatus.cmd_on_start2);
+	if (!cat_ground_stop_active() && !progStatus.cmd_on_start3.empty()) send_st_ex_command(progStatus.cmd_on_start3);
+	if (!cat_ground_stop_active() && !progStatus.cmd_on_start4.empty()) send_st_ex_command(progStatus.cmd_on_start4);
+	if (!cat_ground_stop_active() && progStatus.sync_clock && selrig->can_synch_clock)
 		Fl::add_timeout(0, synchronize);
 }
 

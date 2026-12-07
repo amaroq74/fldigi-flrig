@@ -805,6 +805,8 @@ double vfo_;
 // IC-7000 CAT ground stop: application-wide, latched until process restart.
 // No protocol interpretation is performed by these functions.
 bool cat_ground_stop_active();
+void cat_ground_stop_init_begin();
+void cat_ground_stop_init_end();
 bool cat_ground_stop_tx_armed();
 void cat_ground_stop_arm_tx();
 void cat_ground_stop_disarm_tx();
