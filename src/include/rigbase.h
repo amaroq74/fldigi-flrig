@@ -809,6 +809,7 @@ bool cat_ground_stop_tx_armed();
 void cat_ground_stop_arm_tx();
 void cat_ground_stop_disarm_tx();
 void cat_ground_stop_fault(const char *operation);
+void cat_ground_stop_transceive(const char *frame);
 
 struct rig_entry {
 	rigbase *rig;

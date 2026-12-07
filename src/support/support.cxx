@@ -82,6 +82,7 @@ rigbase *selrig = rigs[0].rig;
 static std::atomic<bool> cat_stop(false);
 static std::atomic<bool> cat_tx_armed(false);
 static std::atomic<bool> cat_dialog_queued(false);
+static std::atomic<bool> cat_transceive_stop(false);
 
 bool cat_ground_stop_active()
 {
@@ -105,6 +106,16 @@ void cat_ground_stop_disarm_tx()
 	}
 }
 
+// Critical records bypass the source mask and elevate QUIET only.
+static void cat_stop_log(const char *message)
+{
+	if (debug::level < debug::ERROR_LEVEL) {
+		debug::level = debug::ERROR_LEVEL;
+	}
+	debug::log(debug::ERROR_LEVEL, __func__, __FILE__, __LINE__,
+		"%s", message);
+}
+
 static void cat_ground_stop_dialog(void *)
 {
 	// The reporting thread may still own mutex_xio. Never use the fatal
@@ -126,25 +137,36 @@ static void cat_ground_stop_dialog(void *)
 		try {
 			verified_rx = selrig->emergency_unkey();
 		} catch (...) {
-			LOG_ERROR("GROUND STOP: emergency unkey exception");
+			cat_stop_log("GROUND STOP: emergency unkey exception");
 		}
 		pthread_mutex_unlock(&mutex_xio);
 	}
-	LOG_ERROR("GROUND STOP: emergency RX %s",
-		verified_rx ? "confirmed" : "NOT confirmed");
-	fl_alert2("CAT COMMUNICATION FAILURE DURING TRANSMISSION\n\n"
-		"%s\n\n"
-		"Possible RF interference or CAT interface failure.\n"
-		"Check cabling, grounding and common-mode choking.\n\n"
-		"Acknowledge this warning to EXIT flrig.\n"
-		"Restart only after correcting the problem.",
-		verified_rx ? "Emergency CAT PTT OFF: RX reported. Verify at radio."
-		: "RX NOT CONFIRMED. IMMEDIATELY stop TX manually at the radio.");
+	cat_stop_log(verified_rx ? "GROUND STOP: emergency RX confirmed" :
+		"GROUND STOP: emergency RX NOT confirmed");
+	if (cat_transceive_stop.load()) {
+		fl_alert2("CI-V TRANSCEIVE MUST BE DISABLED\n\n"
+			"An unsolicited broadcast was received from the transceiver.\n"
+			"%s\n\n"
+			"Disable CI-V Transceive in the radio setup menu.\n"
+			"Acknowledge this warning to EXIT flrig.",
+			verified_rx ? "Emergency CAT PTT OFF: RX reported. Verify at radio."
+			: "RX NOT CONFIRMED. IMMEDIATELY stop TX manually at the radio.");
+	} else {
+		fl_alert2("CAT COMMUNICATION FAILURE DURING TRANSMISSION\n\n"
+			"%s\n\n"
+			"Possible RF interference or CAT interface failure.\n"
+			"Check cabling, grounding and common-mode choking.\n\n"
+			"Acknowledge this warning to EXIT flrig.\n"
+			"Restart only after correcting the problem.",
+			verified_rx ? "Emergency CAT PTT OFF: RX reported. Verify at radio."
+			: "RX NOT CONFIRMED. IMMEDIATELY stop TX manually at the radio.");
+
+	}
 
 	// Do not use cbExit(): it can restore radio settings and issue CAT
 	// commands. The operator has acknowledged the warning; terminate
 	// without invoking the normal transceiver shutdown sequence.
-	LOG_ERROR("GROUND STOP: operator acknowledged; terminating flrig");
+	cat_stop_log("GROUND STOP: operator acknowledged; terminating flrig");
 	std::fflush(NULL);
 	std::exit(EXIT_FAILURE);
 }
@@ -155,8 +177,23 @@ void cat_ground_stop_fault(const char *operation)
 		return;
 	}
 	if (!cat_stop.exchange(true)) {
-		LOG_ERROR("GROUND STOP: Icom CAT failure during TX: %s",
-			operation ? operation : "unknown operation");
+		std::string message = "GROUND STOP: Icom CAT failure during TX: ";
+		message += operation ? operation : "unknown operation";
+		cat_stop_log(message.c_str());
+		if (!cat_dialog_queued.exchange(true)) {
+			Fl::awake(cat_ground_stop_dialog);
+		}
+	}
+}
+
+
+void cat_ground_stop_transceive(const char *frame)
+{
+	if (!cat_stop.exchange(true)) {
+		cat_transceive_stop.store(true);
+		std::string message = "GROUND STOP: CI-V Transceive broadcast: ";
+		message += frame;
+		cat_stop_log(message.c_str());
 		if (!cat_dialog_queued.exchange(true)) {
 			Fl::awake(cat_ground_stop_dialog);
 		}

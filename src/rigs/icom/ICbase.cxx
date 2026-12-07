@@ -107,6 +107,7 @@ void RIG_ICOM::log_civ_broadcasts(const std::string& bytes, size_t& pos)
 			LOG_WARN("CI-V Transceive broadcast (%s): %s",
 				bytes[start + 4] == 0 ? "frequency" : "mode",
 				str2hex(frame.c_str(), frame.length()));
+			cat_ground_stop_transceive(str2hex(frame.c_str(), frame.length()));
 		}
 		pos = end + 1;
 	}
@@ -135,12 +136,18 @@ void RIG_ICOM::checkresponse()
 
 bool RIG_ICOM::sendICcommand(std::string cmd, int nbr)
 {
+	if (cat_ground_stop_active()) {
+		return false;
+	}
 	guard_lock reply_lock(&mutex_replystr);
 
 	if (progStatus.xmlrpc_rig) {
 		respstr = xml_cat_string(cmd);
 		size_t broadcast_pos = 0;
 		log_civ_broadcasts(respstr, broadcast_pos);
+		if (cat_ground_stop_active()) {
+			return false;
+		}
 //std::cout << "respstr: " << str2hex(respstr.c_str(), respstr.length()) << std::endl;
 		return respstr.length();
 	}
@@ -148,6 +155,9 @@ bool RIG_ICOM::sendICcommand(std::string cmd, int nbr)
 	int ret = sendCommand(cmd);
 	size_t broadcast_pos = 0;
 	log_civ_broadcasts(respstr, broadcast_pos);
+	if (cat_ground_stop_active()) {
+		return false;
+	}
 
 	if (!progStatus.use_tcpip && !RigSerial->IsOpen())
 		return false;
@@ -258,6 +268,9 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 		replystr = xml_cat_string(cmd);
 		size_t broadcast_pos = 0;
 		log_civ_broadcasts(replystr, broadcast_pos);
+		if (cat_ground_stop_active() && !emergency) {
+			return false;
+		}
 		// Remote XML-RPC retains its legacy opaque response semantics.
 		last_civ_result = replystr.empty() ? civ_result::timeout :
 			(replystr.find(bad) != std::string::npos ?
@@ -307,6 +320,9 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 		}
 		replystr.append(tempstr);
 		log_civ_broadcasts(replystr, broadcast_pos);
+		if (cat_ground_stop_active() && !emergency) {
+			return false;
+		}
 		retnbr += nret;
 
 		if (replystr.rfind(bad) != std::string::npos) {
