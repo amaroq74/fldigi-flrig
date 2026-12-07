@@ -87,6 +87,7 @@
 #include "fsk.h"
 #include "fskioUI.h"
 #include "serial.h"
+#include "trace.h"
 
 #include "flrig_icon.cxx"
 
@@ -747,6 +748,7 @@ int parse_args(int argc, char **argv, int& idx)
   --debug-level N (0..4)\n\
   --serial-debug \n\
   --trace { rig / get / set / serial / xml / rpc / tci }\n\
+  --trace-record\n\
   --xml-help\n\
   --xml-trace\n\
   --exp (expand menu tab controls)\n\
@@ -770,6 +772,11 @@ int parse_args(int argc, char **argv, int& idx)
 		std::cout << ver << std::endl;
 #endif
 		exit (0);
+	}
+	if (strcasecmp("--trace-record", argv[idx]) == 0) {
+		recordtrace = true;
+		idx++;
+		return 1;
 	}
 	if (strcasecmp("--trace", argv[idx]) == 0) {
 		std::string which = argv[idx + 1];

@@ -46,6 +46,8 @@ extern	Fl_Light_Button*	btn_record_trace;
 extern 	Fl_Button*			btn_cleartrace;
 extern 	Fl_Light_Button*	btn_pausetrace;
 
+extern bool recordtrace;
+
 extern Fl_Double_Window*	config_trace_dialog;
 extern 	Fl_Check_Button *btn_trace;
 extern 	Fl_Check_Button *btn_xmltrace;
