@@ -1,0 +1,93 @@
+/**
+\page release_notes Changes Since Version 2.0.12
+
+\tableofcontents
+
+\section release_AI  AI contribution to flrig improvements
+
+ChatGPT has been employed by the principal developer and maintainer, W1HKJ,
+during all of the work that has taken place since version 2.0.12.  The 
+amount and depth of the change work could not have been accomplished without
+ChatGPT's assistance and often guidance.  Other contributors have indicated
+the use of other AI agents to resolve specific transceiver issues.
+
+\section release_cat CAT communications and recovery
+
+Receive-mode communications monitoring is provided for the IC-7100 and
+FT-891 when directly controlled by flrig, rather than through an XML-RPC
+proxy rig. The CAT indicator distinguishes normal polling, verification,
+loss of communications and initialization. When communications are lost,
+polling is suspended and displayed radio values may no longer be current.
+New normal PTT and tune requests are inhibited.
+
+Restore radio power and communications, allow the radio to finish its own
+initialization, and select Init. Recovery is not automatic. Alternatively,
+exit flrig and shut down the external hardware. Normal CAT restoration
+and automatic radio power-off are omitted when communications are offline.
+See \ref cat_communications and \ref restore_save_settings.
+
+\section release_protection Transmitter protection
+
+Transmission-related CAT fault detection and emergency CAT unkey are
+implemented for the IC-7000 and IC-7100. A protective shutdown attempts
+to return the radio to receive and verify its state where supported.
+If RX is not confirmed, immediately stop transmission independently at
+the radio. Verify the actual radio state even when RX is reported.
+Acknowledging a protective shutdown warning terminates flrig; correct
+the cause before restarting.
+
+Set CI-V Transceive to OFF on all Icom radios used with flrig. Detection
+of unsolicited CI-V frequency or mode broadcasts can invoke protective
+shutdown. A recognizable rejection of an ordinary CAT request is not
+itself evidence of a lost communications link.
+
+Software protection cannot guarantee cessation of RF transmission.
+Provide an independent means of stopping transmission, especially at
+remote stations. See \ref transceiver_protection.
+
+\section release_models Transceiver support
+
+- FT-710 and FTX-1: revised CAT handling for VFOs, bandwidths, operating
+  controls and meters, with contributions from Reid Crowe.
+- FT-891: improved bandwidth handling and preservation of BFO menu
+  settings during normal operation and shutdown.
+- FT-817: revised CAT implementation.
+- IC-7000, IC-718, IC-7600 and IC-7800: split status maintained by flrig
+  rather than queried using an unsupported split read command.
+- IC-7610 and IC-7760: corrections to operating controls and meter
+  conversions, including model-specific PA indications.
+- IC-9100: meter capability and polling corrections.
+
+See \ref supported_transceivers for the catalog and model-specific
+operating notes.
+
+\section release_reliability Reliability and interoperability
+
+Serial polling, shutdown ordering and access to shared transceiver state
+have been revised to reduce conflicting CAT transactions. Shutdown with
+polling manually suspended omits normal CAT restoration. XML-RPC access
+and PTT state reporting have also been revised. Stored values are not
+necessarily current radio readings when communications are interrupted.
+See \ref xmlrpc_server and \ref restore_save_settings.
+
+\section release_diagnostics Diagnostics
+
+Serial tracing can be recorded independently of its on-screen display.
+Diagnostic files include more information about CAT transaction outcomes
+and lock failures. Preserve the logs when reporting a communications
+problem. See \ref program_debugging.
+
+\section release_documentation Documentation and distribution
+
+The user manual has been revised to explain CAT connections, recovery,
+transmitter protection, initialization, remote operation and diagnostics.
+The transceiver catalog includes additional illustrations and operating
+notes. Printed illustration dimensions and chapter layouts have been
+standardized without changing the original image files.
+
+Build and distribution maintenance includes updated build configuration
+and Windows installer support. Platform-specific release qualification
+is separate from these documentation changes.
+
+\ref contents "Return to Contents"
+*/

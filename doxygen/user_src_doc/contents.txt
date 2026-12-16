@@ -25,6 +25,7 @@
 			<li>\ref remote_server</li>
 			<li>\ref program_debugging</li>
 			<li>\ref supported_transceivers</li>
+			<li>\ref release_notes</li>
 			</ol>
 		</td>
 	</tr>

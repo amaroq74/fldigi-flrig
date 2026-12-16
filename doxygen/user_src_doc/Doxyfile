@@ -82,7 +82,8 @@ INPUT                = index.txt \
                        IC7300-how-to.txt \
                        IC7600-how-to.txt \
                        TT550-ops.txt \
-                       prefs_file.txt
+                       prefs_file.txt \
+                       release_notes.txt
 
 INCLUDE_PATH         = .
 EXAMPLE_PATH         = .

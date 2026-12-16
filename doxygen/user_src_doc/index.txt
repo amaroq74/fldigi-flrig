@@ -34,6 +34,7 @@ keying services available to compatible applications on the same computer
 or across a network.
 
 See \ref introduction for an introduction to these facilities.
+See \ref release_notes for changes since version 2.0.12.
 
 <center>
 \image latex images/ic-7300/ui_wide.png "" width=4.9in
