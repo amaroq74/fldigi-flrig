@@ -1,8 +1,11 @@
 /**
 \page icom_rigs  Supported ICom Transceivers
 
-Disable CI-V Transceive in the radio setup menu before using flrig.
-See \ref transceiver_protection for the reason and corrective action.
+Disable CI-V Transceive in the radio menu before initializing flrig.
+Match the CI-V address and serial settings to the selected radio.
+Unsolicited CI-V broadcasts can interfere with command and reply
+transactions. See \ref transceiver_protection for the protective
+shutdown procedure and its scope.
 
 \anchor icom_703_a
 <center>
@@ -24,6 +27,14 @@ See \ref transceiver_protection for the reason and corrective action.
 \image latex transceivers/IC718.png "IC 718" width=3.75in
 \image html transceivers/IC718.png "IC 718"
 </center>
+
+On this model flrig maintains the split setting in software because
+the CI-V split command does not provide a corresponding status read.
+The displayed split setting is therefore not an independent readback
+of the radio. Changes made at the radio may not be reflected in flrig.
+Verify split and the intended transmit frequency at the radio before
+transmitting, especially after changing settings at the front panel.
+
 \anchor icom_728_a
 <center>
 \image latex transceivers/IC728.png "IC 728" width=3.75in
@@ -79,11 +90,27 @@ See \ref transceiver_protection for the reason and corrective action.
 \image latex transceivers/IC7000.png "IC 7000" width=3.75in
 \image html transceivers/IC7000.png "IC 7000"
 </center>
+
+On this model flrig maintains the split setting in software because
+the CI-V split command does not provide a corresponding status read.
+The displayed split setting is therefore not an independent readback
+of the radio. Changes made at the radio may not be reflected in flrig.
+Verify split and the intended transmit frequency at the radio before
+transmitting, especially after changing settings at the front panel.
+
 \anchor icom_7100_a
 <center>
 \image latex transceivers/IC7100.png "/IC 7100" width=3.75in
 \image html transceivers/IC7100.png "IC 7100"
 </center>
+
+The IC-7100 supports receive-mode CAT communications monitoring.
+If communications are lost, restore power and the CAT connection,
+allow the radio to complete its own initialization, and select Init
+in flrig. Automatic reconnection is not attempted. See
+\ref cat_recovery for the complete recovery procedure and
+\ref transceiver_protection for faults during transmission.
+
 \anchor icom_7200_a
 <center>
 \image latex transceivers/IC7200.png "IC 7200" width=3.75in
@@ -104,11 +131,30 @@ See \ref transceiver_protection for the reason and corrective action.
 \image latex transceivers/IC7600.png "IC 7600" width=3.75in
 \image html transceivers/IC7600.png "IC 7600"
 </center>
+
+On this model flrig maintains the split setting in software because
+the CI-V split command does not provide a corresponding status read.
+The displayed split setting is therefore not an independent readback
+of the radio. Changes made at the radio may not be reflected in flrig.
+Verify split and the intended transmit frequency at the radio before
+transmitting, especially after changing settings at the front panel.
+
 \anchor icom_7610_a
 <center>
 \image latex transceivers/IC7610.png "IC 7610" width=3.75in
 \image html transceivers/IC7610.png "IC 7610"
 </center>
+
+A nonzero RIT offset enables RIT; returning the offset to zero disables
+it. RIT and transmit incremental tuning (dTX) share an offset register
+in the radio. flrig does not independently adjust dTX, so check its
+state at the radio before changing the offset.
+
+The CW weight control adjusts the dot/dash ratio from 2.8 to 4.5 in
+steps of 0.1. CW sidetone level and reference frequency adjustment
+are also supported. Use the radio manufacturer's calibration procedure
+when adjusting the frequency reference.
+
 \anchor icom_7700_a
 <center>
 \image latex transceivers/IC7700.png "IC 7700" width=3.75in
@@ -119,6 +165,14 @@ See \ref transceiver_protection for the reason and corrective action.
 \image latex transceivers/IC7800.png "IC 7800" width=3.75in
 \image html transceivers/IC7800.png "IC 7800"
 </center>
+
+On this model flrig maintains the split setting in software because
+the CI-V split command does not provide a corresponding status read.
+The displayed split setting is therefore not an independent readback
+of the radio. Changes made at the radio may not be reflected in flrig.
+Verify split and the intended transmit frequency at the radio before
+transmitting, especially after changing settings at the front panel.
+
 \anchor icom_7851_a
 <center>
 \image latex transceivers/IC7851.png "IC 7851" width=3.75in
@@ -129,6 +183,13 @@ See \ref transceiver_protection for the reason and corrective action.
 \image latex transceivers/IC9100.png "IC 9100" width=3.75in
 \image html transceivers/IC9100.png "IC 9100"
 </center>
+
+The IC-9100 CAT implementation supports signal strength, RF output,
+SWR and ALC readings. Supply voltage and PA current are not available
+through this implementation and are not polled. Select the supported
+meter readings needed for operation in the Poll tab. See
+\ref diagnostic_capture when investigating communications problems.
+
 \anchor icom_9700_a
 <center>
 \image latex transceivers/IC9700.png "IC 9700" width=3.75in
@@ -144,6 +205,22 @@ See \ref transceiver_protection for the reason and corrective action.
 \image latex transceivers/ICR71.png "IC R71" width=3.75in
 \image html transceivers/ICR71.png "IC R71"
 </center>
+\anchor icom_7760_a
+<center>
+\image latex transceivers/IC7760.png "IC-7760" width=3.75in
+\image html transceivers/IC7760.png "IC-7760"
+</center>
+
+Select IC-7760 rather than IC-7610 in the transceiver configuration.
+Although the two models share much of their CAT implementation, their
+CI-V addresses, meter conversions and several menu commands differ.
+The IC-7760 RF output meter conversion covers 0 to 200 watts. Its
+PA voltage reading refers to the approximately 50 volt internal PA
+supply, not a conventional 13.8 volt external supply. PA current is
+also supported. These indications are derived from radio telemetry,
+not independent measurements.
+
+
 \ref icom_rigs "Page Top"
 \ref contents "Return to Contents"
 */

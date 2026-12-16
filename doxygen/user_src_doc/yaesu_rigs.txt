@@ -1,5 +1,8 @@
 /**
 \page yaesu_rigs  Supported Yaesu Transceivers
+The FT-710 and FTX-1 CAT support improvements include contributions
+from Reid Crowe.
+
 \anchor yaesu_100d_a
 \image latex transceivers/FT100D.png "FT 100D" width=3.75in
 \image html transceivers/FT100D.png "FT 100D"
@@ -42,6 +45,24 @@
 \anchor yaesu_891_a
 \image latex transceivers/FT891.png "FT-891" width=3.75in
 \image html transceivers/FT891.png "FT-891"
+
+The FT-891 uses menu settings to select the sideband for SSB, CW, RTTY
+and DATA operation. These settings can include AUTO. Selecting a mode
+in flrig may require changing the associated menu setting.
+
+When Restore Mode is enabled, flrig attempts to preserve the original
+menu values and restore them during normal shutdown. The relevant
+radio menus are SSB 11-07, CW 07-07, RTTY 10-11 and DATA 08-12.
+If an original value cannot be read, flrig avoids changing that menu
+when mode restoration is enabled. A restoration that cannot be verified
+is reported in the event log.
+
+Keep the radio powered and connected until normal shutdown completes.
+If CAT restoration is omitted because polling is disabled or the link
+is unavailable, check the menu settings manually. See
+\ref restore_save_settings and \ref cat_communications for the general
+restoration and communications recovery procedures.
+
 \anchor yaesu_897d_a
 \image latex transceivers/FT897D.png "FT-897D" width=3.75in
 \image html transceivers/FT897D.png "FT-897D"
@@ -99,6 +120,40 @@
 \anchor yaesu_9000dx_a
 \image latex transceivers/FTdx9000.png "FTdx9000" width=3.75in
 \image html transceivers/FTdx9000.png "FTdx9000"
+\anchor yaesu_710_a
+\image latex transceivers/FT710.png "FT-710" width=3.75in
+\image html transceivers/FT710.png "FT-710"
+
+The bandwidth selections depend on the operating mode. PSK and DATA
+modes have their own width selections. AM, FM and DATA-FM, including
+their narrow variants, do not provide an independently adjustable
+CAT bandwidth. Select the appropriate mode before selecting a width.
+
+IF shift, automatic notch and noise blanker are shared controls in the
+CAT interface, rather than independent settings for VFO A and VFO B.
+The CW break-in status is read only in CW modes; a displayed value in
+another mode may be the last known setting.
+
+The Band tab provides 60 meter channel selection. Use only frequencies
+and operating modes authorized for your station and region.
+
+
+\anchor yaesu_ftx1_a
+\image latex transceivers/FTX1.png "FTX-1" width=3.75in
+\image html transceivers/FTX1.png "FTX-1"
+
+The FTX-1 has MAIN and SUB receivers. flrig represents these as VFO A
+and VFO B respectively. Frequency, mode and bandwidth are addressed
+separately for the two sides. Select the intended side before adjusting
+operating controls, and verify the radio's transmit selection before
+transmitting.
+
+Bandwidth selections depend on mode. AM, FM, DATA-FM and their narrow
+variants, and C4FM modes, have fixed CAT bandwidths. A displayed width
+in these modes does not imply that the width can be changed by CAT.
+
+
+
 \ref yaesu_rigs "Page Top"
 \ref contents "Return to Contents"
 */
