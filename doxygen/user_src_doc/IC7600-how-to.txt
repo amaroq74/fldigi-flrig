@@ -159,7 +159,7 @@ programmes, and they will almost always hang on shutting down - at times
 necessitating a reboot in Windows.
 
 
-\ref ic7600_how_to_page "Page Top"
+\ref ic7600_setup "Page Top"
 
 \ref contents "Return to Contents"
 

@@ -3,7 +3,7 @@
 
 \tableofcontents
 
-\section ic7100_setup IC 7100 menu setup
+\section ic7100_menu_setup IC 7100 menu setup
 
 Press the transceiver SET button then the on screen item: then Connectors.
 
@@ -34,13 +34,13 @@ Make sure the settings for these items are as follows:
 	</ul></li>
 </ul>
 
-\section sflrig_setup flrig setup
+\section ic7100_flrig_setup flrig setup
 
 You should have already installed the driver for the built-in sound card in the 7100.
 
 Connect the transceiver to the computer with a USB A-Male to B-Male cable and turn on the radio.
 
-\subsection ssflrig_install Install flrig.
+\subsection ic7100_flrig_install Install flrig.
 
 For Windows flrig will install to it's own folders and should be 
 installed in the normal application folder where other applications are installed.  
@@ -129,7 +129,7 @@ one – see above screen shot of flrig), to a narrow one with large sliders, to 
 or a touch version. Now close flrig and restart it to be sure all is well. Everything should 
 be working and you should be able to change frequency on the radio and flrig should follow.
 
-\ref ic7100_how_to_page "Page Top"
+\ref ic7100_setup "Page Top"
 
 \ref contents "Return to Contents"
 

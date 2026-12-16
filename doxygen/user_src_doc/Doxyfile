@@ -12,7 +12,7 @@
 # input used in their production; they are not affected by this license.
 
 PROJECT_NAME         = "flrig_help"
-PROJECT_NUMBER       = 2.0.04
+PROJECT_NUMBER       = 2.0.12 (documentation revision)
 PROJECT_BRIEF        =
 ALLEXTERNALS         = NO
 CASE_SENSE_NAMES     = NO
@@ -47,9 +47,11 @@ IMAGE_PATH           = ../images \
                        ../images/transceivers \
                        ../images/ui \
                        ../images/fskio-keyer \
-                       ../images/remote_flrig
+                       ../images/remote_flrig \
+                       ../images/introduction
 INPUT                = index.txt \
                        contents.txt \
+                       introduction.txt \
                        initial_setup.txt \
                        restore_save_settings.txt \
                        additional_controls.txt \

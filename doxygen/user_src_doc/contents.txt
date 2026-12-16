@@ -7,6 +7,7 @@
 	<tr>
 		<td>
 			<ol>
+			<li>\ref introduction</li>
 			<li>\ref initial_setup</li>
 			<li>\ref restore_save_settings</li>
 			<LI>\ref additional_controls</LI>

@@ -19,13 +19,21 @@
 
 
 /*!
-\mainpage flrig_help_2.0.04
+\mainpage FLRIG User Manual
 
 <!--FLRIG User Manual-->
 
-FLRIG is a transceiver control program designed to be used either stand
-alone or as an adjunct to FLDIGI and other 3rd party programs such as wsjtx.
-The supported transceivers all have some degree of CAT.
+flrig is a computer-assisted transceiver control application designed for
+standalone operation or for use with other amateur radio applications.
+It provides a common operator interface for controlling and monitoring many
+transceivers, using their manufacturer-specific CAT protocols.
+
+flrig also provides CW and FSK keyboard transmission facilities independent
+of digital modem software. Its XML-RPC server makes transceiver control and
+keying services available to compatible applications on the same computer
+or across a network.
+
+See \ref introduction for an introduction to these facilities.
 
 <center>
 \image latex images/ic-7300/ui_wide.png "" width=6in

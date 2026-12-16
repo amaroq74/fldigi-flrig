@@ -38,7 +38,7 @@
 \anchor tt_599_a
 <center>
 \image latex transceivers/TTEagle.png "TT Eagle" width=3.75in
-\image html transceivers/TTeagle.png "TT Eagle"
+\image html transceivers/TTEagle.png "TT Eagle"
 </center>
 \ref tentec_rigs "Page Top"
 \ref contents "Return to Contents"

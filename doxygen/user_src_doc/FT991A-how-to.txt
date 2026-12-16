@@ -151,7 +151,7 @@ box to tell fldigi to use flrig for rig control with fldigi as client.
 Leave the other controls at their default setting.
 <center>
 \image latex flrig-fldigi.png width=5.0in
-\image html  flirig-fldigi.png
+\image html  flrig-fldigi.png
 </center>
 Once that is done fldigi should communicate with flrig and changes such as 
 frequency or bandwidth in flrig or fldigi should be reflected in the other. 

@@ -1,0 +1,209 @@
+/**
+\page introduction Introduction to CAT Transceiver Control
+
+\section intro_cat What is CAT?
+
+Computer-assisted transceiver control (CAT) allows a computer to read and
+change operating parameters of a transceiver. Frequency, mode, bandwidth,
+RF power, meter readings and transmit/receive selection are examples.
+The available functions depend on the transceiver and its CAT command set.
+
+\section intro_flrig What does flrig do?
+
+flrig provides a common operator interface for many different transceivers.
+It translates operator selections into commands understood by the selected
+transceiver and interprets the replies.
+
+<center>
+\image latex cat-control.png "Bidirectional CAT communications" width=5.8in
+\image html cat-control.png "Bidirectional CAT communications"
+</center>
+
+Changing frequency in flrig sends a command to the radio. Turning the radio's
+tuning knob can also change the frequency displayed by flrig. To follow the
+radio, flrig periodically requests its operating parameters. This process is
+called polling. The display depends on successful communications and the
+selected polling options; it is not an independent measurement of the radio.
+
+\section intro_connections Computer-to-transceiver connections
+
+Many modern radios contain a USB-to-serial interface. The operating system
+presents it as a serial port, even though the physical cable is USB. Install
+any driver required by the radio manufacturer and select the CAT port in flrig.
+
+<center>
+\image latex usb.png "Built-in USB interface" width=5.8in
+\image html usb.png "Built-in USB interface"
+</center>
+
+Other radios require an external interface to match the electrical signals
+and connector used by the radio.
+
+<center>
+\image latex external.png "External CAT interface" width=5.8in
+\image html external.png "External CAT interface"
+</center>
+
+A radio with a conventional RS-232 interface can use a compatible computer
+serial port or USB-to-RS-232 adapter.
+
+<center>
+\image latex serial.png "Conventional serial connection" width=5.8in
+\image html serial.png "Conventional serial connection"
+</center>
+
+Consult the radio manual before connecting hardware. RS-232, logic-level
+serial and Icom CI-V electrical interfaces are not interchangeable.
+The port, baud rate (signaling speed), stop bits and handshaking settings
+must match the radio and interface. Windows commonly identifies serial ports
+as COM numbers; Linux and macOS use device names. Some USB radios provide
+more than one serial port. See \ref initial_setup for configuration details.
+
+\section intro_paths CAT, audio and PTT
+
+CAT carries control data. Audio carries the received and transmitted signals
+used by a modem. PTT (push-to-talk) selects transmit or receive. These are
+separate functions even when they share one USB cable. A modem such as fldigi
+processes audio; flrig does not transport or decode that audio. PTT may be
+controlled by CAT or by a suitable hardware interface.
+
+<center>
+\image latex station.png "Logical paths in a digital station" width=5.8in
+\image html station.png "Logical paths in a digital station"
+</center>
+
+\section intro_server flrig as a transceiver control server
+
+Compatible applications can request radio settings and changes through the
+flrig XML-RPC server. XML-RPC is a method of calling functions in another
+program over a network connection. fldigi uses this interface directly.
+Applications such as JS8Call, WSJT-X and FreeDV can use the flrig interface
+through Hamlib where supported by their installed versions.
+
+<center>
+\image latex server.png "Sharing one CAT connection" width=5.8in
+\image html server.png "Sharing one CAT connection"
+</center>
+
+Select flrig as the rig control service in the client rather than opening the
+same CAT serial port independently. Sharing a server does not coordinate
+simultaneous transmissions by multiple applications; the operator must do so.
+See \ref xmlrpc_server for the server configuration and available commands.
+
+\section intro_network Local and remote station configurations
+
+A client needs the network address of the computer running flrig and the
+configured XML-RPC TCP port. The address identifies the computer; the port
+identifies the service on that computer.
+
+\subsection intro_local Local host
+
+When both applications run on the same computer, use the local loopback
+address (normally 127.0.0.1) and the configured server port.
+
+<center>
+\image latex local.png "Local application and flrig" width=5.8in
+\image html local.png "Local application and flrig"
+</center>
+
+\subsection intro_lan Local area network (LAN)
+
+Applications can run on separate computers connected by Ethernet or Wi-Fi.
+Use the address of the computer running flrig and allow the required
+connection through its firewall on the trusted network.
+
+<center>
+\image latex lan.png "Control across a local network" width=5.8in
+\image html lan.png "Control across a local network"
+</center>
+
+\subsection intro_wan Wide area network (WAN)
+
+The operator and radio may be at different locations. A secure virtual
+private network (VPN) is recommended for remote control. Do not expose an
+unprotected XML-RPC port directly to the public Internet. Audio transport,
+if required, must be arranged separately. Provide an independent means of
+terminating transmission if remote control is lost.
+
+<center>
+\image latex wan.png "Control across a secured wide area network" width=5.8in
+\image html wan.png "Control across a secured wide area network"
+</center>
+
+\subsection intro_bridge Remote serial connection
+
+Alternatively, flrig may run at the operator site and communicate with a
+remote serial-to-network bridge (for example socat), or with a radio that
+supports compatible network CAT control. This is different from running
+flrig at the radio site and accessing its XML-RPC server.
+
+<center>
+\image latex remote-serial.png "Remote serial CAT connection" width=5.8in
+\image html remote-serial.png "Remote serial CAT connection"
+</center>
+
+See \ref remote_server and \ref initial_setup for further details.
+
+\section intro_protocol Transceiver communications protocols
+
+Different radios use different command languages. For example, the following
+requests and replies represent a frequency of 14.070 MHz. The Icom example
+uses the IC-7100 default CI-V address and a frequency read of the selected VFO.
+
+<table>
+<tr><th></th><th>Yaesu FT-891 (ASCII)</th><th>Icom IC-7100 (hexadecimal bytes)</th></tr>
+<tr><td>Request</td><td>FA;</td><td>FE FE 88 E0 03 FD</td></tr>
+<tr><td>Reply</td><td>FA014070000;</td><td>FE FE E0 88 03 00 00 07 14 00 FD</td></tr>
+</table>
+
+The operator need not learn these commands. Selecting the correct radio
+allows flrig to use the appropriate command language. Follow the radio-specific
+setup instructions, including disabling CI-V Transceive on Icom radios.
+
+\section intro_keyboard Standalone CW and FSK keyboard operation
+
+flrig also provides keyboard transmission of CW (Morse code) and FSK
+(frequency shift keying, as used for RTTY). These facilities do not require
+another modem application for transmission. Text entered at the keyboard is
+converted into keying signals using the configured DTR or RTS keyline and
+suitable radio hardware. The keyline may share a serial port where supported,
+or use a separate interface. Avoid conflicting uses of the serial control lines.
+
+<center>
+\image latex keyboard.png "Keyboard transmission and optional receive decoding" width=5.8in
+\image html keyboard.png "Keyboard transmission and optional receive decoding"
+</center>
+
+An operator who copies Morse code by ear can use flrig alone for a CW QSO.
+Computer decoding of received CW or FSK requires fldigi or another suitable
+decoder. flrig may remain the keyboard input point while that decoder runs.
+
+<center>
+\image latex cwkeyer.png "CW keyboard" width=4in
+\image html cwkeyer.png "CW keyboard"
+\image latex fskio_dialog.png "FSK keyboard" width=5in
+\image html fskio_dialog.png "FSK keyboard"
+</center>
+
+See \ref cw_keyer and \ref fsk_keyer for keyline configuration, macros and
+keyboard operation.
+
+\section intro_rpc_keyer CW and FSK services via XML-RPC
+
+External applications can also submit text to the flrig CW and FSK keyers
+through the XML-RPC server. The keying is performed by flrig at the radio
+site, rather than requiring individual keyline transitions to be sent across
+the network. The same service can be used by a local client.
+
+<center>
+\image latex rpc-keyer.png "Network-accessible control and keying services" width=5.8in
+\image html rpc-keyer.png "Network-accessible control and keying services"
+</center>
+
+The documented methods include rig.cwio_text, rig.cwio_set_wpm,
+rig.cwio_send and rig.fskio_text. See \ref xmlrpc_server for the command
+reference and \ref cw_keyer and \ref fsk_keyer for hardware requirements.
+These services do not decode received signals or carry audio.
+
+\ref contents "Return to Contents" | \ref initial_setup "Continue to Initial Setup"
+*/
