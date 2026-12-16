@@ -13,7 +13,7 @@ may also be presented in a separate dialog, as shown in \ref ui_form_factors.
 
 <br>
 <center>
-\image latex ui/extras_band.png "" width=4.25in
+\image latex ui/extras_band.png "" width=2.9in
 \image html ui/extras_band.png ""
 </center>
 Left-click on a Band button to QSY to that band.  Typically this will apply the settings saved in the top
@@ -29,7 +29,7 @@ frequency values outside of the ham band limits in the BSR for a given band.
 
 <br>
 <center>
-\image latex ui/extras_cw.png "" width=4.25in
+\image latex ui/extras_cw.png "" width=2.9in
 \image html ui/extras_cw.png ""
 </center>
 The CW tab is pretty well self explanatory. Set the WPM as desired. Weight refers to 
@@ -38,7 +38,7 @@ the ratio of Dit to Dash, but is not available on all rigs. What other controls 
 
 <br>
 <center>
-\image latex ui/extras_qsk.png "" width=4.25in
+\image latex ui/extras_qsk.png "" width=2.9in
 \image html ui/extras_qsk.png ""
 </center>
 The QSK tab allows you to select Semi-breakin or Full-breakin with the QSK button. 
@@ -47,7 +47,7 @@ to receive while keying. QSK delay does the same thing during Full-breakin opera
 
 <br>
 <center>
-\image latex ui/extras_vox.png "" width=4.25in
+\image latex ui/extras_vox.png "" width=2.9in
 \image html ui/extras_vox.png ""
 </center>
 <b>Gain</b> refers to the sensitivity to your voice causing it to switch to transmit.
@@ -58,7 +58,7 @@ noises so the rig will not go into transmit unintentionally.
 
 <br>
 <center> 
-\image latex ui/extras_misc.png "" width=4.25in
+\image latex ui/extras_misc.png "" width=2.9in
 \image html ui/extras_misc.png ""
 </center>
 For rigs supporting CAT-controlled power and clock settings, this tab
@@ -70,7 +70,7 @@ unavailable. See \ref restore_automatic for operating details.
 
 <br>
 <center>
-\image latex ui/extras_a.png "" width=4.25in
+\image latex ui/extras_a.png "" width=2.9in
 \image html ui/extras_a.png ""
 </center>
 The A, B, and C tabs are 3 sets of 16 entries that can be CAT commands to perform functions

@@ -12,7 +12,7 @@ The event log is opened from the "Help/Events" menu item. It displays
 program messages, including communications diagnostics. The amount of
 information depends on the selected logging level.
 <center>
-\image latex debugging/flrig-event-log.png "Event Log" width=6.5in
+\image latex debugging/flrig-event-log.png "Event Log" width=4.1in
 \image html debugging/flrig-event-log.png "Event Log"
 </center>
 
@@ -25,7 +25,7 @@ recording. Clear clears the displayed text, not the recorded file.  The trace to
 using the flrig xmlrpc server.  It may also be used at the request of a support person
 assisting the user with transceiver connection or data stream issues.
 <center>
-\image latex config/config-trace.png "Configure code execution trace" width=5.0in
+\image latex config/config-trace.png "Configure code execution trace" width=3.2in
 \image html  config/config-trace.png "Configure code execution trace"
 </center>
 <ul>
@@ -42,7 +42,7 @@ levels 0 (off) through 4 (maximum depth) can be specified.</li>
 </ul>
 <br>
 <center>
-\image latex debugging/trace-dialog.png "Example showing support code trace" width=5.0in
+\image latex debugging/trace-dialog.png "Example showing support code trace" width=4.0in
 \image html  debugging/trace-dialog.png "Example showing support code trace"
 </center>
 

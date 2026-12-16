@@ -22,11 +22,11 @@ The Poll tab of the configuration dialog shows the same indicator with a
 text description. Hover over the main indicator to display its description.
 
 <center>
-\image latex cat-online.png "Main dialog - ONLINE" width=3.6in
+\image latex cat-online.png "Main dialog - ONLINE" width=2.8in
 \image html cat-online.png "Main dialog - ONLINE"
 </center>
 <center>
-\image latex cat-poll-online.png "Poll tab - ONLINE" width=5.6in
+\image latex cat-poll-online.png "Poll tab - ONLINE" width=4.5in
 \image html cat-poll-online.png "Poll tab - ONLINE"
 </center>
 
@@ -68,15 +68,15 @@ responding, even though the requested operation was not accepted. A rejected
 command does not by itself establish loss of communications.
 
 <center>
-\image latex cat-offline.png "Main dialog - OFFLINE" width=3.6in
+\image latex cat-offline.png "Main dialog - OFFLINE" width=2.9in
 \image html cat-offline.png "Main dialog - OFFLINE"
 </center>
 <center>
-\image latex cat-tooltip.png "OFFLINE indicator tooltip" width=6.0in
+\image latex cat-tooltip.png "OFFLINE indicator tooltip" width=5.1in
 \image html cat-tooltip.png "OFFLINE indicator tooltip"
 </center>
 <center>
-\image latex cat-poll-offline.png "Poll tab - OFFLINE" width=5.6in
+\image latex cat-poll-offline.png "Poll tab - OFFLINE" width=4.5in
 \image html cat-poll-offline.png "Poll tab - OFFLINE"
 </center>
 
@@ -90,7 +90,7 @@ until communications have been restored and the radio state verified.
 \section cat_announcement Loss of communications announcement
 
 <center>
-\image latex cat-announcement.png "Transceiver communications lost" width=6.0in
+\image latex cat-announcement.png "Transceiver communications lost" width=5.2in
 \image html cat-announcement.png "Transceiver communications lost"
 </center>
 
@@ -118,7 +118,7 @@ Select Init in the announcement, or, if the announcement was dismissed,
 select Init on the Xcvr tab of the configuration dialog.
 
 <center>
-\image latex cat-initializing.png "flrig initialization progress" width=3.6in
+\image latex cat-initializing.png "flrig initialization progress" width=2.9in
 \image html cat-initializing.png "flrig initialization progress"
 </center>
 

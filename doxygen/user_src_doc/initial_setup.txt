@@ -6,7 +6,7 @@
 Select the transceiver with the "Config / Setup / Transceiver" menu item.
 
 <center>
-\image latex menus/config-setup-menu.png "" width=2.1in
+\image latex menus/config-setup-menu.png "" width=1.5in
 \image html menus/config-setup-menu.png ""
 </center>
 
@@ -31,7 +31,7 @@ Each of the menu items will open the configuration dialog to the respective tab:
 \section ssXcvrSelect Xcvr Select
 
 <center>
-\image latex config/xcvr.png "I/O Ports - Xcvr" width=4.9in
+\image latex config/xcvr.png "I/O Ports - Xcvr" width=4.5in
 \image html config/xcvr.png "I/O Ports - Xcvr"
 </center>
 <br>
@@ -59,8 +59,9 @@ Select Init in the Transceiver configuration tab and wait for the initialization
 progress display to finish. Check the displayed frequency and mode against the
 radio before enabling transmission or connecting a client application.
 
-The Restore tab determines which operating values are retained or restored;
-see \ref restore_save_settings. Initialization may change radio settings.
+The Restore tab determines which operating values are retained or restored.
+Initialization may change radio settings.
+See \ref restore_save_settings "Read/Restore Settings" for details.
 
 For the monitored IC-7100 and FT-891, recovery after a CAT communications
 failure requires an operator-initiated Init. It is not an automatic reconnect.
@@ -70,7 +71,7 @@ See \ref cat_recovery for the recovery procedure and status indications.
 \subsection ssPTT Configure PTT
 
 <center>
-\image latex config/PTT-generic.png "I/O Ports - PTT" width=4.9in
+\image latex config/PTT-generic.png "I/O Ports - PTT" width=4.5in
 \image html config/PTT-generic.png "I/O Ports - PTT"
 </center>
 
@@ -89,7 +90,7 @@ control.
 \subsection ssCMEDIA Configure CMEDIA PTT
 
 <center>
-\image latex config/PTT-cmedia.png "Cmedia PTT control" width = 4.9in
+\image latex config/PTT-cmedia.png "Cmedia PTT control" width=4.5in
 \image html  config/PTT-cmedia.png "Cmedia PTT control"
 </center>
 
@@ -126,7 +127,7 @@ to toggle on and off.
 \subsection ssTCPIP-TCI Configure TCPIP & TCI
 
 <center>
-\image latex config/TCPIP-TCI.png "Remote Flrig Setup" width = 4.9in
+\image latex config/TCPIP-TCI.png "Remote Flrig Setup" width=4.5in
 \image html  config/TCPIP-TCI.png "Remote Flrig Setup"
 </center>
 
@@ -148,7 +149,7 @@ ExpertSDR2 to client applications.  The ExpertSDR2 is the only TCI capable trans
 \subsection ssGPIO Use Pi GPIO PTT
 
 <center>
-\image latex config/PTT-gpio.png "GPIO PTT control" width = 4.9in
+\image latex config/PTT-gpio.png "GPIO PTT control" width=4.5in
 \image html  config/PTT-gpio.png "GPIO PTT control"
 </center>
 
@@ -289,11 +290,11 @@ $ gpio readall
 <br>
 \subsection ssAUX Configure other auxiliary ports
 <center>
-\image latex config/other.png "I/O Ports - Other" width=4.9in
+\image latex config/other.png "I/O Ports - Other" width=4.5in
 \image html config/other.png "I/O Ports - Other"
 </center>
 <center>
-\image latex ui/aux-controls.png "Aux Controls" width=3.45in
+\image latex ui/aux-controls.png "Aux Controls" width=2.3in
 \image html ui/aux-controls.png "Aux Controls"
 </center>
 
@@ -309,7 +310,7 @@ that feature. To activate it just set the desired power level and check the enab
 <br>
 \subsection ssPOLLING Configure Polling
 <center>
-\image latex cat-poll-online.png "I/O Ports - Polling (IC-7100)" width=4.9in
+\image latex cat-poll-online.png "I/O Ports - Polling (IC-7100)" width=4.5in
 \image html cat-poll-online.png "I/O Ports - Polling (IC-7100)"
 </center>
 

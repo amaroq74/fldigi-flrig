@@ -15,7 +15,7 @@ It translates operator selections into commands understood by the selected
 transceiver and interprets the replies.
 
 <center>
-\image latex cat-control.png "Bidirectional CAT communications" width=5.8in
+\image latex cat-control.png "Bidirectional CAT communications" width=5.2in
 \image html cat-control.png "Bidirectional CAT communications"
 </center>
 
@@ -48,7 +48,7 @@ A radio with a conventional RS-232 interface can use a compatible computer
 serial port or USB-to-RS-232 adapter.
 
 <center>
-\image latex serial.png "Conventional serial connection" width=5.8in
+\image latex serial.png "Conventional serial connection" width=4.6in
 \image html serial.png "Conventional serial connection"
 </center>
 
@@ -102,7 +102,7 @@ When both applications run on the same computer, use the local loopback
 address (normally 127.0.0.1) and the configured server port.
 
 <center>
-\image latex local.png "Local application and flrig" width=5.8in
+\image latex local.png "Local application and flrig" width=5.7in
 \image html local.png "Local application and flrig"
 </center>
 
@@ -181,7 +181,7 @@ decoder. flrig may remain the keyboard input point while that decoder runs.
 <center>
 \image latex cwkeyer.png "CW keyboard" width=4in
 \image html cwkeyer.png "CW keyboard"
-\image latex fskio_dialog.png "FSK keyboard" width=5in
+\image latex fskio_dialog.png "FSK keyboard" width=4.5in
 \image html fskio_dialog.png "FSK keyboard"
 </center>
 

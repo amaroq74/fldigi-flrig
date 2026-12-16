@@ -11,7 +11,7 @@ Available parameters depend on the selected transceiver; unavailable controls
 are disabled and grayed out.
 
 <center>
-\image latex config/restore.png "Restoring transceiver Status" width=4.9in
+\image latex config/restore.png "Restoring transceiver Status" width=4.5in
 \image html config/restore.png "Restoring transceiver Status"
 </center>
 

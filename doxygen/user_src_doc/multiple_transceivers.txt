@@ -15,7 +15,7 @@ transceiver, for example: "C:\Users\<user-name>\flrig.ic7200" on Win-10,
 each instance with the correct interface parameters.
 
 <center>
-\image latex mulitple_configs.png "" width=2.48in
+\image latex mulitple_configs.png "" width=1.1in
 \image html mulitple_configs.png ""
 </center>
 

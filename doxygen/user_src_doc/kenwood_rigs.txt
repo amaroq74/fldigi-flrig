@@ -2,82 +2,82 @@
 \page kenwood_rigs  Supported Kenwood Transceivers
 \anchor kwd_ts140_a
 <center>
-\image latex transceivers/TS140.png "TS 140" width=3.75in
+\image latex transceivers/TS140.png "TS 140" width=2.9in
 \image html transceivers/TS140.png "TS 140"
 </center>
 \anchor kwd_ts440_a
 <center>
-\image latex transceivers/TS440.png "TS 440" width=3.75in
+\image latex transceivers/TS440.png "TS 440" width=2.8in
 \image html transceivers/TS440.png "TS 440"
 </center>
 \anchor kwd_ts450s_a
 <center>
-\image latex transceivers/TS450S.png "TS 450S" width=3.75in
+\image latex transceivers/TS450S.png "TS 450S" width=2.9in
 \image html transceivers/TS450S.png "TS 450S"
 </center>
 \anchor kwd_ts480hx_a
 <center>
-\image latex transceivers/TS480HX.png "TS 480HX" width=3.75in
+\image latex transceivers/TS480HX.png "TS 480HX" width=2.9in
 \image html transceivers/TS480HX.png "TS 480HX"
 </center>
 \anchor kwd_ts480sat_a
 <center>
-\image latex transceivers/TS480SAT.png "TS 480SAT" width=3.75in
+\image latex transceivers/TS480SAT.png "TS 480SAT" width=2.9in
 \image html transceivers/TS480SAT.png "TS 480SAT"
 </center>
 \anchor kwd_ts570_a
 <center>
-\image latex transceivers/TS570.png "TS 570" width=3.75in
+\image latex transceivers/TS570.png "TS 570" width=2.9in
 \image html transceivers/TS570.png "TS 570"
 </center>
 \anchor kwd_ts590s_a
 <center>
-\image latex transceivers/TS590S.png "TS 590S" width=3.75in
+\image latex transceivers/TS590S.png "TS 590S" width=2.9in
 \image html transceivers/TS590S.png "TS 590S"
 </center>
 \anchor kwd_ts590sg_a
 <center>
-\image latex transceivers/TS590SG.png "TS 590SG" width=3.75in
+\image latex transceivers/TS590SG.png "TS 590SG" width=2.9in
 \image html transceivers/TS590SG.png "TS 590SG"
 </center>
 \anchor kwd_ts790_a
 <center>
-\image latex transceivers/TS790.png "TS 790" width=3.75in
+\image latex transceivers/TS790.png "TS 790" width=2.8in
 \image html transceivers/TS790.png "TS 790"
 </center>
 \anchor kwd_ts850_a
 <center>
-\image latex transceivers/TS850.png "TS 850" width=3.75in
+\image latex transceivers/TS850.png "TS 850" width=2.9in
 \image html transceivers/TS850.png "TS 850"
 </center>
 \anchor kwd_ts870S_a
 <center>
-\image latex transceivers/TS870S.png "TS 870S" width=3.75in
+\image latex transceivers/TS870S.png "TS 870S" width=2.9in
 \image html transceivers/TS870S.png "TS 870S"
 </center>
 \anchor kwd_ts890S_a
 <center>
-\image latex transceivers/TS890S.png "TS 890S" width=3.75in
+\image latex transceivers/TS890S.png "TS 890S" width=2.8in
 \image html transceivers/TS890S.png "TS 890S"
 </center>
 \anchor kwd_ts940S_a
 <center>
-\image latex transceivers/TS940S.png "TS 940S" width=3.75in
+\image latex transceivers/TS940S.png "TS 940S" width=2.8in
 \image html transceivers/TS940S.png "TS 940S"
 </center>
 \anchor kwd_ts950_a
 <center>
-\image latex transceivers/TS950.png "TS 950" width=3.75in
+\image latex transceivers/TS950.png "TS 950" width=2.8in
 \image html transceivers/TS950.png "TS 950"
 </center>
 \anchor kwd_ts990_a
 <center>
-\image latex transceivers/TS990.png "TS 990" width=3.75in
+\image latex transceivers/TS990.png "TS 990" width=2.9in
 \image html transceivers/TS990.png "TS 990"
 </center>
 \anchor kwd_ts2000_a
 <center>
-\image latex transceivers/TS2000.png "TS 2000" width=3.75in
+\image latex transceivers/TS2000.png "TS 2000" width=2.9in
 \image html transceivers/TS2000.png "TS 2000"
 </center>
 \ref kenwood_rigs "Page Top"

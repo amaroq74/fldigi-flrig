@@ -77,7 +77,7 @@ The following examples show the actual protective shutdown announcements.
 <b>Emergency RX confirmed</b>
 
 <center>
-\image latex protection-rx-confirmed.png "Emergency CAT PTT OFF - RX reported" width=3.5in
+\image latex protection-rx-confirmed.png "Emergency CAT PTT OFF - RX reported" width=3.2in
 \image html protection-rx-confirmed.png "Emergency CAT PTT OFF - RX reported"
 </center>
 
@@ -86,7 +86,7 @@ Verify receive status at the radio before acknowledging the warning.
 <b>Emergency RX not confirmed</b>
 
 <center>
-\image latex protection-rx-unconfirmed.png "Emergency CAT PTT OFF - RX not confirmed" width=3.9in
+\image latex protection-rx-unconfirmed.png "Emergency CAT PTT OFF - RX not confirmed" width=3.6in
 \image html protection-rx-unconfirmed.png "Emergency CAT PTT OFF - RX not confirmed"
 </center>
 
@@ -97,7 +97,7 @@ keyed transmitter or guarantee that CAT PTT has been released.
 <b>CI-V Transceive detected</b>
 
 <center>
-\image latex protection-civ-transceive.png "CI-V Transceive warning - RX reported" width=3.6in
+\image latex protection-civ-transceive.png "CI-V Transceive warning - RX reported" width=3.3in
 \image html protection-civ-transceive.png "CI-V Transceive warning - RX reported"
 </center>
 

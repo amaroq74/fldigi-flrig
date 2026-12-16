@@ -1,0 +1,42 @@
+% flrig user manual LaTeX customization
+%
+% Reduce chapter heading vertical spacing for a
+% technical reference manual.
+%
+% Based on the standard LaTeX book class definitions.
+% Preserve numbering, typography and page layout.
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{flrig_latex}
+
+\makeatletter
+
+% Numbered chapter headings
+
+\def\@makechapterhead#1{%
+  \vspace*{0\p@}%
+  {\parindent \z@ \raggedright \normalfont
+    \ifnum \c@secnumdepth >\m@ne
+      \if@mainmatter
+        \huge\bfseries \@chapapp\space \thechapter
+        \par\nobreak
+        \vskip 5\p@
+      \fi
+    \fi
+    \interlinepenalty\@M
+    \Huge \bfseries #1\par\nobreak
+    \vskip 15\p@
+  }}
+
+% Unnumbered chapter headings
+
+\def\@makeschapterhead#1{%
+  \vspace*{0\p@}%
+  {\parindent \z@ \raggedright
+    \normalfont
+    \interlinepenalty\@M
+    \Huge \bfseries #1\par\nobreak
+    \vskip 15\p@
+  }}
+
+\makeatother

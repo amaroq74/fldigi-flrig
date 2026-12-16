@@ -4,20 +4,20 @@
 \tableofcontents
 
 <center>
-\image latex menus/config-ui-menu.png "" width=3.0in
+\image latex menus/config-ui-menu.png "" width=1.7in
 \image html menus/config-ui-menu.png ""
 </center>
 <br>
-\subsection ssMetering Meter Display and Filters
+\section ssMetering Meter Display and Filters
 
 <center>
-\image latex ui/meters-dialog.png "Meters Dialog" width=3.18in
+\image latex ui/meters-dialog.png "Meters Dialog" width=1.4in
 \image html ui/meters-dialog.png "Meters Dialog"
 </center>
 <br>
 
 <center>
-\image latex ui/meter-filters.png "Meter Filter Controls" width=4.18in
+\image latex ui/meter-filters.png "Meter Filter Controls" width=2.8in
 \image html ui/meter-filters.png "Meter Filter Controls"
 </center>
 <br>
@@ -35,7 +35,7 @@ average of the last N readings.  The peak indicator displays the maximum of the 
 <br>
 
 <center>
-\image latex ui/power-scale-select.png "Meter Scale" width=4.6in
+\image latex ui/power-scale-select.png "Meter Scale" width=3.1in
 \image html ui/power-scale-select.png "Meter Scale"
 </center>
 <br>
@@ -49,7 +49,7 @@ might want to fix the scale to either the larger or smaller. The scale
 selection changes the display, not the commanded transmitter power.
 <br>
 
-\subsection ssSliders Slider sizing
+\section ssSliders Slider sizing
 
 When the user interface is configured to be "small" then the UI submenu will
 contain the item "Small sliders".  Toggling this menu item will immediately
@@ -58,13 +58,13 @@ change the size and positions of the various slider controls. Select the toggle 
 that uses less vertical space.
 
 <center>
-\image latex FT-991A-ui-small.png "Small UI - Large Sliders" width=4.6in
+\image latex FT-991A-ui-small.png "Small UI - Large Sliders" width=2.9in
 \image html FT-991A-ui-small.png "Small UI - Large Sliders"
 </center>
 <br>
 
 <center>
-\image latex FT-991A-ui-narrow.png "Small UI - Small Sliders" width=4.6in
+\image latex FT-991A-ui-narrow.png "Small UI - Small Sliders" width=2.9in
 \image html FT-991A-ui-narrow.png "Small UI - Small Sliders"
 </center>
 <br>

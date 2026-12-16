@@ -4,7 +4,7 @@
 \tableofcontents
 
 <center>
-\image latex config/cmds.png "Defining Commands for Extra Controls A, B, C Tabs" width=4.9in
+\image latex config/cmds.png "Defining Commands for Extra Controls A, B, C Tabs" width=4.7in
 \image html config/cmds.png "Defining Commands for Extra Controls A, B, C Tabs"
 </center>
 <br>
@@ -46,10 +46,10 @@ by making entries on the Start/Exit tab of the Commands configuration page.
 
 
 
-\subsection ssSENDING Send Command String
+\section ssSENDING Send Command String
 
 <center>
-\image latex config/send.png "I/O Ports - Sending" width=4.9in
+\image latex config/send.png "I/O Ports - Sending" width=4.5in
 \image html config/send.png "Sending"
 </center>
 <br>

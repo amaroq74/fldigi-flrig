@@ -4,14 +4,14 @@
 Open the FSK keyer dialog
 
 <center>
-\image latex fskio-keyer/fskio_dialog.png "" width=5.0in
+\image latex fskio-keyer/fskio_dialog.png "" width=4.5in
 \image html  fskio-keyer/fskio_dialog.png ""
 </center>
 
  with the main dialog menu item "Keyer/FSK keyer".
  
  <center>
-\image latex menus/keyer_menu.png "" width = 3.0in
+\image latex menus/keyer_menu.png "" width=1.9in
 \image html  menus/keyer_menu.png ""
 </center>
 
@@ -34,7 +34,7 @@ Open the FSK keyer dialog
 Config opens:
 
 <center>
-\image latex fskio-keyer/fskio_config.png "" width=5.0in
+\image latex fskio-keyer/fskio_config.png "" width=4.5in
 \image html  fskio-keyer/fskio_config.png ""
 </center>
 
@@ -57,7 +57,7 @@ be applied to the last FSK keyline closure and PTT-off.
 Control-left-click opens:
 
 <center>
-\image latex fskio-keyer/fskio_editor.png "" width=5.0in
+\image latex fskio-keyer/fskio_editor.png "" width=4.5in
 \image html  fskio-keyer/fskio_editor.png ""
 </center>
 

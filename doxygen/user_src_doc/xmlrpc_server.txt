@@ -17,7 +17,7 @@ The Disable XmlRpc Server control in the Poll tab inhibits many rig methods;
 it should not be treated as a network firewall.
 
 <center>
-\image latex config/server.png "Configure server" width=5.0in
+\image latex config/server.png "Configure server" width=4.6in
 \image html  config/server.png "Configure server"
 </center>
 
@@ -159,7 +159,7 @@ also available from the Help/XML-help menu.
 </center>
 <br>
 <center>
-\image latex ui/flrig-fldigi.png "FLRIG/FLDIGI" width=4.37in
+\image latex ui/flrig-fldigi.png "FLRIG/FLDIGI" width=2.9in
 \image html ui/flrig-fldigi.png "FLRIG/FLDIGI"
 </center>
 <br>
@@ -230,7 +230,7 @@ might occur when the external application wrongly assumes that the combination o
 and flrig are NOT operating FSK.  The current version of LOG4OM might do that if it's
 band plan is incorrectly configured for digital/TTY.
 
-\image latex config/server.png "" width=5in
+\image latex config/server.png "" width=4.6in
 \image html  config/server.png ""
 
 Enable the "Ignore xmlrpc mode changes" to insure that LOG4OM or any other xmlrpc client

@@ -13,7 +13,7 @@ Open the keyer dialog
  with the main dialog menu item "Keyer/CW keyer".
  
  <center>
-\image latex menus/keyer_menu.png "" width = 3.0in
+\image latex menus/keyer_menu.png "" width=1.9in
 \image html  menus/keyer_menu.png ""
 </center>
 
@@ -55,7 +55,7 @@ Prosign characters can be configured by the user.  The macros and prosign assign
 Config opens:
 
 <center>
-\image latex cw-keyer/cwkeyer_config.png "" width=5.0in
+\image latex cw-keyer/cwkeyer_config.png "" width=4.5in
 \image html  cw-keyer/cwkeyer_config.png ""
 </center>
 
@@ -77,7 +77,7 @@ Xcvr comp msec is used to increase or decrease each key down interval by
 the specified time interval.  
 
 <center>
-\image latex flrig-24wpm.png "7300 CW DTR/RTS keying @ 24 WPM" width=6.0in
+\image latex flrig-24wpm.png "7300 CW DTR/RTS keying @ 24 WPM" width=4.9in
 \image html  flrig-24wpm.png "7300 CW DTR/RTS keying @ 24 WPM"
 </center>
 
@@ -97,7 +97,7 @@ some share the CAT serial port (IC-7300).  A simple DTR/RTS keying circuit
 can also provide the h/w interface.  This one provides galvanic isolation:
 
 <center>
-\image latex cw-keyer/DTR_keyer.png width=3.0in
+\image latex cw-keyer/DTR_keyer.png width=2.2in
 \image html  cw-keyer/DTR_keyer.png
 </center>
 

@@ -11,36 +11,36 @@ Each table entry is a clickable link to a specific transceiver.
 | \ref ek_k4_a "K4"   | \ref icom_706mk2g_a "IC 706 MK IIG"  | \ref kwd_ts450s_a "TS 450S"     | \ref tt_516_a "TT 516"           | \ref yaesu_450d_a "FT 450D"         | \ref o_Flex1500_a "Flex 1500"    |
 | \ref ek_kx2_a "KX2" | \ref icom_718_a "IC-718"             | \ref kwd_ts480hx_a "TS 480HX"   | \ref tt_538_a "TT 538"           | \ref yaesu_710_a "FT-710"           | \ref o_pcr1000_a "PCR 1000"      |
 | \ref ek_kx3_a "KX3" | \ref icom_728_a "IC 728"             | \ref kwd_ts480sat_a "TS 480SAT" | \ref tt_550_a "TT 550"           | \ref yaesu_736r_a "FT 736R"         | \ref o_PowerSDR_a "PowerSDR"     |
-| <br>                | \ref icom_735_a "IC 735"             | \ref kwd_ts570_a "TS 570"       | \ref tt_delta-ii_a "TT DELTA-II" | \ref yaesu_747_a "FT 747"           | \ref o_QCXplus_a "QRP Labs QCX+" |
-| <br>                | \ref icom_746_a "IC 746"             | \ref kwd_ts590s_a "TS 590S"     | \ref tt_599_a "TT Eagle"         | \ref yaesu_757gx2_a "FT 757GX2"     | \ref o_QDX_a "QRP Labs QDX"      |
-| <br>                | \ref icom_746pro_a "IC 746 Pro"      | \ref kwd_ts590sg_a  "TS 590SG"  | \ref tt_566_a "TT Orion-II"      | \ref yaesu_767_a "FT 767"           | \ref o_QMX_a "QRP Labs QMX"      |
-| <br>                | \ref icom_751_a "IC 751"             | \ref kwd_ts790_a "TS 790"       | <br>                             | \ref yaesu_817_a "FT 817"           | \ref o_ray152_a "RAY 152"        |
-| <br>                | \ref icom_756_a "IC 756"             | \ref kwd_ts850_a "TS 850"       | <br>                             | \ref yaesu_817bb_a "FT 817BB"       | \ref o_smartsdr_a "SmartSDR"     |
-| <br>                | \ref icom_756pro_a "IC 756 Pro"      | \ref kwd_ts870S_a "TS 870S"     | <br>                             | \ref yaesu_818nd_a "FT 818ND"       | \ref o_SunSDR2_a "SunSDR2 Pro"   |
-| <br>                | \ref icom_756pro2_a "IC 756 Pro II"  | \ref kwd_ts890S_a "TS 890S"     | <br>                             | \ref yaesu_847_a "FT 847"           | \ref o_tcisdr_a "TCISDR"         |
-| <br>                | \ref icom_756pro3_a "IC 756 Pro III" | \ref kwd_ts940S_a "TS 940S"     | <br>                             | \ref yaesu_857d_a "FT 857D"         | \ref o_tmd710_a "TMD710"         |
-| <br>                | \ref icom_910h_a "IC 910H"           | \ref kwd_ts950_a "TS 950"       | <br>                             | \ref yaesu_890_a "FT 890"           | \ref o_TX500_a "TX500"           |
-| <br>                | \ref icom_7000_a "IC 7000"           | \ref kwd_ts990_a "TS 990"       | <br>                             | \ref yaesu_891_a "FT 891"           | \ref o_Xiegu-5105_a "Xiegu 5105" |
-| <br>                | \ref icom_7100_a "IC 7100"           | \ref kwd_ts2000_a "TS 2000"     | <br>                             | \ref yaesu_897d_a "FT 897D"         | \ref o_Xiegu-6100_a "Xiegu 6100" |
-| <br>                | \ref icom_7200_a "IC 7200"           | <br>                            | <br>                             | \ref yaesu_900_a "FT 900"           | \ref o_Xiegu-G90_a "Xiegu G90"   |
-| <br>                | \ref icom_7300_a "IC 7300"           | <br>                            | <br>                             | \ref yaesu_920_a "FT 920"           | <br>                             |
-| <br>                | \ref icom_7410_a "IC 7410"           | <br>                            | <br>                             | \ref yaesu_950_a "FT 950"           | <br>                             |
-| <br>                | \ref icom_7600_a "IC 7600"           | <br>                            | <br>                             | \ref yaesu_990_a "FT 990"           | <br>                             |
-| <br>                | \ref icom_7610_a "IC 7610"           | <br>                            | <br>                             | \ref yaesu_990a_a "FT 990A"         | <br>                             |
-| <br>                | \ref icom_7700_a "IC 7700"           | <br>                            | <br>                             | \ref yaesu_991_a "FT 991"           | <br>                             |
-| <br>                | \ref icom_7760_a "IC-7760"           | <br>                            | <br>                             | \ref yaesu_991A_a "FT 991A"         | <br>                             |
-| <br>                | \ref icom_7800_a "IC 7800"           | <br>                            | <br>                             | \ref yaesu_1000d_a "FT 1000/D"      | <br>                             |
-| <br>                | \ref icom_7851_a "IC 7851"           | <br>                            | <br>                             | \ref yaesu_1000mp_a "FT 1000MP"     | <br>                             |
-| <br>                | \ref icom_9100_a "IC 9100"           | <br>                            | <br>                             | \ref yaesu_1000mp-a_a "FT 1000MP-A" | <br>                             |
-| <br>                | \ref icom_9700_a "IC 9700"           | <br>                            | <br>                             | \ref yaesu_2000_a "FT 2000"         | <br>                             |
-| <br>                | \ref icom_f8101_a "IC F8101"         | <br>                            | <br>                             | \ref yaesu_dx10_a "FT DX10"         | <br>                             |
-| <br>                | \ref icom_icR71_a "IC R71"           | <br>                            | <br>                             | \ref yaesu_dx101d_a "FT DX101D"     | <br>                             |
-| <br>                | <br>                                 | <br>                            | <br>                             | \ref yaesu_dx101mp_a "FT DX101MP"   | <br>                             |
-| <br>                | <br>                                 | <br>                            | <br>                             | \ref yaesu_1200dx_a "FT DX1200"     | <br>                             |
-| <br>                | <br>                                 | <br>                            | <br>                             | \ref yaesu_3000dx_a "FT DX3000"     | <br>                             |
-| <br>                | <br>                                 | <br>                            | <br>                             | \ref yaesu_5000dx_a "FT DX5000"     | <br>                             |
-| <br>                | <br>                                 | <br>                            | <br>                             | \ref yaesu_9000dx_a "FT DX9000"     | <br>                             |
-| <br>                | <br>                                 | <br>                            | <br>                             | \ref yaesu_ftx1_a "FTX-1"           | <br>                             |
+|                 | \ref icom_735_a "IC 735"             | \ref kwd_ts570_a "TS 570"       | \ref tt_delta-ii_a "TT DELTA-II" | \ref yaesu_747_a "FT 747"           | \ref o_QCXplus_a "QRP Labs QCX+" |
+|                 | \ref icom_746_a "IC 746"             | \ref kwd_ts590s_a "TS 590S"     | \ref tt_599_a "TT Eagle"         | \ref yaesu_757gx2_a "FT 757GX2"     | \ref o_QDX_a "QRP Labs QDX"      |
+|                 | \ref icom_746pro_a "IC 746 Pro"      | \ref kwd_ts590sg_a  "TS 590SG"  | \ref tt_566_a "TT Orion-II"      | \ref yaesu_767_a "FT 767"           | \ref o_QMX_a "QRP Labs QMX"      |
+|                 | \ref icom_751_a "IC 751"             | \ref kwd_ts790_a "TS 790"       |                              | \ref yaesu_817_a "FT 817"           | \ref o_ray152_a "RAY 152"        |
+|                 | \ref icom_756_a "IC 756"             | \ref kwd_ts850_a "TS 850"       |                              | \ref yaesu_817bb_a "FT 817BB"       | \ref o_smartsdr_a "SmartSDR"     |
+|                 | \ref icom_756pro_a "IC 756 Pro"      | \ref kwd_ts870S_a "TS 870S"     |                              | \ref yaesu_818nd_a "FT 818ND"       | \ref o_SunSDR2_a "SunSDR2 Pro"   |
+|                 | \ref icom_756pro2_a "IC 756 Pro II"  | \ref kwd_ts890S_a "TS 890S"     |                              | \ref yaesu_847_a "FT 847"           | \ref o_tcisdr_a "TCISDR"         |
+|                 | \ref icom_756pro3_a "IC 756 Pro III" | \ref kwd_ts940S_a "TS 940S"     |                              | \ref yaesu_857d_a "FT 857D"         | \ref o_tmd710_a "TMD710"         |
+|                 | \ref icom_910h_a "IC 910H"           | \ref kwd_ts950_a "TS 950"       |                              | \ref yaesu_890_a "FT 890"           | \ref o_TX500_a "TX500"           |
+|                 | \ref icom_7000_a "IC 7000"           | \ref kwd_ts990_a "TS 990"       |                              | \ref yaesu_891_a "FT 891"           | \ref o_Xiegu-5105_a "Xiegu 5105" |
+|                 | \ref icom_7100_a "IC 7100"           | \ref kwd_ts2000_a "TS 2000"     |                              | \ref yaesu_897d_a "FT 897D"         | \ref o_Xiegu-6100_a "Xiegu 6100" |
+|                 | \ref icom_7200_a "IC 7200"           |                             |                              | \ref yaesu_900_a "FT 900"           | \ref o_Xiegu-G90_a "Xiegu G90"   |
+|                 | \ref icom_7300_a "IC 7300"           |                             |                              | \ref yaesu_920_a "FT 920"           |                              |
+|                 | \ref icom_7410_a "IC 7410"           |                             |                              | \ref yaesu_950_a "FT 950"           |                              |
+|                 | \ref icom_7600_a "IC 7600"           |                             |                              | \ref yaesu_990_a "FT 990"           |                              |
+|                 | \ref icom_7610_a "IC 7610"           |                             |                              | \ref yaesu_990a_a "FT 990A"         |                              |
+|                 | \ref icom_7700_a "IC 7700"           |                             |                              | \ref yaesu_991_a "FT 991"           |                              |
+|                 | \ref icom_7760_a "IC-7760"           |                             |                              | \ref yaesu_991A_a "FT 991A"         |                              |
+|                 | \ref icom_7800_a "IC 7800"           |                             |                              | \ref yaesu_1000d_a "FT 1000/D"      |                              |
+|                 | \ref icom_7851_a "IC 7851"           |                             |                              | \ref yaesu_1000mp_a "FT 1000MP"     |                              |
+|                 | \ref icom_9100_a "IC 9100"           |                             |                              | \ref yaesu_1000mp-a_a "FT 1000MP-A" |                              |
+|                 | \ref icom_9700_a "IC 9700"           |                             |                              | \ref yaesu_2000_a "FT 2000"         |                              |
+|                 | \ref icom_f8101_a "IC F8101"         |                             |                              | \ref yaesu_dx10_a "FT DX10"         |                              |
+|                 | \ref icom_icR71_a "IC R71"           |                             |                              | \ref yaesu_dx101d_a "FT DX101D"     |                              |
+|                 |                                  |                             |                              | \ref yaesu_dx101mp_a "FT DX101MP"   |                              |
+|                 |                                  |                             |                              | \ref yaesu_1200dx_a "FT DX1200"     |                              |
+|                 |                                  |                             |                              | \ref yaesu_3000dx_a "FT DX3000"     |                              |
+|                 |                                  |                             |                              | \ref yaesu_5000dx_a "FT DX5000"     |                              |
+|                 |                                  |                             |                              | \ref yaesu_9000dx_a "FT DX9000"     |                              |
+|                 |                                  |                             |                              | \ref yaesu_ftx1_a "FTX-1"           |                              |
 </center> 
 \section howto Transceiver Setup Examples
 <ul>
@@ -51,7 +51,8 @@ Each table entry is a clickable link to a specific transceiver.
 <li>\ref tt550_ops_page</li>
 </ul>
 
-Additional setup examples may be found on the fldigi wiki: https://sourceforge.net/p/fldigi/wiki/how_to/
+Additional setup examples may be found on the
+<a href="https://sourceforge.net/p/fldigi/wiki/how_to/">fldigi wiki</a>.
 
 \ref contents "Return to Contents"
 

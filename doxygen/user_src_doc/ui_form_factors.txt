@@ -16,21 +16,21 @@ The following illustrations show representative transceivers. Controls
 and their availability vary with the selected model.
 
 <center>
-\image latex images/ic-7300/ui_small.png "" width=4in
+\image latex images/ic-7300/ui_small.png "" width=2.8in
 \image html images/ic-7300/ui_small.png ""
 </center>
 <br>
 
 <center>
-\image latex images/ic-7300/ic-7300-main-extras.png "With embedded extras tab" width=3.75in
+\image latex images/ic-7300/ic-7300-main-extras.png "With embedded extras tab" width=2.8in
 \image html images/ic-7300/ic-7300-main-extras.png "With embedded extras tab"
 <br>
-\image latex images/ic-7300/ic-7300-main-extras-dialog.png "Separate extras tab dialog" width=3.75in
+\image latex images/ic-7300/ic-7300-main-extras-dialog.png "Separate extras tab dialog" width=2.8in
 \image html images/ic-7300/ic-7300-main-extras-dialog.png "Separate extras tab dialog"
 </center>
 <br>
 <center>
-\image latex images/ic-7300/ui_wide.png "" width=6in
+\image latex images/ic-7300/ui_wide.png "" width=4.9in
 \image html images/ic-7300/ui_wide.png ""
 </center>
 <br>
@@ -46,7 +46,7 @@ The Touch UI provides a layout suitable for touch-screen operation.
 \section compact_interface Compact narrow layout
 
 <center>
-\image latex FT-991A-ui-narrow.png "Narrow UI with small sliders" width=4.2in
+\image latex FT-991A-ui-narrow.png "Narrow UI with small sliders" width=2.9in
 \image html FT-991A-ui-narrow.png "Narrow UI with small sliders"
 </center>
 
@@ -56,13 +56,13 @@ transceiver capabilities. See \ref ssSliders.
 \section selecting_interface Select Interface
 
 <center>
-\image latex config/config-ui-dropdown.png "" width=5in
+\image latex config/config-ui-dropdown.png "" width=2.8in
 \image html  config/config-ui-dropdown.png ""
 </center>
 <br>
 
 
-\image latex config/config-ui.png "" width=5in
+\image latex config/config-ui.png "" width=2.8in
 \image html  config/config-ui.png ""
 
 Many details regarding the user interface can be customized via selections with this dialog.

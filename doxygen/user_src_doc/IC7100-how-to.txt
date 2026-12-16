@@ -53,7 +53,7 @@ flrig.
 It will come up with just a basic display. 
 
 <center>
-\image latex flrig-none.png "Initial Flrig Dialog" width=4.0in
+\image latex flrig-none.png "Initial Flrig Dialog" width=2.9in
 \image html flrig-none.png "Initial Flrig Dialog"
 </center>
 
@@ -118,7 +118,7 @@ Flrig now should have control of the rig so changing frequency in flrig will cha
 frequency on the rig and visa versa. The buttons and sliders should do as they are labeled.
 
 <center>
-\image latex ic7100-main.png "IC7100 Main Dialog" width=4.0in
+\image latex ic7100-main.png "IC7100 Main Dialog" width=2.8in
 \image html  ic7100-main.png "IC7100 Main Dialog"
 </center>
 

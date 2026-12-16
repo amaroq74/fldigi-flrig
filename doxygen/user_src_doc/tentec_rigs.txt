@@ -2,42 +2,42 @@
 \page tentec_rigs  Supported TenTec Transceivers
 \anchor tt_516_a
 <center>
-\image latex transceivers/TT516.png "TT 516" width=3.75in
+\image latex transceivers/TT516.png "TT 516" width=2.9in
 \image html transceivers/TT516.png "TT 516"
 </center>
 \anchor tt_delta-ii_a
 <center>
-\image latex transceivers/TTDELTA-II.png "TT DELTA-II" width=3.75in
+\image latex transceivers/TTDELTA-II.png "TT DELTA-II" width=2.8in
 \image html transceivers/TTDELTA-II.png "TT DELTA-II"
 </center>
 \anchor tt_538_a
 <center>
-\image latex transceivers/TT538.png "TT 538" width=3.75in
+\image latex transceivers/TT538.png "TT 538" width=2.9in
 \image html transceivers/TT538.png "TT 538"
 </center>
 \anchor tt_550_a
 <center>
-\image latex transceivers/TT550.png "TT 550" width=3.75in
+\image latex transceivers/TT550.png "TT 550" width=2.9in
 \image html transceivers/TT550.png "TT 550"
 </center>
 \anchor tt_omni6_a
 <center>
-\image latex OmniVI.png "Omni VI" width=3.75in
+\image latex OmniVI.png "Omni VI" width=2.9in
 \image html  OmniVI.png "Omni VI"
 </center>
 \anchor tt_566_a
 <center>
-\image latex transceivers/TTOrionII.png "TT Orion-II" width=3.75in
+\image latex transceivers/TTOrionII.png "TT Orion-II" width=2.9in
 \image html transceivers/TTOrionII.png "TT Orion-II"
 </center>
 \anchor tt_omni7_a
 <center>
-\image latex OmniVII.png "Omni VII" width=3.75in
+\image latex OmniVII.png "Omni VII" width=2.9in
 \image html  OmniVII.png "Omni VII"
 </center>
 \anchor tt_599_a
 <center>
-\image latex transceivers/TTEagle.png "TT Eagle" width=3.75in
+\image latex transceivers/TTEagle.png "TT Eagle" width=2.9in
 \image html transceivers/TTEagle.png "TT Eagle"
 </center>
 \ref tentec_rigs "Page Top"

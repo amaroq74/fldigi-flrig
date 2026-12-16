@@ -6,7 +6,7 @@
 \section main_status Main dialog and communications status
 
 <center>
-\image latex cat-online.png "Main dialog with monitored CAT link online" width=3.6in
+\image latex cat-online.png "Main dialog with monitored CAT link online" width=2.8in
 \image html cat-online.png "Main dialog with monitored CAT link online"
 </center>
 
@@ -29,7 +29,7 @@ reading as confirmation of the actual transceiver state.
 \section sFrequencyControls Frequency Controls
 
 <center>
-\image latex ui/frequency-control.png "Frequency Control" width=4.6in
+\image latex ui/frequency-control.png "Frequency Control" width=2.8in
 \image html ui/frequency-control.png "Frequency Control"
 </center>
 
@@ -68,7 +68,7 @@ then move the mouse cursor over the control and press the middle mouse button to
 colors reverse to indicate the control has focus.
 
 <center>
-\image latex ui/frequency-control-focus.png "Frequency Control - vfoA has focus" width=4.6in
+\image latex ui/frequency-control-focus.png "Frequency Control - vfoA has focus" width=2.8in
 \image html ui/frequency-control-focus.png "Frequency Control - vfoA has focus"
 </center>
 
@@ -83,8 +83,6 @@ reverts to left click increments and right click decrements the digit under the 
 Arrow and Page Up / Page Down Keys can be used to increment and decrement digits.
 Digits are numbered 0-9, right to left, with the digit's significance matching that of the rig's display.
 For example, if the rig's resolution is 1 Hz, D0's range is 0-9 Hz.
-<br>
-
 <center>
 <table style="width: 80%">
 	<tr>
@@ -94,21 +92,22 @@ For example, if the rig's resolution is 1 Hz, D0's range is 0-9 Hz.
 		<th>CTRL + key</th>
 	</tr>
 	<tr>
-		<td><center>right / left arrow</center></td>
-		<td><center>+/- D0</center></td>
-		<td><center>+/- D1</center></td>
-		<td><center>+/- D2</center></td>
-	<tr>
-		<td><center>up / down arrow</center></td>
-		<td><center>+/- D3</center></td>
-		<td><center>+/- D4</center></td>
-		<td><center>+/- D5</center></td>
+		<td align="center">right / left arrow</td>
+		<td align="center">+/- D0</td>
+		<td align="center">+/- D1</td>
+		<td align="center">+/- D2</td>
 	</tr>
 	<tr>
-		<td><center>Page Up / Page Down</center></td>
-		<td><center>+/- D6</center></td>
-		<td><center>+/- D7</center></td>
-		<td><center>+/- D8</center></td>
+		<td align="center">up / down arrow</td>
+		<td align="center">+/- D3</td>
+		<td align="center">+/- D4</td>
+		<td align="center">+/- D5</td>
+	</tr>
+	<tr>
+		<td align="center">Page Up / Page Down</td>
+		<td align="center">+/- D6</td>
+		<td align="center">+/- D7</td>
+		<td align="center">+/- D8</td>
 	</tr>
 </table>
 </center>
@@ -173,7 +172,7 @@ Shift-click to copy just the frequency from Vfo-A to Vfo-B, and Ctrl-Click
 to copy in the other direction.
 
 <center>
-\image latex ui/buttons-sliders.png "Control Sliders" width=2.24in
+\image latex ui/buttons-sliders.png "Control Sliders" width=1.5in
 \image html ui/buttons-sliders.png "Control Sliders"
 </center>
 
