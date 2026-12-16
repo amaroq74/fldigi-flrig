@@ -1835,7 +1835,7 @@ public:
 
 			guard_lock serial_lock(&mutex_xio, "xml tune");
 
-			if (!cat_tx_permitted()) {
+			if (!cat_tx_permitted() || selrig->cat_tuner_unavailable()) {
 				result = 0;
 				return;
 			}

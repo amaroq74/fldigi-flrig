@@ -2186,14 +2186,23 @@ void TRACED(set_init_noise_control)
 void TRACED(init_tune_control)
 
 	if (selrig->has_tune_control) {
-		switch (progStatus.UIsize) {
-			case small_ui :
-				btnTune->show();
-				btn_tune_on_off->show();
-				break;
-			case wide_ui : case touch_ui : default :
+		if (progStatus.UIsize == small_ui) {
+			btnTune->show();
+			btn_tune_on_off->show();
+		}
+		if (selrig->cat_tuner_unavailable()) {
+			btn_tune_on_off->value(0);
+			btn_tune_on_off->deactivate();
+			btn_tune_on_off->tooltip("CAT tuner unavailable until INIT");
+			// AM carrier tuning does not require the CAT tuner.
+			if (progStatus.enable_AM_tune)
 				btnTune->activate();
-				btn_tune_on_off->activate();
+			else
+				btnTune->deactivate();
+		} else {
+			btnTune->activate();
+			btn_tune_on_off->activate();
+			btn_tune_on_off->tooltip("Tuner On/Off");
 		}
 	} else {
 		switch (progStatus.UIsize) {
@@ -2729,6 +2738,7 @@ trace(1, "selrig->initialize()");
 		if (cat_ground_stop_active()) {
 			return;
 		}
+		selrig->reset_tuner_detection();
 		init_tune_control();
 		if (cat_ground_stop_active()) {
 			return;

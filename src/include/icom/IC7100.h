@@ -22,8 +22,13 @@
 #define _IC7100_H
 
 #include "icom/IC746.h"
+#include <atomic>
 
 class RIG_IC7100 : public RIG_ICOM {
+	enum class tuner_detection { unknown, available, unavailable };
+	std::atomic<tuner_detection> tuner_status{tuner_detection::unknown};
+	unsigned tuner_naks = 0;
+	static constexpr unsigned tuner_nak_limit = 3;
 public:
 	RIG_IC7100();
 	~RIG_IC7100(){}
@@ -118,6 +123,13 @@ public:
 	bool cat_ptt_ground_stop_supported() const { return true; }
 	void set_PTT_control(int val);
 	int  get_PTT();
+
+	void reset_tuner_detection() override;
+	bool cat_tuner_unavailable() const override {
+		return tuner_status.load() == tuner_detection::unavailable;
+	}
+	void tune_rig(int how) override;
+	int get_tune() override;
 
 	void set_power_control(double val);
 	double get_power_control();

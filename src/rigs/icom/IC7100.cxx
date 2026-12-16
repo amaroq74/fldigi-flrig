@@ -214,6 +214,68 @@ void RIG_IC7100::initialize()
 
 }
 
+// The IC-7100 has an optional external tuner. Its connection is fixed
+// while the radio is powered. Keep detection separate from the static
+// model capability; reset it only during transceiver initialization.
+// CAT callers and reset_tuner_detection() hold mutex_xio.
+void RIG_IC7100::reset_tuner_detection()
+{
+	tuner_naks = 0;
+	tune_ = 0;
+	tuner_status.store(tuner_detection::unknown);
+}
+
+void RIG_IC7100::tune_rig(int how)
+{
+	if (!cat_tuner_unavailable()) {
+		RIG_ICOM::tune_rig(how);
+	}
+}
+
+int RIG_IC7100::get_tune()
+{
+	if (cat_tuner_unavailable()) {
+		return 0;
+	}
+
+	const std::string query = "\x1c\x01";
+	const std::string response = pre_fm + query;
+	cmd = pre_to + query + post;
+	const bool received = waitFOR(8, "get TUNE");
+
+	if (last_civ_result == civ_result::nak) {
+		// Only discover an absent tuner before a valid status has
+		// established its presence; a later rejection may be temporary.
+		// Do not count rejections during known CAT transmission.
+		if (tuner_status.load() == tuner_detection::unknown &&
+			!ptt_ && !cat_ground_stop_tx_armed()) {
+			if (++tuner_naks == tuner_nak_limit) {
+				tune_ = 0;
+				tuner_status.store(tuner_detection::unavailable);
+				LOG_INFO("IC-7100: CAT tuner unavailable (3 NAKs); "
+					"tuner polling suspended until INIT");
+			}
+		} else {
+			tuner_naks = 0;
+		}
+		return tune_;
+	}
+
+	// A timeout, collision or malformed reply is not evidence of an
+	// absent tuner. Preserve the existing CAT transaction handling.
+	tuner_naks = 0;
+	if (received) {
+		const size_t p = replystr.rfind(response);
+		if (p != std::string::npos && p + 7 < replystr.size() &&
+			replystr[p + 7] == '\xFD' &&
+			static_cast<unsigned char>(replystr[p + 6]) <= 2) {
+			tune_ = static_cast<unsigned char>(replystr[p + 6]);
+			tuner_status.store(tuner_detection::available);
+		}
+	}
+	return tune_;
+}
+
 RIG_IC7100::RIG_IC7100() {
 	defaultCIV = 0x88;
 	name_ = IC7100name_;

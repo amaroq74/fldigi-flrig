@@ -490,6 +490,9 @@ int tune_;
 	virtual void tune_rig() {}
 	virtual void tune_rig(int how) {}
 	virtual int  get_tune() { return tune_; }
+	// Session-specific CAT tuner availability (not a model capability).
+	virtual bool cat_tuner_unavailable() const { return false; }
+	virtual void reset_tuner_detection() {}
 
 	virtual void set_attenuator(int val) {atten_state = val;}
 	virtual int  next_attenuator() { 

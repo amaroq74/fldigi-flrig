@@ -602,6 +602,9 @@ void cb_tune_seconds(Fl_Counter *, void *)
 void cb_enable_AM_tune(Fl_Light_Button *, void *)
 {
 	progStatus.enable_AM_tune = enable_AM_tune->value();
+	if (selrig->cat_tuner_unavailable()) {
+		init_tune_control();
+	}
 }
 
 static void cb_disable_CW_ptt(Fl_Check_Button *btn, void*) {

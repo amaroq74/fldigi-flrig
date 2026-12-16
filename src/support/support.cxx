@@ -849,8 +849,16 @@ void read_voltmeter()
 int tunerval = 0;
 void update_UI_TUNER(void *)
 {
-	btn_tune_on_off->value(tunerval);
+	btn_tune_on_off->value(selrig->cat_tuner_unavailable() ? 0 : tunerval);
 	btn_tune_on_off->redraw();
+}
+
+static void update_tuner_availability(void *)
+{
+	// An INIT or a rig change may have occurred while this was queued.
+	if (selrig->cat_tuner_unavailable()) {
+		init_tune_control();
+	}
 }
 
 //void read_tuner()
@@ -2291,7 +2299,14 @@ void read_menus()
 
 int read_tune()
 {
+	if (selrig->cat_tuner_unavailable()) {
+		return 0;
+	}
 	tunerval = selrig->get_tune();
+	if (selrig->cat_tuner_unavailable()) {
+		Fl::awake(update_tuner_availability);
+		return 0;
+	}
 	if (tunerval != btn_tune_on_off->value()) {
 		std::stringstream s;
 		s << "tuner state: " << tunerval;
@@ -4768,6 +4783,9 @@ void cbTune()
 			selrig->set_modeB(md);
 		}
 	} else  {
+		if (selrig->cat_tuner_unavailable()) {
+			return;
+		}
 		trace(1, "cbTune()");
 		selrig->tune_rig(2);
 	}
@@ -4776,7 +4794,8 @@ void cbTune()
 void cb_tune_on_off()
 {
 	guard_lock serial_lock( &mutex_xio, std::string(__func__) );
-	if (btn_tune_on_off->value() && !cat_tx_permitted()) {
+	if (selrig->cat_tuner_unavailable() ||
+		(btn_tune_on_off->value() && !cat_tx_permitted())) {
 		btn_tune_on_off->value(0);
 		return;
 	}
