@@ -46,6 +46,7 @@ public:
 	void initialize();
 	void post_initialize();
 	void shutdown() override;
+	void shutdown_without_restore() override;
 
 	bool check();
 

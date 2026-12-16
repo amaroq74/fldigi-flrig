@@ -4950,7 +4950,22 @@ void TRACED(send_st_ex_command, std::string command)
 }
 
 #include "timeops.h"
+
+// Clock synchronization is dispatched by the main FLTK thread.
+static bool clock_sync_suspended = true;
+void synchronize(void *);
+
+static void suspend_clock_sync()
+{
+	clock_sync_suspended = true;
+	Fl::remove_timeout(synchronize);
+}
+
 void synchronize( void *) {
+
+	if (clock_sync_suspended || cat_ground_stop_active()) {
+		return;
+	}
 
 	time_t now;
 	time(&now);
@@ -4979,6 +4994,9 @@ void synchronize( void *) {
 }
 
 void TRACED(synchronize_now)
+	if (clock_sync_suspended || cat_ground_stop_active()) {
+		return;
+	}
 	Fl::remove_timeout(synchronize);
 	Fl::add_timeout(0, synchronize);
 }
@@ -4989,8 +5007,13 @@ void TRACED(start_commands)
 	if (!cat_ground_stop_active() && !progStatus.cmd_on_start2.empty()) send_st_ex_command(progStatus.cmd_on_start2);
 	if (!cat_ground_stop_active() && !progStatus.cmd_on_start3.empty()) send_st_ex_command(progStatus.cmd_on_start3);
 	if (!cat_ground_stop_active() && !progStatus.cmd_on_start4.empty()) send_st_ex_command(progStatus.cmd_on_start4);
-	if (!cat_ground_stop_active() && progStatus.sync_clock && selrig->can_synch_clock)
-		Fl::add_timeout(0, synchronize);
+	if (!cat_ground_stop_active() && xcvr_online) {
+		clock_sync_suspended = false;
+		if (progStatus.sync_clock && selrig->can_synch_clock) {
+			Fl::remove_timeout(synchronize);
+			Fl::add_timeout(0, synchronize);
+		}
+	}
 }
 
 void TRACED(exit_commands)
@@ -5001,7 +5024,7 @@ void TRACED(exit_commands)
 	if (!progStatus.cmd_on_exit4.empty()) send_st_ex_command(progStatus.cmd_on_exit4);
 }
 
-void TRACED(close_UI)
+void TRACED(close_UI, bool restore)
 
 	{
 		guard_lock serial_lock( &mutex_xio, std::string(__func__) );
@@ -5011,7 +5034,7 @@ void TRACED(close_UI)
 	pthread_join(*serial_thread, NULL);
 
 // xcvr auto off
-	if (selrig->has_xcvr_auto_on_off && progStatus.xcvr_auto_off)
+	if (restore && selrig->has_xcvr_auto_on_off && progStatus.xcvr_auto_off)
 		selrig->set_xcvr_auto_off();
 
 	// close down the serial port
@@ -5043,30 +5066,49 @@ void TRACED(close_UI)
 	}
 }
 
-void TRACED(closeRig)
+static bool shutdown_restoration_enabled()
+{
+	return !disable_polling->value();
+}
+
+static void TRACED(close_rig, bool restore)
 
 	trace(1, "closeRig()");
+	suspend_clock_sync();
 
 	bool saved_bypass = bypass_serial_thread_loop;
 	bypass_serial_thread_loop = true;
 
-	if (selrig->io_class == TCI) {
-		restore_xcvr_vals();
-		selrig->shutdown();
-	}
-	else if (xcvr_online) {
-		restore_xcvr_vals();
-		selrig->shutdown();
+	if (selrig->io_class == TCI || xcvr_online) {
+		if (restore) {
+			restore_xcvr_vals();
+			selrig->shutdown();
+		} else {
+			trace(1, "Shutdown: CAT restoration suspended");
+			selrig->shutdown_without_restore();
+		}
 	}
 	xcvr_online = false;
 
 	bypass_serial_thread_loop = saved_bypass;
 }
 
+void closeRig()
+{
+	close_rig(shutdown_restoration_enabled());
+}
+
 void TRACED(cbExit)
 
 	if (cat_ground_stop_active()) {
 		return; // Protective dialog owns termination.
+	}
+
+	suspend_clock_sync();
+
+	const bool restore = shutdown_restoration_enabled();
+	if (!restore) {
+		bypass_serial_thread_loop = true;
 	}
 
 	// Drain XML-RPC requests before saving or restoring radio state.
@@ -5135,11 +5177,11 @@ void TRACED(cbExit)
 	progStatus.bandwidths = selrig->get_BANDWIDTHS();
 
 	progStatus.saveLastState();
-	closeRig();
+	close_rig(restore);
 
 	stop_cwio_thread();
 
-	close_UI();
+	close_UI(restore);
 
 }
 

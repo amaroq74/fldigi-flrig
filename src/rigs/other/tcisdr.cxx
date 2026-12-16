@@ -267,6 +267,11 @@ void RIG_TCI_SDR::shutdown()
 	tci_close();
 }
 
+void RIG_TCI_SDR::shutdown_without_restore()
+{
+	shutdown();
+}
+
 bool RIG_TCI_SDR::check()
 {
 	return tci_running();

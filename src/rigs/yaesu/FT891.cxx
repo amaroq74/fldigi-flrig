@@ -301,6 +301,11 @@ void RIG_FT891::shutdown() {
 			}
 		}
 	}
+	shutdown_without_restore();
+}
+
+void RIG_FT891::shutdown_without_restore()
+{
 	for (int i = 0; i < 4; i++) {
 		m_bfo_orig[i] = -1;
 	}

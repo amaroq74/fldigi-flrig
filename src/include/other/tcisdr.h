@@ -57,6 +57,7 @@ public:
 
 	void initialize();
 	void shutdown();
+	void shutdown_without_restore() override;
 
 	bool  check();
 

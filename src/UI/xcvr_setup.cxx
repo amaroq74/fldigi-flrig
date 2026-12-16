@@ -1967,7 +1967,7 @@ Fl_Group *createPOLLING(int X, int Y, int W, int H, const char *label)
 	disable_xmlrpc->value(0);
 
 	disable_polling = new Fl_Check_Button(X + 280, Y + 230, 18, 18, _("Disable Polling"));
-	disable_polling->tooltip(_("Use for testing ONLY!"));
+	disable_polling->tooltip(_("Suspend polling and shutdown restoration"));
 	disable_polling->value(0);
 
 	tabPOLLING->end();

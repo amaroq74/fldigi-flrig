@@ -324,6 +324,7 @@ public:
 	virtual void initialize();
 	virtual void post_initialize() {}
 	virtual void shutdown() {}
+	virtual void shutdown_without_restore() {}
 
 	virtual bool check() { return false; }
 
