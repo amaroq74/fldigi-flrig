@@ -6,7 +6,10 @@
 Additional control settings may be available depending on the transceiver
 being controlled.  These are in a drop-down area toggled by the arrow button
 to the left of the attenuator button on the small aspect ratio dialog view.
-These are the controls for the Yaesu FT-710.
+The following illustrations show controls for the Yaesu FT-710. The tabs
+and individual controls depend on model capabilities. A control absent or
+disabled for one radio may be available for another. The additional controls
+may also be presented in a separate dialog, as shown in \ref ui_form_factors.
 
 <br>
 <center>
@@ -31,7 +34,7 @@ frequency values outside of the ham band limits in the BSR for a given band.
 </center>
 The CW tab is pretty well self explanatory. Set the WPM as desired. Weight refers to 
 the ratio of Dit to Dash, but is not available on all rigs. What other controls are
- visable will depend on the rig being used.
+ visible will depend on the rig being used.
 
 <br>
 <center>
@@ -48,7 +51,7 @@ to receive while keying. QSK delay does the same thing during Full-breakin opera
 \image html ui/extras_vox.png ""
 </center>
 <b>Gain</b> refers to the sensitivity to your voice causing it to switch to transmit.
-<br><b>Anti</b> refers to the Anti-Vox function of reducing the sensitivy to speaker or other 
+<br><b>Anti</b> refers to the Anti-Vox function of reducing the sensitivity to speaker or other
 noises so the rig will not go into transmit unintentionally.
 <br><b>Delay</b> refers to the transmit-receive delay after cessation of speech.
 
@@ -58,11 +61,12 @@ noises so the rig will not go into transmit unintentionally.
 \image latex ui/extras_misc.png "" width=4.25in
 \image html ui/extras_misc.png ""
 </center>
-For those rigs with CAT controlled Power On/Off availabe set it as desired. Auto-on 
-activates when flrig is first started. Auto-off activates as flrig shuts down.
-If the computer has CAT controlled time setting available flrig can set the rig's 
-internal clock to the computer's time/date. This happens on the exact minute so you will see
-it showing the time until it has synchronized.
+For rigs supporting CAT-controlled power and clock settings, this tab
+provides automatic power-on, power-off and clock synchronization options.
+Automatic power-off is not attempted when shutdown restoration is omitted
+because CAT polling is suspended or the monitored link is offline.
+Automatic clock synchronization is suspended when communications are
+unavailable. See \ref restore_automatic for operating details.
 
 <br>
 <center>
@@ -71,8 +75,8 @@ it showing the time until it has synchronized.
 </center>
 The A, B, and C tabs are 3 sets of 16 entries that can be CAT commands to perform functions
 that flrig does not have coded for your radio. Things like setting audio output level or any other
-functions that can be CAT controled. Entries are setup via the flrig Config/Setup/Commands tab. 
-See Chapter 10, User-Defined Commands, in this document.
+functions that can be CAT controlled. Entries are setup via the flrig Config/Setup/Commands tab.
+See \ref user_defined_commands.
 
 \ref contents "Return to Contents"
 

@@ -3,9 +3,18 @@
 
 \tableofcontents
 
-Flrig accepts remote control via an XmlRpc socket interface.  fldigi uses this 
-access method for reading and writing transceiver parameters via flrig.  WSJT-X and
-several other third party programs also use this method.
+flrig provides an XML-RPC server for reading and changing transceiver
+parameters. fldigi uses this interface directly. WSJT-X, JS8Call and other
+applications may use it through Hamlib where supported by their installed
+versions. Only the flrig instance controlling the radio should own its CAT
+connection.
+
+Configure the server port in the Server tab. Clients on the same computer
+normally use 127.0.0.1 and that port. Clients on another computer use the
+server computer's network address and the same port. Use a trusted network
+or a secure VPN; do not expose the XML-RPC service directly to the Internet.
+The Disable XmlRpc Server control in the Poll tab inhibits many rig methods;
+it should not be treated as a network firewall.
 
 <center>
 \image latex config/server.png "Configure server" width=5.0in
@@ -14,106 +23,136 @@ several other third party programs also use this method.
 
 \section xmlrpc_commands  flrig XmlRpc Command Structures
 <pre>
-main.set_frequency        d:d  set current VFO in Hz
-main.get_version          s:n  returns version std::string
-rig.get_AB                s:n  returns vfo in use A or B
-rig.get_bw                A:n  return BW of current VFO
-rig.get_bws               A:n  return table of BW values
-rig.get_bwA               A:n  return BW of vfo A
-rig.get_bwB               A:n  return BW of vfo B
-rig.get_pbt               A:n  return passband tuning
-rig.get_pbt_inner         i:i  return passband inner
-rig.get_pbt_outer         i:i  return passband outer
-rig.get_info              s:n  return an info std::string
-rig.get_mode              s:n  return MODE of current VFO
-rig.get_modeA             s:n  return MODE of current VFO A
-rig.get_modeB             s:n  return MODE of current VFO B
-rig.get_modes             A:n  return table of MODE values
-rig.get_sideband          s:n  return sideband (U/L)
-rig.get_notch             i:n  return notch value
-rig.get_ptt               i:n  return PTT state
-rig.get_power             i:n  return power level control value
-rig.get_pwrmeter          s:n  return PWR out
-rig.get_pwrmeter_scale    s:n  return scale for power meter
-rig.get_pwrmax            s:n  return maximum power available
-rig.get_swrmeter          s:n  return SWR meter reading
-rig.get_SWR               s:n  return SWR value
-rig.get_smeter            s:n  return Smeter
-rig.get_DBM               s:n  return Smeter in dBm
-rig.get_Sunits            s:n  return Smeter in S units
-rig.get_split             i:n  return split state
-rig.get_update            s:n  return update to info
-rig.get_vfo               s:n  return current VFO in Hz
-rig.get_vfoA              s:n  return vfo A in Hz
-rig.get_vfoB              s:n  return vfo B in Hz
-rig.get_xcvr              s:n  returns name of transceiver
-rig.get_volume            i:n  returns volume control value
-rig.get_rfgain            i:n  returns rf gain control value
-rig.get_micgain           i:n  returns mic gain control value
-rig.set_AB                n:s  set VFO A/B
-rig.set_bw                i:i  set BW iaw BW table
-rig.set_bandwidth         i:i  set bandwidth to nearest requested value
-rig.set_BW                i:i  set L/U pair
-rig.set_pbt               i:A  set pbt inner/outer
-rig.set_pbt_inner         i:i  set pbt inner
-rig.set_pbt_outer         i:i  set pbt outer
-rig.set_frequency         d:d  set current VFO in Hz
-rig.set_mode              i:s  set MODE iaw MODE table
-rig.set_modeA             i:s  set MODE A iaw MODE table
-rig.set_modeB             i:s  set MODE B iaw MODE table
-rig.set_notch             n:i  set NOTCH value in Hz
-rig.set_power             n:i  set power control level, watts
-rig.set_ptt               n:i  set PTT 1/0 (on/off)
-rig.set_vfo               d:d  set current VFO in Hz
-rig.set_vfoA              d:d  set vfo A in Hz
-rig.set_vfoB              d:d  set vfo B in Hz
-rig.set_split             n:i  set split 1/0 (on/off)
-rig.set_volume            n:i  set volume control
-rig.set_rfgain            n:i  set rf gain control
-rig.set_micgain           n:i  set mic gain control
-rig.set_ptt_fast          n:i  deprecated; use set_ptt
-rig.set_vfoA_fast         d:d  deprecated; use set_vfoA
-rig.set_vfoB_fast         d:d  deprecated; use set_vfoB
-rig.set_verify_AB         n:s  set & verify VFO A/B
-rig.set_verify_bw         i:i  set & verify BW iaw BW table
-rig.set_verify_bandwidth  i:i  set & verify bandwidth to nearest requested value
-rig.set_verify_BW         i:i  set & verify L/U pair
-rig.set_verify_frequency  d:d  set & verify current VFO in Hz
-rig.set_verify_mode       i:s  set & verify MODE iaw MODE table
-rig.set_verify_modeA      i:s  set & verify MODE A iaw MODE table
-rig.set_verify_modeB      i:s  set & verify MODE B iaw MODE table
-rig.set_verify_notch      n:i  set & verify NOTCH value in Hz
-rig.set_verify_power      n:i  set & verify power control level, watts
-rig.set_verify_ptt        n:i  set & verify PTT 1/0 (on/off)
-rig.set_verify_vfoA       d:d  set & verify vfo A in Hz
-rig.set_verify_vfoB       d:d  set & verify vfo B in Hz
-rig.set_verify_split      n:i  set & verify split 1/0 (on/off)
-rig.set_verify_volume     n:i  set & verify volume control
-rig.set_verify_rfgain     n:i  set & verify rf gain control
-rig.set_verify_micgain    n:i  set & verify mic gain control
-rig.swap                  n:n  execute vfo swap
-rig.tune                  n:n  enable transceiver tune function
-rig.cat_string            s:s  execute CAT std::string
-rig.cat_priority          s:s  priority CAT std::string
-rig.shutdown              i:n  shutdown xcvr & flrig
-rig.cwio_set_wpm          n:i  set cwio WPM
-rig.cwio_text             i:s  send text via cwio interface
-rig.cwio_send             n:i  cwio transmit 1/0 (on/off)
-rig.fskio_text            i:s  send text via fskio interface
-rig.mod_vfoA              d:d  modify vfo A +/- NNN Hz
-rig.mod_vfoB              d:d  modify vfo B +/- NNN Hz
-rig.mod_vol               n:i  modify volume control +/- NNN %
-rig.mod_pwr               n:i  modify power control level +/- NNN watts
-rig.mod_rfg               n:i  modify rf gain by +/- NNN units
-rig.mod_cwio_wpm          n:i  modify cwio WPM by +/- NNN wpm
-rig.mod_bw                i:i  modify bandwidth +- to nearest new value
-rig.vfoA2B                n:n  set vfo B to vfo A freq/mode
-rig.freqA2B               n:n  set freq B to freq A
-rig.modeA2B               n:n  set mode B to mode A
-rig.cmd                   n:i  execute command button 1..24; 25..48(shift)
+main.set_frequency           d:d  set current VFO in Hz
+main.get_version             s:n  returns version std::string
+rig.get_AB                   s:n  returns vfo in use A or B
+rig.get_agc                  s:n  return AGC meter reading
+rig.get_bw                   A:n  return BW of current VFO
+rig.get_bws                  A:n  return table of BW values
+rig.get_bwA                  A:n  return BW of vfo A
+rig.get_bwB                  A:n  return BW of vfo B
+rig.get_pbt                  A:n  return passband tuning
+rig.get_pbt_inner            i:i  return passband inner
+rig.get_pbt_outer            i:i  return passband outer
+rig.get_info                 s:n  return an info std::string
+rig.get_mode                 s:n  return MODE of current VFO
+rig.get_modeA                s:n  return MODE of current VFO A
+rig.get_modeB                s:n  return MODE of current VFO B
+rig.get_modes                A:n  return table of MODE values
+rig.get_sideband             s:n  return sideband (U/L)
+rig.get_notch                i:n  return notch value
+rig.get_ptt                  i:n  return PTT state
+rig.get_power                i:n  return power level control value
+rig.get_pwrmeter             s:n  return PWR out
+rig.get_pwrmeter_scale       s:n  return scale for power meter
+rig.get_pwrmax               s:n  return maximum power available
+rig.get_swrmeter             s:n  return SWR meter reading
+rig.get_SWR                  s:n  return SWR value
+rig.get_smeter               s:n  return Smeter
+rig.get_DBM                  s:n  return Smeter in dBm
+rig.get_Sunits               s:n  return Smeter in S units
+rig.get_split                i:n  return split state
+rig.get_update               s:n  return update to info
+rig.get_vfo                  s:n  return current VFO in Hz
+rig.get_vfoA                 s:n  return vfo A in Hz
+rig.get_vfoB                 s:n  return vfo B in Hz
+rig.get_xcvr                 s:n  returns name of transceiver
+rig.get_volume               i:n  returns volume control value
+rig.get_rfgain               i:n  returns rf gain control value
+rig.get_micgain              i:n  returns mic gain control value
+rig.get_rtty_baud            i:n  returns RTTY baud
+rig.get_agc_label            s:n  return agc string descriptor
+rig.get_agc_labels           s:n  return agc string label list
+rig.get_an_label             s:n  return an string descriptor
+rig.get_an_labels            s:n  return an string label list
+rig.get_att_label            s:n  return att string descriptor
+rig.get_att_labels           s:n  return att string label list
+rig.get_nb_label             s:n  return nb string descriptor
+rig.get_nb_labels            s:n  return nb string label list
+rig.get_nr_label             s:n  return nr string descriptor
+rig.get_nr_labels            s:n  return nr string label list
+rig.get_pre_label            s:n  return pre string descriptor
+rig.get_pre_labels           s:n  return pre string label list
+rig.get_60M_label            s:n  return 60M string descriptor
+rig.get_60M_labels           s:n  return 60M string label list
+rig.incr_agc                 s:n  increment agc value, return new value
+rig.set_AB                   n:s  set VFO A/B
+rig.set_bw                   i:i  set BW iaw BW table
+rig.set_bandwidth            i:i  set bandwidth to nearest requested value
+rig.set_BW                   i:i  set L/U pair
+rig.set_pbt                  i:A  set pbt inner/outer
+rig.set_pbt_inner            i:i  set pbt inner
+rig.set_pbt_outer            i:i  set pbt outer
+rig.set_frequency            d:d  set current VFO in Hz
+rig.set_mode                 i:s  set MODE iaw MODE table
+rig.set_modeA                i:s  set MODE A iaw MODE table
+rig.set_modeB                i:s  set MODE B iaw MODE table
+rig.set_notch                n:i  set NOTCH value in Hz
+rig.set_power                n:i  set power control level, watts
+rig.set_ptt                  n:i  set PTT 1/0 (on/off)
+rig.set_vfo                  d:d  set current VFO in Hz
+rig.set_vfoA                 d:d  set vfo A in Hz
+rig.set_vfoB                 d:d  set vfo B in Hz
+rig.set_split                n:i  set split 1/0 (on/off)
+rig.set_volume               n:i  set volume control
+rig.set_rfgain               n:i  set rf gain control
+rig.set_micgain              n:i  set mic gain control
+rig.set_ptt_fast             n:i  deprecated; use set_ptt
+rig.set_vfoA_fast            d:d  deprecated; use set_vfoA
+rig.set_vfoB_fast            d:d  deprecated; use set_vfoB
+rig.set_verify_AB            n:s  set & verify VFO A/B
+rig.set_verify_bw            i:i  set & verify BW iaw BW table
+rig.set_verify_bandwidth     i:i  set & verify bandwidth to nearest requested value
+rig.set_verify_BW            i:i  set & verify L/U pair
+rig.set_verify_frequency     d:d  set & verify current VFO in Hz
+rig.set_verify_mode          i:s  set & verify MODE iaw MODE table
+rig.set_verify_modeA         i:s  set & verify MODE A iaw MODE table
+rig.set_verify_modeB         i:s  set & verify MODE B iaw MODE table
+rig.set_verify_notch         n:i  set & verify NOTCH value in Hz
+rig.set_verify_power         n:i  set & verify power control level, watts
+rig.set_verify_ptt           n:i  set & verify PTT 1/0 (on/off)
+rig.set_verify_vfo           d:d  set & verify current vfo in Hz
+rig.set_verify_vfoA          d:d  set & verify vfo A in Hz
+rig.set_verify_vfoB          d:d  set & verify vfo B in Hz
+rig.set_verify_split         n:i  set & verify split 1/0 (on/off)
+rig.set_verify_volume        n:i  set & verify volume control
+rig.set_verify_rfgain        n:i  set & verify rf gain control
+rig.set_verify_micgain       n:i  set & verify mic gain control
+rig.swap                     n:n  execute vfo swap
+rig.tune                     n:n  enable transceiver tune function
+rig.cat_string               s:s  execute CAT std::string
+rig.cat_priority             s:s  priority CAT std::string
+rig.shutdown                 i:n  shutdown xcvr & flrig
+rig.cwio_set_wpm             n:i  set cwio WPM
+rig.cwio_text                i:s  send text via cwio interface
+rig.cwio_send                n:i  cwio transmit 1/0 (on/off)
+rig.cwio_key                 n:i  cwio key 1/0 (dwn/up)
+rig.fskio_text               i:s  send text via fskio interface
+rig.get_fsk_stopbits         i:n  read FSK stop bits
+rig.get_fsk_idles            i:n  read FSK idle
+rig.get_fsk_baud             i:n  read FSK baud rate
+rig.mod_vfoA                 d:d  modify vfo A +/- NNN Hz
+rig.mod_vfoB                 d:d  modify vfo B +/- NNN Hz
+rig.mod_vol                  n:i  modify volume control +/- NNN %
+rig.mod_pwr                  n:i  modify power control level +/- NNN watts
+rig.mod_rfg                  n:i  modify rf gain by +/- NNN units
+rig.mod_cwio_wpm             n:i  modify cwio WPM by +/- NNN wpm
+rig.mod_bw                   i:i  modify bandwidth +- to nearest new value
+rig.vfoA2B                   n:n  set vfo B to vfo A freq/mode
+rig.freqA2B                  n:n  set freq B to freq A
+rig.modeA2B                  n:n  set mode B to mode A
+rig.set_aging                n:i  set allowable msecs before read data invalid
+rig.get_aging                i:n  get allowable msecs before read data invalid
+rig.cmd                      n:i  execute command button 1..24; 25..48(shift)
 </pre>
 
-The xmlrpc command structure can be accessed using the menu item help/xml-help.
+The list above reproduces the server's advertised method descriptions.
+Signatures use return type followed by argument type: n denotes no value,
+i integer, d double, s string and A array. These are descriptive metadata,
+not a guarantee of a particular result for every model or failure condition.
+Clients can obtain the advertised list using rig.list_methods, which returns
+an array of structures containing name, signature and help. The list is
+also available from the Help/XML-help menu.
 <center>
 \image latex ui/xmlrpc-help.png "" width=4.0in
 \image html ui/xmlrpc-help.png ""
@@ -130,32 +169,69 @@ configuration dialog to <i>rig control / flrig </i>
 \image html  fldigi-flrig.png ""
 
 Deselect all other rig control methods and enable fldigi as an flrig client.
-Xmlrpc is used via a local socket device for
-the two programs to communicate.  flrig acts as the server and fldigi the
-client.  There is no requirement for start / stop ordering of the programs.
+XML-RPC uses a TCP connection between the two programs. flrig acts as the
+server and fldigi as the client. There is no required application start order,
+but initialize the transceiver and verify its state before transmitting.
 
-FLRIG sends rig configuration data to FLDIGI when the two programs initially
-recognize each other.  This data is used to populate the rig name, the
-available modes and the available bandwidths.
+fldigi obtains the rig name, available modes and bandwidths from flrig.
+Changes made at the radio, flrig or a client can be reflected in the other
+applications as communications and polling permit.
 
-After this initial communications the operator can set the paired controls
-from either FLDIGI or FLRIG.  The two programs will remain synchronized.  The
-data from the computer to the transceiver is always from FLRIG.
+\section xmlrpc_shared_state Multiple clients and operating values
 
-Flrig can service multiple xmlrpc clients.  Changes either at the transceiver, flrig,
-or one of the clients will quickly be reflected at the other entities.
+flrig can service multiple XML-RPC clients. Access to the CAT connection is
+serialized, but this does not arbitrate competing operator requests. Coordinate
+frequency, mode and transmission changes between applications. Polling and
+client requests share the same communications link; excessive request rates
+can increase response latency.
+
+A returned value may represent previously acquired state. In particular,
+rig.get_bw, rig.get_bwA and rig.get_bwB return bandwidth labels for the active
+or specified VFO. A stale active-VFO bandwidth may be refreshed from the radio;
+an inactive-VFO query uses stored state without selecting that VFO. The result
+contains two strings, with the second empty for a single bandwidth label.
+Unsupported or unavailable bandwidth may be reported as NONE and an empty
+string.
+
+rig.set_bw uses a bandwidth table index or encoded filter pair, whereas
+rig.set_bandwidth selects the nearest numerical bandwidth in the current
+table. The available choices depend on the radio and mode. The relative
+frequency methods rig.mod_vfoA and rig.mod_vfoB accept nonzero offsets from
+-10000 to +10000 Hz and operate on the stored VFO frequency.
+
+\section xmlrpc_ptt Transmission requests and communications loss
+
+rig.set_ptt requests transmit (1) or receive (0) and checks the resulting
+PTT state. rig.set_verify_ptt also checks state after requesting a change.
+The state source depends on the configured PTT method and radio capabilities;
+it may be a hardware line or software state rather than an independent radio
+readback. An XML-RPC reply is not proof of RF output or of cessation of RF.
+During protective shutdown rig.get_ptt returns -1 (unknown).
+
+For monitored CAT links, new normal PTT and tune requests are inhibited when
+communications are unavailable or recovery is in progress. Other methods may
+return stored values, defaults or rejection results, or attempt CAT access.
+A working XML-RPC connection does not establish that the radio is online.
+Do not retry transmission automatically after a communications fault. Verify
+the radio is in receive, follow the operator recovery procedure and check the
+radio state before resuming operation. See \ref cat_communications and
+\ref transceiver_protection.
+
+Raw CAT commands and independent keying facilities are not a substitute for
+these protections. Coordinate CW and FSK keying with other clients and provide
+an independent means of stopping transmission.
 
 \section Disable Mode Changes
 
 There are times when you do not want an external application to command transceiver mode
 changes.  An example would be when operating RTTY and an external cluster client sends
 correct frequency change data but erroneously sends a mode change to USB or USB-D.  That
-might occur when the external application wronly assumes that the combination fo fldigi
+might occur when the external application wrongly assumes that the combination of fldigi
 and flrig are NOT operating FSK.  The current version of LOG4OM might do that if it's
 band plan is incorrectly configured for digital/TTY.
 
-\image latex server.png "" width=5in
-\image html  server.png ""
+\image latex config/server.png "" width=5in
+\image html  config/server.png ""
 
 Enable the "Ignore xmlrpc mode changes" to insure that LOG4OM or any other xmlrpc client
 does not change the transceiver when that is not desired.

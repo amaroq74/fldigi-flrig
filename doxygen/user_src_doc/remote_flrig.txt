@@ -3,10 +3,11 @@
 
 \section remote_server Remote Flrig Server
 
-flrig's xmlrpc server interface is always executing.  If the computer that is
-connected to the transceiver is on a local area network then another computer
-may access that instance of flrig via the xmlrpc interface.  This is an instance
-of my FT-710 being controlled on a computer whose network address name is "tk7"
+A flrig instance at the radio site can serve XML-RPC clients on other
+computers. Initialize the radio locally and verify normal operation first.
+Configure the server port and ensure that the required network connection is
+permitted on the trusted network. The example shows an FT-710 controlled on
+a computer whose network address name is "tk7".
 
 <center>
 \image latex server_main_dialog.png "flrig server" width=4.0in
@@ -41,12 +42,42 @@ connect to the external xmlrpc server.
 </center>
 
 The Xcvr tab is then configured to use the xmlrpc interface by selecting "xml_client" in lieu of a
-serial port inteface, and pressing the Init button.
+serial port interface, and pressing the Init button.
 
 <center>
 \image latex client_configure_xcvr.png "select xml_client" width=5.0in
 \image html client_configure_xcvr.png "select xml_client"
 </center>
+
+\section remote_serial Remote serial CAT connection
+
+A different arrangement places flrig at the operator site and connects it to
+a serial-to-network bridge at the radio site, such as SOCAT. Configure the
+TCPIP & TCI tab with the bridge address and port, and select the appropriate
+radio and CAT settings. The bridge carries the radio's CAT protocol, not
+XML-RPC. Match the serial settings at the bridge to the radio. Do not open
+the same radio serial port from another application.
+
+In this arrangement flrig at the operator site owns the CAT transactions.
+In the XML-RPC client arrangement, flrig at the radio site owns them. See
+\ref xmlrpc_server and \ref introduction for the distinction.
+
+\section remote_safety Remote operation and recovery
+
+Use a trusted LAN or a secure VPN for remote operation. Do not expose raw
+CAT or XML-RPC ports directly to the public Internet. Neither arrangement
+provides audio transport; arrange audio separately if required.
+
+A network connection can fail independently of the radio CAT connection.
+The XML-RPC client does not provide the same direct-radio link monitoring as
+the server. For monitored radios, observe the CAT status at the controlling
+flrig instance and perform recovery there. A connected client is not evidence
+that the radio is responding. See \ref cat_communications.
+
+Provide an independent means of stopping transmission and verifying receive
+at the radio site. Do not depend on a failed network connection to unkey the
+radio. After a fault, verify the radio state and restore communications before
+resuming transmission. See \ref transceiver_protection.
 
 \ref contents "Return to Contents"
 

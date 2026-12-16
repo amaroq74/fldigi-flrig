@@ -3,20 +3,76 @@
 
 \tableofcontents
 
-Flrig will read various transceiver parameters and restore them upon closing.
-The next image shows the available read/restore parameters for the Icom 7200.  If
-a parameter is not available (or coded) it will be disabled and grayed out.  Check
-each parameter that you want to read and restore.  Reading and restoring transceiver
-parameters takes time, especially on older transceivers with low baud rate serial
-i/o.  Check "Use xcvr data" i\If you want flrig to NOT change the transceiver operating state
-when it begins execution.
+\section restore_selection Selecting operating parameters
+
+The Restore tab selects transceiver parameters to be read and restored during
+normal operation of flrig. The illustration shows the controls for an IC-7200.
+Available parameters depend on the selected transceiver; unavailable controls
+are disabled and grayed out.
 
 <center>
 \image latex config/restore.png "Restoring transceiver Status" width=4.9in
 \image html config/restore.png "Restoring transceiver Status"
 </center>
 
+Select the parameters whose initial values should be restored when flrig closes
+normally. Examples include frequency, mode, bandwidth, power and gain settings.
+Reading and restoring these values takes time, particularly on older radios
+with low serial baud rates.
+
+\section restore_start Initialization and Use xcvr data
+
+Use xcvr data selects the transceiver's operating values in preference to
+saved flrig operating values for the applicable controls during initialization.
+It is not a read-only mode: initialization can still send CAT commands and
+configure model-specific functions.
+
+The values captured for restoration are distinct from the operating preferences
+saved by flrig for a subsequent session. Review both the Restore selections
+and Use xcvr data before initializing a radio.
+
+\section restore_normal Normal shutdown
+
+Return the transceiver to receive before closing flrig. Keep the radio powered
+and its CAT connection available until flrig has completed shutdown.
+
+During normal shutdown flrig stops normal polling and clock synchronization,
+restores the selected initial radio values, sends configured exit commands,
+and performs model-specific shutdown operations. Automatic radio power off,
+if supported and enabled, follows restoration. The Closing progress display
+may remain visible while these operations complete.
+
+\section restore_unavailable Shutdown without CAT restoration
+
+When polling is manually disabled or the monitored CAT link is unavailable,
+flrig omits CAT shutdown restoration and automatic radio power off. Configured
+exit commands are also omitted because they are part of the restoration path.
+Local configuration saving and applicable local cleanup are separate from
+restoring radio settings. Saved operating values may be stale if polling was
+suspended or communications were lost.
+
+The operator must arrange any necessary restoration or power off at the radio.
+Do not assume that closing flrig returns the transceiver to its initial state.
+See \ref cat_exit for loss of communications and \ref transceiver_protection
+for protective shutdown during a safety-related CAT fault.
+
+\section restore_automatic Automatic power, clock and user commands
+
+On supported models, automatic radio power on can be selected for initialization
+and automatic power off for normal shutdown. These options depend on the radio
+and its interface; they cannot replace a means of manually controlling power.
+
+Clock synchronization is available on supported models when enabled. It is
+suspended during shutdown and monitored CAT link loss, and resumes following
+successful recovery if configured.
+
+User-defined startup commands are sent during normal initialization. They are
+not replayed during operator-initiated recovery from the monitored OFFLINE
+state. Exit commands are sent as part of normal restoration, not when that
+restoration is omitted. Review these commands for unintended changes to the
+radio, particularly commands affecting transmission. See
+\ref user_defined_commands.
+
 \ref contents "Return to Contents"
 
 */
-

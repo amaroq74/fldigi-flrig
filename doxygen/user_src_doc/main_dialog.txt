@@ -3,6 +3,29 @@
 
 \tableofcontents
 
+\section main_status Main dialog and communications status
+
+<center>
+\image latex cat-online.png "Main dialog with monitored CAT link online" width=3.6in
+\image html cat-online.png "Main dialog with monitored CAT link online"
+</center>
+
+The main dialog combines VFO frequency, mode and bandwidth controls,
+meters, transmission controls and model-dependent operating adjustments.
+The available controls depend on the selected transceiver and interface
+layout. See \ref ui_form_factors and \ref additional_controls.
+
+The circular indicator at the right of the main menu reports CAT status.
+Hover over it for a description. Green indicates a monitored online link;
+yellow indicates verification in progress; red indicates offline or
+protective shutdown; blue indicates recovery initialization; gray indicates
+inactive or unmonitored operation. See \ref cat_communications for the
+meaning and scope of each state.
+
+Displayed values are not necessarily current when polling is suspended or
+communications are lost. Do not interpret a displayed frequency or meter
+reading as confirmation of the actual transceiver state.
+
 \section sFrequencyControls Frequency Controls
 
 <center>
@@ -91,7 +114,7 @@ For example, if the rig's resolution is 1 Hz, D0's range is 0-9 Hz.
 </center>
 
 All of the foregoing change techniques result in immediate changes to the
-frequency of a controlled rig.
+frequency of a controlled rig when communications are operating normally.
 
 There are two additional ways to set the frequency when the control has focus:
 <B>PASTE from clipboard</B> and <B>direct keyboard entry</B>.
@@ -163,13 +186,16 @@ PTT can be activated at FLRIG or using the T/R button on FLDIGI.  FLDIGI
 also engages the PTT via the macro \<TX\> \<RX\> tags.  When operating digital
 modes with FLDIGI you should use the PTT from FLDIGI.
 
-\section dialog_resize Reszing Dialog
+New PTT and tune requests through the normal controls are inhibited when
+the monitored CAT link is offline or recovering, or protective shutdown
+is active. This does not prevent independent hardware keying. Verify the
+radio is in receive before resuming operation. See \ref transceiver_protection.
 
-Dialog resizing (scaling) is supported on all distribution platforms beginning with
-version 2.0.19.  This is a direct result of a change to the user interface library, 
-Fast Light Tool Kit, to Fltk 1.4.4.  The Fltk initialization code attempts to
-make the user experience the same display size on all video hardware.  It is successful most
-of the time, but the code often produces a smaller than useful dialog size. The flrig main 
+\section dialog_resize Resizing Dialog
+
+The Fltk initialization code attempts to make the user experience the same 
+display size on all video hardware.  It is successful most of the time, but 
+the code often produces a smaller than useful dialog size. The flrig main 
 and support dialogs can be scaled from 50% to 300% of the default size.  
 
 Dialog scaling is accomplished using these key combinations:

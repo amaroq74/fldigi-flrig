@@ -81,8 +81,8 @@ Applications such as JS8Call, WSJT-X and FreeDV can use the flrig interface
 through Hamlib where supported by their installed versions.
 
 <center>
-\image latex server.png "Sharing one CAT connection" width=5.8in
-\image html server.png "Sharing one CAT connection"
+\image latex cat-server-diagram.png "Sharing one CAT connection" width=5.8in
+\image html cat-server-diagram.png "Sharing one CAT connection"
 </center>
 
 Select flrig as the rig control service in the client rather than opening the

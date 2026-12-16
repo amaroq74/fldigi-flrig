@@ -10,7 +10,7 @@ Select the transceiver with the "Config / Setup / Transceiver" menu item.
 \image html menus/config-setup-menu.png ""
 </center>
 
-Each of the menu items will open the configuration dialog to the respecive tab:
+Each of the menu items will open the configuration dialog to the respective tab:
 <ul>
 	<li><b>Transceiver</b> - select transceiver and configure serial i/o parameters</li>
 	<li><b>TCPIP - TCI</b> - configure interface to a remote tcpip/serial controlled transceiver</li>
@@ -43,6 +43,28 @@ your particular h/w.
 
 If required by the hardware interface, set either RTS or DTR to +12 if interface
 power is derived from the serial port.
+
+<br>
+\subsection setup_initialize Initialize the transceiver
+
+Before selecting Init:
+
+- Select the exact transceiver model and the CAT serial port or network endpoint.
+- Match the radio's baud rate, stop bits and handshaking to the interface.
+- For Icom radios, disable CI-V Transceive in the radio menu.
+- Select the appropriate PTT method and ensure that the radio is in receive.
+- Apply power and allow the radio to complete its own initialization.
+
+Select Init in the Transceiver configuration tab and wait for the initialization
+progress display to finish. Check the displayed frequency and mode against the
+radio before enabling transmission or connecting a client application.
+
+The Restore tab determines which operating values are retained or restored;
+see \ref restore_save_settings. Initialization may change radio settings.
+
+For the monitored IC-7100 and FT-891, recovery after a CAT communications
+failure requires an operator-initiated Init. It is not an automatic reconnect.
+See \ref cat_recovery for the recovery procedure and status indications.
 
 <br>
 \subsection ssPTT Configure PTT
@@ -287,15 +309,34 @@ that feature. To activate it just set the desired power level and check the enab
 <br>
 \subsection ssPOLLING Configure Polling
 <center>
-\image latex config/polling.png "I/O Ports - Polling" width=4.9in
-\image html config/polling.png "I/O Ports - Polling"
+\image latex cat-poll-online.png "I/O Ports - Polling (IC-7100)" width=4.9in
+\image html cat-poll-online.png "I/O Ports - Polling (IC-7100)"
 </center>
 
-Providing your transceiver supports the various meters and controls, you
-can elect to poll these every time the poll cycle occurs.  Polling a value
-causes FLRIG to follow as well as control a particular transceiver function
-or control.  The polling cycle will slow down as you elect to poll more and
-more values.
+Polling allows flrig to follow changes made at the transceiver. Select the
+parameters and polling intervals appropriate to the station. The available
+controls and meters depend on the selected model. Unsupported functions are
+not polled merely because a polling preference is enabled.
+
+Each additional CAT request consumes time on the link. A short polling interval
+cannot make a slow transceiver respond faster. Enable the readings needed for
+operation rather than every possible reading, particularly on slow serial links.
+
+\subsection setup_suspend Manual suspension of polling
+
+The Disable Polling checkbox suspends normal serial polling. Displayed values
+may no longer reflect the radio. This option is distinct from automatic loss of
+communications detection and is not a transmitter interlock or a prohibition
+of all CAT commands. Disable XmlRpc Server is a separate control.
+
+If flrig is closed while polling is disabled, CAT shutdown restoration,
+configured exit commands and automatic radio power off are omitted. Arrange
+any necessary radio shutdown manually. See \ref restore_save_settings.
+
+Clear Disable Polling to resume normal polling when communications are
+available. If the monitored link is OFFLINE, use the recovery procedure in
+\ref cat_recovery instead. The status indicator is described in
+\ref cat_indicators.
 
 <br>
 \section sFileStores Config Data Files

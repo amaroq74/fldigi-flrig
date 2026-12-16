@@ -8,9 +8,9 @@
 Several debugging tools are available in flrig, including the ability to observe code
 execution in various parts of the program.
 <br><br>
-The event log is opened from the "Help/Events" menu item.  It allows you to view the
-serial and xmlrpc data exchanges between FLRIG, FLDIGI, xmlrpc transactions,
-and the transceiver.
+The event log is opened from the "Help/Events" menu item. It displays
+program messages, including communications diagnostics. The amount of
+information depends on the selected logging level.
 <center>
 \image latex debugging/flrig-event-log.png "Event Log" width=6.5in
 \image html debugging/flrig-event-log.png "Event Log"
@@ -18,9 +18,10 @@ and the transceiver.
 
 \section sTraceLog Tracing Program Execution
 
-The trace tool sends time annotated data to
-both a viewing dialog and a file named "trace.txt" which is written to the flrig files
-folder.  The trace tool is very useful to the programmer developing a 3rd party application
+The trace tool displays time-annotated data in a viewing dialog. Enable
+Record in that dialog to save trace output to trace.txt in the active
+flrig configuration folder. Pause suspends the display, not file
+recording. Clear clears the displayed text, not the recorded file.  The trace tool is very useful to the programmer developing a 3rd party application
 using the flrig xmlrpc server.  It may also be used at the request of a support person
 assisting the user with transceiver connection or data stream issues.
 <center>
@@ -33,13 +34,122 @@ assisting the user with transceiver connection or data stream issues.
 <li> Trace rig class code - execution points within a specific transceiver class (not for all).</li>
 <li> Trace xml_server code - execution points within the xmlrpc interface code for i/o to/from fldigi.</li>
 <li> Trace xmlrpcpp code - sent and received xmlrpc data packets<br>
-six levels of detail 0 ... 5 can be specified.</li>
+levels 0 (off) through 4 (maximum depth) can be specified.</li>
+<li> Trace rig class get/set code - reading and changing radio settings.</li>
+<li> Trace serial code - serial input and output.</li>
+<li> Trace guard lock - internal thread synchronization.</li>
+<li> Trace start/stop code - initialization and shutdown operations.</li>
 </ul>
 <br>
 <center>
 \image latex debugging/trace-dialog.png "Example showing support code trace" width=5.0in
 \image html  debugging/trace-dialog.png "Example showing support code trace"
 </center>
+
+\section diagnostic_files Diagnostic files
+
+Diagnostic files are located in the active configuration folder, normally
+flrig.files under the Windows user home directory, or .flrig under the
+Linux or macOS home directory. An existing flrig.files folder may also
+be used on Unix-like systems. The --config-dir option selects a different
+folder; see \ref initial_setup for configuration information.
+
+| File | Contents |
+| --- | --- |
+| debug_log.txt | Event messages and diagnostic information at the selected debug level. |
+| trace.txt | Recorded output from the enabled trace categories. |
+| fatal_lock.log | Internal lock failure and owner information, if a failure occurs. |
+
+At startup flrig rotates debug_log.txt and trace.txt, retaining up to five
+previous copies with suffixes .1 through .5. The .1 copy is the most recent
+previous session. Save the relevant files before restarting repeatedly.
+The fatal_lock.log file is appended to independently of trace recording;
+its entries include UTC timestamps. It may contain failures from earlier
+sessions. Its absence is normal when no lock failure has been recorded.
+
+\section diagnostic_capture Collecting a serial trace
+
+For a communications problem, enable Trace serial code in the trace
+configuration dialog, open the trace viewer and enable Record. For problems
+that occur during initialization or shutdown, it is useful to start flrig
+with recording already enabled. For example, from a Linux terminal:
+
+\verbatim
+flrig --trace serial --trace-record --debug-level 4
+\endverbatim
+
+To use a separate, already configured test station directory, specify its
+absolute pathname, for example:
+
+\verbatim
+flrig --config-dir /home/operator/ic7100 --trace serial --trace-record --debug-level 4
+\endverbatim
+
+Substitute the actual configuration directory. A different directory may
+have different radio and port settings. Do not run two independent CAT
+controllers on the same serial port.
+
+The --debug-level option selects 0 (quiet), 1 (error), 2 (warning),
+3 (information), or 4 (debug). The --trace option selects a trace category:
+rig, get, set, serial, xml, rpc or tci. The --trace-record option enables
+file recording; it does not by itself select a trace category.
+Use flrig --help to display the available command-line options.
+
+Reproduce the problem only when safe to do so. Return the radio to receive
+and verify its state independently if communications are lost. Follow
+\ref cat_communications and \ref transceiver_protection rather than
+continuing a test during a protective shutdown.
+
+Detailed logging can produce large files and affect timing. Disable the
+extra tracing and restore the usual logging level after the test.
+
+\section diagnostic_outcomes CAT transaction outcomes
+
+Some CAT transaction routines report a diagnostic classification at debug
+level 4. An example from an IC-7100 simulator session is:
+
+\verbatim
+CAT outcome: get vfo B; response-candidate; 1 msec; 11 bytes
+\endverbatim
+
+The fields identify the operation, classification, elapsed time and byte
+count. The classification describes the observed transaction, not an
+independent measurement of the radio state.
+
+| Classification | Interpretation |
+| --- | --- |
+| response-candidate | A possible reply was received; command-specific validation may still be required. |
+| rejection | A recognizable negative acknowledgement was received. |
+| timeout | The expected response did not arrive within the allowed time. |
+| incomplete | Received data did not constitute the expected complete response. |
+| echo-or-identical | Received data appeared to be an echo or identical to the request. |
+| collision | Data was classified as a communications collision. |
+| transport-closed | The communications transport was unavailable or closed. |
+| unclassified | No more specific classification was assigned. |
+
+Not every transceiver method produces these classifications. A rejection
+is not necessarily a lost link, and a response-candidate is not proof that
+an operation succeeded. Interpret the classifications together with the
+serial trace and the observed radio behavior.
+
+\section diagnostic_report Reporting a problem
+
+Include the following information when requesting assistance:
+
+- flrig version, operating system and exact transceiver model.
+- Radio firmware version, if known, and CAT interface type.
+- Serial port settings or network connection details, polling interval,
+  PTT method and, for Icom radios, CI-V Transceive setting.
+- Other applications connected to flrig and the sequence of operator actions.
+- Expected behavior, actual behavior, and whether the radio was in RX or TX.
+- Approximate time of the problem, time zone, status indicator and any
+  announcement displayed.
+- Matching debug_log.txt and trace.txt files, including initialization
+  and shutdown when relevant, and fatal_lock.log if present.
+
+Copy the files from the configuration folder used for the test. Compress
+large text logs before sending them. Review logs for personal information,
+network addresses and other sensitive station details before sharing them.
 
 \ref contents "Return to Contents"
 

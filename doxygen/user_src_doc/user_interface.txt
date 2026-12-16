@@ -22,12 +22,16 @@
 </center>
 <br>
 
+The separate meters dialog provides a view of transceiver-reported meter
+values. Available readings depend on the radio and its CAT capabilities;
+not all models report SWR, ALC, supply voltage or current. Meter readings
+are not independent measurements and may remain stale when polling stops.
+
 You can control the behavior of both the average and peak values of the
 S-meter and Power out meters.  Setting the controls to 1 for both average
 and peak will simply display the latest value available from the
 transceiver.  The average setting results in the display showing the
-average of the last N readings.  The peak value will display the average
-peak value over the last M readings.
+average of the last N readings.  The peak indicator displays the maximum of the last M averaged samples.
 <br>
 
 <center>
@@ -37,11 +41,12 @@ peak value over the last M readings.
 <br>
 
 Right click on the main dialog power meter scale to open up this selection
-dialog.  Each of the 4 scales and the "Auto scaled" box are buttons.  Press
-the one you want to use.  Auto-scaling adjusts the meter scale to the
+dialog.  The fixed scales are 5, 10, 15, 20, 25, 50, 100 and 200 watts, plus a
+200 watt logarithmic scale. Select a fixed scale or "Auto scaled".  Auto-scaling adjusts the meter scale to the
 smallest scale consistent with the current measured peak power.  If that
 power is fluctuating near the transistion point between two scales you
-might want to fix the scale to either the larger or smaller.
+might want to fix the scale to either the larger or smaller. The scale
+selection changes the display, not the commanded transmitter power.
 <br>
 
 \subsection ssSliders Slider sizing
