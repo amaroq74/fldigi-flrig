@@ -1,0 +1,162 @@
+/**
+\page cat_communications CAT Communications Management
+
+\tableofcontents
+
+\section cat_polling Understanding CAT communications
+
+As described in \ref introduction, flrig periodically requests operating
+parameters from the transceiver. Successful polling keeps the displayed
+values current. A serial port being open does not by itself establish that
+the transceiver is responding.
+
+Automatic receive-mode link monitoring and operator-initiated recovery
+are currently implemented for the IC-7100 and FT-891 when directly controlled
+by flrig (not an XML-RPC proxy rig). Other transceivers may not provide
+this monitoring. The indicators described below distinguish these cases.
+
+\section cat_indicators Communications status indicators
+
+The circular indicator at the right of the main menu shows the CAT status.
+The Poll tab of the configuration dialog shows the same indicator with a
+text description. Hover over the main indicator to display its description.
+
+<center>
+\image latex cat-online.png "Main dialog - ONLINE" width=3.6in
+\image html cat-online.png "Main dialog - ONLINE"
+</center>
+<center>
+\image latex cat-poll-online.png "Poll tab - ONLINE" width=5.6in
+\image html cat-poll-online.png "Poll tab - ONLINE"
+</center>
+
+<table>
+<tr><th>Color</th><th>Status</th><th>Meaning</th></tr>
+<tr><td>Green</td><td>ONLINE</td><td>Monitored CAT link operating normally.</td></tr>
+<tr><td>Yellow</td><td>SUSPECT</td><td>Communications are being verified after a failure.</td></tr>
+<tr><td>Red</td><td>OFFLINE</td><td>Polling suspended; operator action required.</td></tr>
+<tr><td>Blue</td><td>INITIALIZING</td><td>Recovery initialization in progress.</td></tr>
+<tr><td>Gray</td><td>Inactive or unmonitored</td><td>Not initialized, polling manually suspended, or monitoring not enabled for this rig.</td></tr>
+</table>
+
+Red is also used for protective shutdown. Read the status text or
+announcement to distinguish that condition from OFFLINE. The initialization
+progress dialog may obscure the blue indicator. A gray indicator does not
+necessarily mean that communications have failed.
+
+\section cat_states Communications state transitions
+
+<center>
+\image latex cat-state-diagram.png "Receive-mode CAT monitoring and recovery" width=5.8in
+\image html cat-state-diagram.png "Receive-mode CAT monitoring and recovery" width=700px
+</center>
+
+This diagram shows the monitored receive-mode recovery sequence. Manual
+polling suspension, unmonitored radios and protective shutdown are separate
+conditions, not additional steps in this sequence.
+
+\section cat_verification Detection and verification
+
+A failed polling transaction can be caused by a temporary interruption,
+a disconnected cable or loss of transceiver power. flrig interrupts the
+current polling cycle and enters SUSPECT. It then checks communications
+using a frequency read. If the link responds, normal polling resumes.
+If verification fails, flrig enters OFFLINE.
+
+A recognizable command rejection (NAK) is evidence that the radio is
+responding, even though the requested operation was not accepted. A rejected
+command does not by itself establish loss of communications.
+
+<center>
+\image latex cat-offline.png "Main dialog - OFFLINE" width=3.6in
+\image html cat-offline.png "Main dialog - OFFLINE"
+</center>
+<center>
+\image latex cat-tooltip.png "OFFLINE indicator tooltip" width=6.0in
+\image html cat-tooltip.png "OFFLINE indicator tooltip"
+</center>
+<center>
+\image latex cat-poll-offline.png "Poll tab - OFFLINE" width=5.6in
+\image html cat-poll-offline.png "Poll tab - OFFLINE"
+</center>
+
+While OFFLINE, normal polling and automatic clock synchronization are
+suspended. Displayed frequencies, meter readings and other settings may
+be stale. New PTT and tune requests through the normal controls are
+inhibited. This is not a blanket lockout of every CAT command or of
+independent hardware keying. Do not attempt to operate the transmitter
+until communications have been restored and the radio state verified.
+
+\section cat_announcement Loss of communications announcement
+
+<center>
+\image latex cat-announcement.png "Transceiver communications lost" width=6.0in
+\image html cat-announcement.png "Transceiver communications lost"
+</center>
+
+The announcement offers two choices:
+
+- <b>Init</b> - attempt to restore communications and initialize the radio.
+- <b>OK</b> - dismiss the announcement without restoring communications.
+
+OK is the default button. Closing the announcement with the window close
+button also dismisses it. Neither action clears the OFFLINE condition.
+Restoring radio power alone does not restart polling. No automatic
+reconnection is attempted after the link has entered OFFLINE.
+
+\section cat_recovery Restoring communications
+
+Before selecting Init:
+
+- Check transceiver power and communications cables.
+- Check any external CAT interface or network serial bridge in use.
+- Allow the transceiver to complete its own initialization. For example,
+  wait until the IC-7100 displays its normal operating frequency rather
+  than its own Initializing message.
+
+Select Init in the announcement, or, if the announcement was dismissed,
+select Init on the Xcvr tab of the configuration dialog.
+
+<center>
+\image latex cat-initializing.png "flrig initialization progress" width=3.6in
+\image html cat-initializing.png "flrig initialization progress"
+</center>
+
+Wait for flrig to complete initialization. It checks communications before
+and after the initialization sequence. If successful, the indicator returns
+to green and normal polling resumes. Startup user-defined commands are not
+replayed during recovery. Verify the displayed frequency, mode and other
+operating settings before resuming operation.
+
+If initialization fails, the indicator returns to red and the communications
+lost announcement is presented again. Correct the cause before retrying.
+If a different transceiver is required, exit flrig and restart with the
+appropriate configuration rather than changing models during recovery.
+
+\section cat_exit Exiting with communications unavailable
+
+If recovery is not desired, dismiss the announcement and exit flrig.
+Transceiver shutdown restoration and automatic CAT power-off are omitted
+while OFFLINE. Shut down external hardware separately as appropriate.
+Manually suspending polling also prevents normal shutdown restoration.
+See \ref restore_save_settings for the normal restoration options.
+
+\section cat_protection Relationship to transceiver protection
+
+The receive-mode OFFLINE condition is distinct from a protective shutdown.
+A communications failure during transmission or detection of inappropriate
+CI-V broadcasts may invoke separate protection procedures. A red indicator
+alone does not identify which condition has occurred.
+
+Never assume that loss of CAT communications has returned a transmitting
+radio to receive. If the radio remains keyed, use an independent means of
+terminating transmission. Follow the protective shutdown announcement
+when one is displayed.
+
+See \ref transceiver_protection for protective shutdown procedures.
+For diagnostic information see \ref program_debugging.
+
+<center>
+\ref contents "Return to Contents"
+</center>
+*/

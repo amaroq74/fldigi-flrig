@@ -1,5 +1,9 @@
 /**
 \page icom_rigs  Supported ICom Transceivers
+
+Disable CI-V Transceive in the radio setup menu before using flrig.
+See \ref transceiver_protection for the reason and corrective action.
+
 \anchor icom_703_a
 <center>
 \image latex transceivers/IC703.png "IC 703" width=3.75in

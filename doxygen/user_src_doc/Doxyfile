@@ -48,12 +48,16 @@ IMAGE_PATH           = ../images \
                        ../images/ui \
                        ../images/fskio-keyer \
                        ../images/remote_flrig \
-                       ../images/introduction
+                       ../images/introduction \
+                       ../images/cat_communications \
+                       ../images/transceiver_protection
 INPUT                = index.txt \
                        contents.txt \
                        introduction.txt \
                        initial_setup.txt \
                        restore_save_settings.txt \
+                       cat_communications.txt \
+                       transceiver_protection.txt \
                        additional_controls.txt \
                        user_interface.txt \
                        ui_form_factors.txt \

@@ -1,0 +1,157 @@
+/**
+\page transceiver_protection Transceiver Protection
+
+\tableofcontents
+
+\section protection_purpose Purpose and scope
+
+Reliable control of the transmit/receive state is particularly important
+when operating a transceiver by computer. A communications failure can
+leave the radio transmitting after the operator or a modem application
+has requested a return to receive.
+
+The protective shutdown described here is distinct from the receive-mode
+OFFLINE recovery described in \ref cat_communications. It is intended to
+stop operation when a detected fault makes continued control unsafe.
+The transmission-related CAT fault detection and emergency CAT unkey
+are currently implemented for the IC-7000 and IC-7100. Detection of
+unsolicited CI-V broadcasts is implemented in the common Icom CAT
+communications code. Not all radios or control paths provide the same
+protection.
+
+\section protection_fault Communications failures during transmission
+
+A recognizable command rejection (NAK) indicates that the radio has
+responded but has not accepted the command. Rejection of an ordinary
+control or meter request is not in itself a reason to assume loss of
+communications. Rejection of a critical PTT transaction while transmit
+protection is armed is treated differently. A failed CAT transaction
+while transmission is armed can also invoke protective shutdown.
+
+Possible causes include RF interference, a disconnected or defective
+CAT cable, loss of interface power or a communications interface fault.
+A failure can occur even though the radio continues to transmit.
+
+\section protection_unkey Emergency unkey and verification
+
+When protective shutdown is invoked, flrig inhibits new normal PTT and
+tune requests. Where supported, it attempts emergency CAT PTT OFF and
+queries the radio for its transmit/receive status before presenting the
+warning. An acknowledgement of the OFF command alone is not proof that
+the radio has returned to receive. If the communications path is broken,
+flrig may be unable to issue the command or verify its result.
+
+<center>
+\image latex protection-sequence.png "Protective shutdown and operator action" width=3.6in
+\image html protection-sequence.png "Protective shutdown and operator action" width=650px
+</center>
+
+\section protection_warnings Protective shutdown announcements
+
+The announcement identifies the detected condition. The transmission
+fault announcement is headed:
+
+<b>CAT COMMUNICATION FAILURE DURING TRANSMISSION</b>
+
+The CI-V broadcast announcement is headed:
+
+<b>CI-V TRANSCEIVE MUST BE DISABLED</b>
+
+Either announcement can contain one of the following status messages:
+
+- Emergency CAT PTT OFF: RX reported. Verify at radio.
+- RX NOT CONFIRMED. IMMEDIATELY stop TX manually at the radio.
+
+If RX is not confirmed, immediately terminate transmission using an
+independent means. Release any external keying source and verify the
+radio is receiving. If necessary, use the station's independent means
+of disabling the transmitter. Even when RX is reported, verify the
+actual radio state before proceeding.
+
+Acknowledging the warning terminates flrig. Normal shutdown restoration
+is not performed. This is not the recoverable OFFLINE announcement and
+there is no Init recovery option. Correct the cause before restarting.
+
+The following examples show the actual protective shutdown announcements.
+
+<b>Emergency RX confirmed</b>
+
+<center>
+\image latex protection-rx-confirmed.png "Emergency CAT PTT OFF - RX reported" width=3.5in
+\image html protection-rx-confirmed.png "Emergency CAT PTT OFF - RX reported"
+</center>
+
+Verify receive status at the radio before acknowledging the warning.
+
+<b>Emergency RX not confirmed</b>
+
+<center>
+\image latex protection-rx-unconfirmed.png "Emergency CAT PTT OFF - RX not confirmed" width=3.9in
+\image html protection-rx-unconfirmed.png "Emergency CAT PTT OFF - RX not confirmed"
+</center>
+
+Immediately stop transmission manually at the radio and verify RX before
+acknowledging the warning. Closing flrig does not stop an independently
+keyed transmitter or guarantee that CAT PTT has been released.
+
+<b>CI-V Transceive detected</b>
+
+<center>
+\image latex protection-civ-transceive.png "CI-V Transceive warning - RX reported" width=3.6in
+\image html protection-civ-transceive.png "CI-V Transceive warning - RX reported"
+</center>
+
+This example shows RX reported. Verify RX at the radio, acknowledge the
+warning and disable CI-V Transceive before restarting flrig. If RX is
+not confirmed, immediately stop transmission manually as described above.
+
+\section protection_transceive Icom CI-V Transceive
+
+<b>Set CI-V Transceive to OFF on all Icom radios used with flrig.</b>
+Consult the transceiver manual for the location of this setting.
+
+CI-V Transceive allows a radio to broadcast changes in frequency or mode
+without being asked. flrig normally obtains these values by polling.
+Unsolicited messages can interfere with the expected command and reply
+sequence, particularly when devices share a CI-V bus.
+
+The common Icom communications code recognizes correctly framed
+frequency or mode broadcasts from the selected radio addressed to the
+CI-V broadcast address. Detection invokes protective shutdown even in
+receive or during initialization. A command rejection, incomplete frame
+or collision alone is not identified as a Transceive broadcast.
+
+If the Transceive warning appears, verify RX, acknowledge the warning,
+disable CI-V Transceive in the radio setup menu and restart flrig only
+after correcting the condition. Absence of a warning does not prove that
+Transceive is disabled. Check the setting directly on the radio.
+
+\section protection_prevention Preventing recurrence
+
+- Check the radio and interface power supplies and CAT connections.
+- Check grounding, bonding and common-mode choking if faults occur
+  during RF transmission.
+- Confirm the radio model, CAT address and communications settings.
+- Ensure that other applications use the intended control server rather
+  than independently opening the same CAT port.
+- Preserve diagnostic logs before repeated restarts. See
+  \ref program_debugging for diagnostic information.
+- Verify normal receive-mode control before resuming transmission.
+
+\section protection_limits Independent transmitter protection
+
+Software protection cannot guarantee that a transmitter has stopped.
+A disconnected CAT cable, failed computer or independent PTT, CW, FSK
+or VOX source can prevent software from controlling the transmitter.
+Do not rely on the flrig indicator or a client application's PTT display
+as the sole evidence that RF transmission has ceased.
+
+Provide an independent means of terminating transmission, particularly
+at an unattended or remotely controlled station. Use suitable hardware
+interlocks or transmitter time-out facilities where available. The
+operator remains responsible for verifying safe station operation.
+
+<center>
+\ref contents "Return to Contents" | \ref cat_communications "CAT Communications Management"
+</center>
+*/

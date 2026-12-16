@@ -10,6 +10,8 @@
 			<li>\ref introduction</li>
 			<li>\ref initial_setup</li>
 			<li>\ref restore_save_settings</li>
+			<li>\ref cat_communications</li>
+			<li>\ref transceiver_protection</li>
 			<LI>\ref additional_controls</LI>
 			<li>\ref user_interface</li>
 			<li>\ref ui_form_factors</li>
