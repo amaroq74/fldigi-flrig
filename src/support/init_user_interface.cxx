@@ -2492,9 +2492,56 @@ public:
 	}
 };
 
+// Recovery is deliberately scoped to the two monitored models.
+// A failed attempt leaves the UI usable, but never enables polling or TX.
+class cat_recovery_observation {
+	bool active;
+public:
+	explicit cat_recovery_observation(bool enabled) : active(enabled) {
+		if (active) {
+			rigbase::begin_cat_observation();
+		}
+	}
+	~cat_recovery_observation() {
+		if (active) {
+			rigbase::end_cat_observation();
+		}
+	}
+};
+
+class cat_recovery_guard {
+public:
+	const bool active;
+	bool success;
+	cat_recovery_guard() : active(cat_link_offline()), success(false) {
+		if (active) {
+			begin_cat_recovery();
+			bypass_serial_thread_loop = true;
+		}
+	}
+	~cat_recovery_guard() {
+		if (active && !success) {
+			xcvr_online = false;
+			bypass_serial_thread_loop = true;
+			fail_cat_recovery();
+			if (!cat_ground_stop_active()) {
+				grpInitializing->hide();
+				main_group->show();
+				mainwindow->redraw();
+				box_xcvr_connect->color(FL_BACKGROUND2_COLOR);
+				box_xcvr_connect->redraw();
+			}
+		}
+	}
+};
+
 void TRACED(initRig)
 
+	if (cat_link_initializing()) {
+		return;
+	}
 	rig_init_stop_guard stop_guard;
+	cat_recovery_guard recovery;
 	if (cat_ground_stop_active()) {
 		return;
 	}
@@ -2568,6 +2615,16 @@ void TRACED(initRig)
 		}
 	}
 
+	if (recovery.active) {
+		guard_lock gl_serial(&mutex_xio, "CAT recovery preflight");
+		if (progStatus.CIV > 0) {
+			selrig->adjustCIV(progStatus.CIV);
+		}
+		if (!selrig->verify_cat_recovery() || cat_ground_stop_active()) {
+			return;
+		}
+	}
+
 trace(1, "selrig->initialize()");
 	selrig->initialize();
 	if (cat_ground_stop_active()) {
@@ -2578,6 +2635,7 @@ trace(1, "selrig->initialize()");
 	{
 		guard_lock gl_serial(&mutex_xio);
 		trace(1, "init_rig()");
+		cat_recovery_observation observation(recovery.active);
 
 		// Xcvr Auto Power on as soon as possible
 		if (selrig->has_xcvr_auto_on_off && progStatus.xcvr_auto_on) {
@@ -2841,12 +2899,18 @@ trace(1, "selrig->initialize()");
 			else
 				selrig->set_power_control(progStatus.power_level);
 		}
+		if (recovery.active && (rigbase::cat_observation_failed() ||
+			!selrig->verify_cat_recovery() || cat_ground_stop_active())) {
+			return;
+		}
 	}
 
 	if (cat_ground_stop_active()) {
 		return;
 	}
-	bypass_serial_thread_loop = false;
+	if (!recovery.active) {
+		bypass_serial_thread_loop = false;
+	}
 
 	grpInitializing->hide();
 	grpInitializing->redraw();
@@ -2869,6 +2933,12 @@ trace(1, "selrig->initialize()");
 		return;
 	}
 	xcvr_online = true;
+	reset_cat_link();
+	if (recovery.active) {
+		recovery.success = true;
+		LOG_WARN("CAT link: ONLINE (initialization verified)");
+	}
+	bypass_serial_thread_loop = false;
 	box_xcvr_connect->color(FL_GREEN);
 	box_xcvr_connect->redraw();
 
@@ -2895,7 +2965,7 @@ trace(1, "selrig->initialize()");
 	if (cat_ground_stop_active()) {
 		return;
 	}
-	start_commands();
+	start_commands(!recovery.active);
 
 	return;
 

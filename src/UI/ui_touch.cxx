@@ -2179,7 +2179,11 @@ Fl_Double_Window* touch_rig_window() {
 
 	grp_menu = new Fl_Group(0,0,mainW,30);
 
-		Fl_Menu_Bar *touch_menubar = new Fl_Menu_Bar(0, 0, mainW-64, menuH);
+		Fl_Group *menu_strip = new Fl_Group(0, 0, mainW - 64, menuH);
+		menu_strip->box(FL_UP_BOX);
+
+		Fl_Menu_Bar *touch_menubar = new Fl_Menu_Bar(2, 2, mainW - 84, menuH - 4);
+		touch_menubar->box(FL_FLAT_BOX);
 		touch_menubar->textsize(18);
 
 		Fl_Menu_Item * mnu = getMenuItem(_("Tooltips"), touch_menu);
@@ -2195,6 +2199,10 @@ Fl_Double_Window* touch_rig_window() {
 		}
 
 		touch_menubar->menu(touch_menu);
+
+		create_cat_link_indicator(mainW - 82, 0, menuH, false);
+		menu_strip->resizable(touch_menubar);
+		menu_strip->end();
 
 		Fl_Group *mnu_box = new Fl_Group(mainW-64, 0, 64, 28);
 		mnu_box->box(FL_UP_BOX);
@@ -2215,7 +2223,7 @@ Fl_Double_Window* touch_rig_window() {
 
 		mnu_box->end();
 
-		grp_menu->resizable(touch_menubar);
+		grp_menu->resizable(menu_strip);
 
 	grp_menu->end();
 

@@ -327,6 +327,7 @@ public:
 	virtual void shutdown_without_restore() {}
 
 	virtual bool check() { return false; }
+	virtual bool verify_cat_recovery() { return false; }
 
 	virtual void set_data_port() {}
 
@@ -739,6 +740,9 @@ double vfo_;
 		response_candidate, rejection, timeout, incomplete,
 		echo_or_identical, collision, transport_closed, unclassified
 	};
+	static void begin_cat_observation();
+	static cat_outcome end_cat_observation();
+	static bool cat_observation_failed();
 	void report_cat_outcome(cat_outcome result, const char *context,
 		unsigned long elapsed, size_t bytes);
 

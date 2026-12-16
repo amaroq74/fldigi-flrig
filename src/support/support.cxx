@@ -23,6 +23,7 @@
 #include "compat.h" // Must precede all FL includes
 
 #include <atomic>
+#include <cstring>
 #include <stdlib.h>
 #include <iostream>
 #include <fstream>
@@ -38,6 +39,7 @@
 #include <FL/Fl_Text_Display.H>
 #include <FL/Fl_Text_Buffer.H>
 #include <FL/Fl_Widget.H>
+#include <FL/Fl_Box.H>
 #include <FL/Enumerations.H>
 
 #include "icons.h"
@@ -1626,6 +1628,10 @@ void serviceXCVR(VFOQUEUE nuvals)
 			Fl::awake(update_UI_PTT);
 			return;
 		}
+		if (nuvals.change == ON && !cat_tx_permitted()) {
+			Fl::awake(update_UI_PTT);
+			return;
+		}
 		PTT = (nuvals.change == ON);
 		if (nuvals.change == ON) trace(1,"ptt ON");
 		else trace(1,"ptt OFF");
@@ -2296,10 +2302,183 @@ int read_tune()
 	return 0;
 }
 
+enum class cat_link { online, suspect, offline, initializing };
+static std::atomic<cat_link> cat_link_state(cat_link::online);
+static std::atomic<bool> cat_failure_pending(false);
+static std::atomic<bool> cat_closing(false);
+static std::atomic<bool> cat_offline_notice_pending(false);
+// Only the FLTK thread accesses these two flags.
+static bool cat_offline_notice_active = false;
+static bool cat_exiting = false;
+
+// The widgets belong to the main window and the configuration dialog.
+static Fl_Box *cat_menu_lamp = NULL;
+static Fl_Box *cat_poll_lamp = NULL;
+static Fl_Box *cat_poll_label = NULL;
+
+static void update_cat_link_indicator(void *)
+{
+	Fl_Color color = fl_rgb_color(128, 128, 128);
+	const char *hint = _("CAT: transceiver not initialized");
+	const cat_link state = cat_link_state.load();
+
+	if (cat_ground_stop_active()) {
+		color = FL_RED;
+		hint = _("CAT: protective shutdown");
+	} else if (state == cat_link::initializing) {
+		color = FL_BLUE;
+		hint = _("CAT: INITIALIZING");
+	} else if (state == cat_link::offline) {
+		color = FL_RED;
+		hint = _("CAT: OFFLINE - restore power and select Transceiver Init");
+	} else if (state == cat_link::suspect || cat_failure_pending.load()) {
+		color = FL_YELLOW;
+		hint = _("CAT: SUSPECT - verifying communications");
+	} else if (xcvr_online && !cat_closing.load()) {
+		if (disable_polling && disable_polling->value()) {
+			hint = _("CAT: polling manually suspended");
+		} else if (progStatus.xmlrpc_rig ||
+			(!rig_name_is_model(selrig->name_, "rig_FT891") &&
+			 !rig_name_is_model(selrig->name_, "rig_IC7100"))) {
+			hint = _("CAT: link monitoring not enabled for this rig");
+		} else {
+			color = FL_GREEN;
+			hint = _("CAT: ONLINE");
+		}
+	}
+
+	Fl_Box *lamps[] = { cat_menu_lamp, cat_poll_lamp };
+	for (auto lamp : lamps) {
+		if (lamp && (lamp->color() != color ||
+			!lamp->tooltip() || std::strcmp(lamp->tooltip(), hint))) {
+			lamp->color(color);
+			lamp->copy_tooltip(hint);
+			lamp->redraw();
+		}
+	}
+	if (cat_poll_label && (!cat_poll_label->label() ||
+		std::strcmp(cat_poll_label->label(), hint))) {
+		cat_poll_label->copy_label(hint);
+		cat_poll_label->redraw();
+	}
+}
+
+// A main-loop check defers the announcement until initialization and
+// CAT lock scopes have unwound. Never hold mutex_xio across a dialog.
+static void cat_offline_notice(void *)
+{
+	if (cat_exiting || cat_ground_stop_active() || cat_init_depth.load() ||
+		cat_offline_notice_active || !cat_offline_notice_pending.load() ||
+		!cat_link_offline()) {
+		return;
+	}
+	if (pthread_mutex_trylock(&mutex_xio) != 0) {
+		return;
+	}
+	pthread_mutex_unlock(&mutex_xio);
+	if (!cat_offline_notice_pending.exchange(false)) {
+		return;
+	}
+
+	cat_offline_notice_active = true;
+	update_cat_link_indicator(NULL);
+	Fl::flush();
+	fl_message_title(_("flrig - CAT Communications"));
+	// FLTK button 1 is the default; button 0 (Escape/close) is absent.
+	const int choice = fl_warn_choice2("%s", NULL, _("OK"), _("Init"),
+		_("Transceiver communications lost.\n\n"
+		  "CAT polling has been suspended. New transmission requests "
+		  "are inhibited.\n\n"
+		  "Check transceiver power, communications connections and "
+		  "associated hardware.\n\n"
+		  "Allow the transceiver to complete its own initialization "
+		  "before selecting Init.\n\n"
+		  "Alternatively, select OK to dismiss this announcement, "
+		  "exit flrig and shut down the external hardware.\n\n"
+		  "No automatic reconnection or offline shutdown restoration "
+		  "will be attempted."));
+	if (choice == 2 && !cat_exiting && !cat_ground_stop_active() &&
+		cat_link_offline()) {
+		request_transceiver_init();
+	}
+	cat_offline_notice_active = false;
+}
+
+void create_cat_link_indicator(int x, int y, int h, bool labeled)
+{
+	Fl_Box *lamp = new Fl_Box(x + 2, y + (h - 14) / 2, 14, 14);
+	lamp->box(FL_OVAL_BOX);
+	lamp->color(fl_rgb_color(128, 128, 128));
+	if (labeled) {
+		cat_poll_lamp = lamp;
+		cat_poll_label = new Fl_Box(x + 22, y, 440, h);
+		cat_poll_label->align(Fl_Align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE));
+		cat_poll_label->labelsize(12);
+	} else {
+		cat_menu_lamp = lamp;
+		// Check only on main-loop activity, not on a new timer.
+		Fl::add_check(update_cat_link_indicator);
+		Fl::add_check(cat_offline_notice);
+	}
+	update_cat_link_indicator(NULL);
+}
+
+void note_cat_poll_failure()
+{
+	cat_failure_pending.store(true);
+}
+
+bool cat_link_available()
+{
+	return !cat_failure_pending.load() &&
+		cat_link_state.load() == cat_link::online;
+}
+
+bool cat_link_offline()
+{
+	return cat_link_state.load() == cat_link::offline;
+}
+
+bool cat_link_initializing()
+{
+	return cat_link_state.load() == cat_link::initializing;
+}
+
+void begin_cat_recovery()
+{
+	cat_link_state.store(cat_link::initializing);
+	cat_failure_pending.store(false);
+	LOG_WARN("CAT link: INITIALIZING (operator request)");
+	update_cat_link_indicator(NULL);
+}
+
+void fail_cat_recovery()
+{
+	cat_link_state.store(cat_link::offline);
+	cat_failure_pending.store(false);
+	LOG_ERROR("CAT link: OFFLINE (initialization failed)");
+	cat_offline_notice_pending.store(true);
+	update_cat_link_indicator(NULL);
+}
+
+void reset_cat_link()
+{
+	cat_offline_notice_pending.store(false);
+	cat_link_state.store(cat_link::online);
+	cat_failure_pending.store(false);
+	cat_closing.store(false);
+}
+
+bool cat_tx_permitted()
+{
+	return cat_link_available() && !cat_ground_stop_active() &&
+		!cat_closing.load();
+}
+
 static inline bool serial_polling_suspended()
 {
 	return !run_serial_thread || bypass_serial_thread_loop ||
-		cat_ground_stop_active();
+		cat_ground_stop_active() || rigbase::cat_observation_failed();
 }
 
 void * serial_thread_loop(void *d)
@@ -2312,6 +2491,8 @@ void * serial_thread_loop(void *d)
 	bool isRX = false;
 	bool tuning = false;
 
+	bool observing = false;
+
 	int poll_interval = progStatus.serloop_timing;
 
 	for(;;) {
@@ -2321,6 +2502,50 @@ void * serial_thread_loop(void *d)
 		}
 
 		if (serial_polling_suspended() || disable_polling->value()) {
+			goto serial_bypass_loop;
+		}
+
+		// Initially enable operational decisions only for the tested models.
+		if (cat_link_offline() || cat_link_initializing()) {
+			goto serial_bypass_loop;
+		}
+		if (xcvr_online && !PTT && !tuning && !cat_ground_stop_tx_armed() &&
+			cwio_process != SEND && cwio_process != CALIBRATE &&
+			cwio_process != KEYDOWN && !progStatus.xmlrpc_rig &&
+			(rig_name_is_model(selrig->name_, "rig_FT891") ||
+			 rig_name_is_model(selrig->name_, "rig_IC7100"))) {
+			if (cat_link_state.load() == cat_link::suspect) {
+				guard_lock lk(&mutex_xio, "CAT link verification");
+				if (serial_polling_suspended() || PTT ||
+					cat_ground_stop_tx_armed()) {
+					goto serial_bypass_loop;
+				}
+				rigbase::begin_cat_observation();
+				if (selrig->inuse == onB) {
+					selrig->get_vfoB();
+				} else {
+					selrig->get_vfoA();
+				}
+				const auto result = rigbase::end_cat_observation();
+				if (result == rigbase::cat_outcome::response_candidate ||
+					result == rigbase::cat_outcome::rejection) {
+					cat_link_state = cat_link::online;
+					LOG_WARN("CAT link: ONLINE (verification response)");
+					Fl::awake(update_cat_link_indicator);
+				} else {
+					cat_link_state = cat_link::offline;
+					LOG_ERROR("CAT link: OFFLINE (verification failed)");
+					cat_offline_notice_pending.store(true);
+					Fl::awake(update_cat_link_indicator);
+				}
+				cat_failure_pending.store(false);
+				goto serial_bypass_loop;
+			}
+			rigbase::begin_cat_observation();
+			observing = true;
+		}
+
+		if (!cat_link_available()) {
 			goto serial_bypass_loop;
 		}
 
@@ -2335,9 +2560,25 @@ void * serial_thread_loop(void *d)
 			if (serial_polling_suspended())
 				goto serial_bypass_loop;
 			guard_lock lk( &mutex_xio, std::string(__func__).append(" ").append("ptt"));
+			if (serial_polling_suspended()) {
+				goto serial_bypass_loop;
+			}
 			PTT = check_ptt();
+			if (PTT && observing) {
+				rigbase::end_cat_observation();
+				cat_failure_pending.store(false);
+				observing = false;
+			}
+			if (serial_polling_suspended()) {
+				goto serial_bypass_loop;
+			}
 //restd::cout << ztime() << " pole tune: " << std::endl;
 			tuning = read_tune();
+			if (tuning && observing) {
+				rigbase::end_cat_observation();
+				cat_failure_pending.store(false);
+				observing = false;
+			}
 		}
 
 		if (PTT || tuning ||
@@ -2358,6 +2599,9 @@ void * serial_thread_loop(void *d)
 					goto serial_bypass_loop;
 				guard_lock lk( &mutex_xio,
 					std::string(__func__).append(" ").append("vfo"));
+				if (serial_polling_suspended()) {
+					goto serial_bypass_loop;
+				}
 				read_vfo();
 			}
 
@@ -2376,6 +2620,9 @@ void * serial_thread_loop(void *d)
 						goto serial_bypass_loop;
 					guard_lock lk( &mutex_xio,
 						std::string(__func__).append(" ").append(tx_polling->name));
+					if (serial_polling_suspended()) {
+						goto serial_bypass_loop;
+					}
 					(tx_polling->pollfunc)();
 				}
 				++tx_polling;
@@ -2403,6 +2650,9 @@ void * serial_thread_loop(void *d)
 						goto serial_bypass_loop;
 					guard_lock lk( &mutex_xio,
 						std::string(__func__).append(" ").append(rx_poll_group_1->name));
+					if (serial_polling_suspended()) {
+						goto serial_bypass_loop;
+					}
 					(rx_poll_group_1->pollfunc)();
 				}
 				++rx_poll_group_1;
@@ -2422,6 +2672,9 @@ void * serial_thread_loop(void *d)
 						goto serial_bypass_loop;
 					guard_lock lk( &mutex_xio,
 						std::string(__func__).append(" ").append(rx_poll_group_2->name));
+					if (serial_polling_suspended()) {
+						goto serial_bypass_loop;
+					}
 					(rx_poll_group_2->pollfunc)();
 				}
 				++rx_poll_group_2;
@@ -2441,6 +2694,9 @@ void * serial_thread_loop(void *d)
 						goto serial_bypass_loop;
 					guard_lock lk( &mutex_xio,
 						std::string(__func__).append(" ").append(rx_poll_group_3->name));
+					if (serial_polling_suspended()) {
+						goto serial_bypass_loop;
+					}
 					(rx_poll_group_3->pollfunc)();
 				}
 				++rx_poll_group_3;
@@ -2453,12 +2709,27 @@ void * serial_thread_loop(void *d)
 					goto serial_bypass_loop;
 				guard_lock lk( &mutex_xio,
 					std::string(__func__).append(" ").append("QCX+"));
+				if (serial_polling_suspended()) {
+					goto serial_bypass_loop;
+				}
 				read_menu();
 			}
 
 		}
 
 serial_bypass_loop: ;
+		if (observing) {
+			const bool failed = rigbase::cat_observation_failed();
+			rigbase::end_cat_observation();
+			observing = false;
+			if (failed && !PTT && !cat_ground_stop_active()) {
+				cat_link_state = cat_link::suspect;
+				LOG_WARN("CAT link: SUSPECT (polling transaction failed)");
+				Fl::awake(update_cat_link_indicator);
+			}
+			cat_failure_pending.store(false);
+		}
+
 
 		if (poll_interval < 10) poll_interval = 10;
 		MilliSleep(poll_interval);
@@ -4453,6 +4724,9 @@ void setPower()
 void cbTune()
 {
 	guard_lock serial_lock( &mutex_xio, std::string(__func__) );
+	if (!cat_tx_permitted()) {
+		return;
+	}
 
 	if (progStatus.enable_AM_tune) {
 // find AM mode in modes_ vector
@@ -4502,6 +4776,10 @@ void cbTune()
 void cb_tune_on_off()
 {
 	guard_lock serial_lock( &mutex_xio, std::string(__func__) );
+	if (btn_tune_on_off->value() && !cat_tx_permitted()) {
+		btn_tune_on_off->value(0);
+		return;
+	}
 	trace(1, "cb_tune_on_off()");
 	selrig->tune_rig(btn_tune_on_off->value());
 }
@@ -4530,6 +4808,10 @@ void doPTT(int on)
 {
 	guard_lock serlck( &mutex_xio, std::string(__func__) );
 
+	if (on && !cat_tx_permitted()) {
+		Fl::awake(update_UI_PTT);
+		return;
+	}
 	PTT = on;
 	rigPTT(on);
 	btnPTT->value(on);
@@ -4916,6 +5198,9 @@ void TRACED(setPTT, void *d)
 	size_t chk = 0;
 
 	guard_lock serlck( &mutex_xio, std::string(__func__) );
+	if (set && !cat_tx_permitted()) {
+		return;
+	}
 	chk = chkptt();
 	rigPTT(set);
 	MilliSleep(progStatus.serial_post_write_delay);
@@ -4980,11 +5265,27 @@ void synchronize( void *) {
 		strftime(sztm, sizeof(sztm), "%H:%M:%S", tm_time);
 	}
 
+	if (!cat_link_available()) {
+		txt_xcvr_synch->value("CAT unavailable");
+		Fl::repeat_timeout(1.0, synchronize);
+		return;
+	}
+
 	if (strncmp(&sztm[6], "00", 2) == 0) {
 		guard_lock serial_lock( &mutex_xio, std::string(__func__) );
+		if (clock_sync_suspended || cat_ground_stop_active()) {
+			return;
+		}
+		if (!cat_link_available()) {
+			Fl::repeat_timeout(1.0, synchronize);
+			return;
+		}
 		static char szdate[20];
 		strftime(szdate, sizeof(szdate), "%Y%m%d", tm_time);
 		selrig->sync_clock(sztm);
+		if (cat_ground_stop_active()) {
+			return;
+		}
 		selrig->sync_date(szdate);
 		txt_xcvr_synch->value("--SYNC'D--");
 		return;
@@ -5001,12 +5302,12 @@ void TRACED(synchronize_now)
 	Fl::add_timeout(0, synchronize);
 }
 
-void TRACED(start_commands)
+void TRACED(start_commands, bool send_commands)
 
-	if (!cat_ground_stop_active() && !progStatus.cmd_on_start1.empty()) send_st_ex_command(progStatus.cmd_on_start1);
-	if (!cat_ground_stop_active() && !progStatus.cmd_on_start2.empty()) send_st_ex_command(progStatus.cmd_on_start2);
-	if (!cat_ground_stop_active() && !progStatus.cmd_on_start3.empty()) send_st_ex_command(progStatus.cmd_on_start3);
-	if (!cat_ground_stop_active() && !progStatus.cmd_on_start4.empty()) send_st_ex_command(progStatus.cmd_on_start4);
+	if (send_commands && !cat_ground_stop_active() && !progStatus.cmd_on_start1.empty()) send_st_ex_command(progStatus.cmd_on_start1);
+	if (send_commands && !cat_ground_stop_active() && !progStatus.cmd_on_start2.empty()) send_st_ex_command(progStatus.cmd_on_start2);
+	if (send_commands && !cat_ground_stop_active() && !progStatus.cmd_on_start3.empty()) send_st_ex_command(progStatus.cmd_on_start3);
+	if (send_commands && !cat_ground_stop_active() && !progStatus.cmd_on_start4.empty()) send_st_ex_command(progStatus.cmd_on_start4);
 	if (!cat_ground_stop_active() && xcvr_online) {
 		clock_sync_suspended = false;
 		if (progStatus.sync_clock && selrig->can_synch_clock) {
@@ -5068,16 +5369,21 @@ void TRACED(close_UI, bool restore)
 
 static bool shutdown_restoration_enabled()
 {
-	return !disable_polling->value();
+	return !disable_polling->value() && cat_link_available();
 }
 
-static void TRACED(close_rig, bool restore)
+static void TRACED(close_rig, bool &restore)
 
 	trace(1, "closeRig()");
+	cat_closing.store(true);
 	suspend_clock_sync();
 
 	bool saved_bypass = bypass_serial_thread_loop;
 	bypass_serial_thread_loop = true;
+	{
+		guard_lock serial_lock(&mutex_xio, "shutdown CAT state");
+		restore = restore && shutdown_restoration_enabled();
+	}
 
 	if (selrig->io_class == TCI || xcvr_online) {
 		if (restore) {
@@ -5085,6 +5391,9 @@ static void TRACED(close_rig, bool restore)
 			selrig->shutdown();
 		} else {
 			trace(1, "Shutdown: CAT restoration suspended");
+			if (!cat_link_available()) {
+				LOG_WARN("CAT link: shutdown without restoration");
+			}
 			selrig->shutdown_without_restore();
 		}
 	}
@@ -5095,21 +5404,26 @@ static void TRACED(close_rig, bool restore)
 
 void closeRig()
 {
-	close_rig(shutdown_restoration_enabled());
+	bool restore = shutdown_restoration_enabled();
+	close_rig(restore);
 }
 
 void TRACED(cbExit)
 
+	if (cat_link_initializing()) {
+		return; // Initialization owns the CAT lifecycle.
+	}
 	if (cat_ground_stop_active()) {
 		return; // Protective dialog owns termination.
 	}
 
+	cat_exiting = true;
+	cat_offline_notice_pending.store(false);
+	cat_closing.store(true);
 	suspend_clock_sync();
 
-	const bool restore = shutdown_restoration_enabled();
-	if (!restore) {
-		bypass_serial_thread_loop = true;
-	}
+	bypass_serial_thread_loop = true;
+	bool restore = shutdown_restoration_enabled();
 
 	// Drain XML-RPC requests before saving or restoring radio state.
 	exit_server();
@@ -5177,6 +5491,7 @@ void TRACED(cbExit)
 	progStatus.bandwidths = selrig->get_BANDWIDTHS();
 
 	progStatus.saveLastState();
+	restore = restore && shutdown_restoration_enabled();
 	close_rig(restore);
 
 	stop_cwio_thread();

@@ -1824,6 +1824,10 @@ public:
 			result = 0;
 			return;
 		}
+		if (!cat_tx_permitted()) {
+			result = 0;
+			return;
+		}
 		if (progStatus.enable_AM_tune)
 			cbTune();
 		else {
@@ -1831,6 +1835,10 @@ public:
 
 			guard_lock serial_lock(&mutex_xio, "xml tune");
 
+			if (!cat_tx_permitted()) {
+				result = 0;
+				return;
+			}
 			selrig->tune_rig(2);
 		}
 	}
@@ -1870,6 +1878,10 @@ public:
 
 		guard_lock ser_lock (&mutex_xio, "xml set verify ptt");
 
+		if (ptt_request && !cat_tx_permitted()) {
+			result = 0;
+			return;
+		}
 		rigPTT(ptt_request);
 		if (cat_ground_stop_active()) {
 			result = 0;
@@ -1936,6 +1948,10 @@ public:
 		{
 			guard_lock ser_lock (&mutex_xio, "xml set ptt");
 			int n = 0;
+			if (val && !cat_tx_permitted()) {
+				result = 0;
+				return;
+			}
 			rigPTT(val);
 			if (cat_ground_stop_active()) {
 				result = 0;
@@ -1990,6 +2006,10 @@ public:
 
 		s << " @ " << ztime();
 
+		if (ptt_request && !cat_tx_permitted()) {
+			result = 0;
+			return;
+		}
 		rigPTT(ptt_request);
 		if (cat_ground_stop_active()) {
 			result = 0;

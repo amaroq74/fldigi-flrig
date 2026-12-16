@@ -36,6 +36,7 @@ public:
 	void selectB();
 
 	bool check();
+	bool verify_cat_recovery() override;
 
 	unsigned long long get_vfoA ();
 	void set_vfoA (unsigned long long freq);

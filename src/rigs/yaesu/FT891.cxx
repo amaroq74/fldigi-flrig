@@ -311,6 +311,22 @@ void RIG_FT891::shutdown_without_restore()
 	}
 }
 
+bool RIG_FT891::verify_cat_recovery()
+{
+	cmd = "FA;";
+	wait_char(';', 12, FL891_WAIT_TIME, "recovery frequency", ASC);
+	if (replystr.size() != 12 || replystr.compare(0, 2, "FA") ||
+		replystr[11] != ';') {
+		return false;
+	}
+	for (size_t i = 2; i < 11; ++i) {
+		if (replystr[i] < '0' || replystr[i] > '9') {
+			return false;
+		}
+	}
+	return true;
+}
+
 bool RIG_FT891::check ()
 {
 	cmd = "ID;";

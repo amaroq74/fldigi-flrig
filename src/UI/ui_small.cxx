@@ -1973,7 +1973,11 @@ Fl_Double_Window* Small_rig_window() {
 
 	grp_menu = new Fl_Group(0, 0, small_mainW, small_menuH);
 
-		small_menu = new Fl_Menu_Bar(0, 0, small_mainW - 64, small_menuH);
+		Fl_Group *menu_strip = new Fl_Group(0, 0, small_mainW - 64, small_menuH);
+		menu_strip->box(FL_UP_BOX);
+
+		small_menu = new Fl_Menu_Bar(2, 2, small_mainW - 84, small_menuH - 4);
+		small_menu->box(FL_FLAT_BOX);
 		small_menu->textsize(12);
 		small_menu->menu(menu_small_menu);
 
@@ -2001,6 +2005,10 @@ Fl_Double_Window* Small_rig_window() {
 			mnuEmbedTabs = mnu;
 		}
 
+		create_cat_link_indicator(small_mainW - 82, 0, small_menuH, false);
+		menu_strip->resizable(small_menu);
+		menu_strip->end();
+
 		Fl_Group *mnu_box = new Fl_Group(small_mainW-64, 0, 64, small_menuH);
 		mnu_box->box(FL_UP_BOX);
 
@@ -2019,7 +2027,7 @@ Fl_Double_Window* Small_rig_window() {
 			tcpip_box->hide();
 
 		mnu_box->end();
-		grp_menu->resizable(small_menu);
+		grp_menu->resizable(menu_strip);
 
 	grp_menu->end();
 

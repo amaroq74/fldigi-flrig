@@ -504,10 +504,47 @@ int rigbase::hex2val(std::string hexstr)
 
 //======================================================================
 
-// Diagnostic only: a framing candidate is not a validated model reply.
+// Observation is confined to the calling thread and explicit polling scope.
+static thread_local bool cat_observing = false;
+static thread_local rigbase::cat_outcome cat_observed =
+	rigbase::cat_outcome::unclassified;
+
+static bool cat_failed(rigbase::cat_outcome result)
+{
+	using outcome = rigbase::cat_outcome;
+	return result == outcome::timeout || result == outcome::incomplete ||
+		result == outcome::collision || result == outcome::transport_closed ||
+		result == outcome::echo_or_identical;
+}
+
+void rigbase::begin_cat_observation()
+{
+	cat_observed = cat_outcome::unclassified;
+	cat_observing = true;
+}
+
+rigbase::cat_outcome rigbase::end_cat_observation()
+{
+	cat_observing = false;
+	return cat_observed;
+}
+
+bool rigbase::cat_observation_failed()
+{
+	return cat_observing && cat_failed(cat_observed);
+}
+
+// A framing candidate is not a validated model reply.
 void rigbase::report_cat_outcome(cat_outcome result, const char *context,
 	unsigned long elapsed, size_t bytes)
 {
+	if (cat_observing && !cat_failed(cat_observed) &&
+		result != cat_outcome::unclassified) {
+		cat_observed = result;
+		if (cat_failed(result)) {
+			note_cat_poll_failure();
+		}
+	}
 	const char *name = "unclassified";
 	switch (result) {
 	case cat_outcome::response_candidate: name = "response-candidate"; break;

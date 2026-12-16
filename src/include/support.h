@@ -269,6 +269,15 @@ extern void setSQUELCH();
 extern void cbTune();
 extern void cb_tune_on_off();
 extern void doPTT(int);
+extern bool cat_link_available();
+extern void create_cat_link_indicator(int x, int y, int h, bool labeled);
+extern bool cat_tx_permitted();
+extern void reset_cat_link();
+extern bool cat_link_offline();
+extern bool cat_link_initializing();
+extern void begin_cat_recovery();
+extern void fail_cat_recovery();
+extern void note_cat_poll_failure();
 //extern void cbSmeter();
 extern void cbALC_IDD_SWR();
 //extern void cbPWR();
@@ -493,12 +502,13 @@ extern void init_TS990_special();
 extern void init_K3_KX3_special();
 
 extern void initRig();
+extern void request_transceiver_init();
 extern void initRigCombo();
 extern void init_title();
 extern void initConfigDialog();
 extern void initStatusConfigDialog();
 
-extern void start_commands();
+extern void start_commands(bool send_commands = true);
 extern void exit_commands();
 
 // Xcvr initialization functions

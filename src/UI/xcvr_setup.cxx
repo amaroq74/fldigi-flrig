@@ -975,7 +975,32 @@ static void cb_se_text(Fl_Input2 *o, void *d) {
 
 extern bool testmode;
 
-static void cb_init_ser_port(Fl_Return_Button*, void*) {
+// Cover the complete port lifecycle, not just initRig(), when deferring
+// announcements and protective shutdown callbacks.
+static bool transceiver_init_active = false;
+class transceiver_init_scope {
+public:
+	transceiver_init_scope() {
+		transceiver_init_active = true;
+		cat_ground_stop_init_begin();
+	}
+	~transceiver_init_scope() {
+		transceiver_init_active = false;
+		cat_ground_stop_init_end();
+	}
+};
+
+void request_transceiver_init() {
+	if (transceiver_init_active || cat_link_initializing() ||
+		cat_ground_stop_active()) {
+		return;
+	}
+	if (cat_link_offline() && selectRig->data() != selrig) {
+		fl_message("Exit flrig before changing transceiver while OFFLINE.");
+		return;
+	}
+
+	transceiver_init_scope scope;
 
 	if (selrig->io_class == TCI) {
 		initRig();
@@ -1060,6 +1085,10 @@ trace(1, "initialize transceiver");
 
 	btn2_init_ser_port->labelcolor(FL_BLACK);
 	btn2_init_ser_port->redraw_label();
+}
+
+static void cb_init_ser_port(Fl_Return_Button*, void*) {
+	request_transceiver_init();
 }
 
 static void cb_btnOkSepSerial(Fl_Button*, void*) {
@@ -1969,6 +1998,8 @@ Fl_Group *createPOLLING(int X, int Y, int W, int H, const char *label)
 	disable_polling = new Fl_Check_Button(X + 280, Y + 230, 18, 18, _("Disable Polling"));
 	disable_polling->tooltip(_("Suspend polling and shutdown restoration"));
 	disable_polling->value(0);
+
+	create_cat_link_indicator(X + 10, Y + 252, 20, true);
 
 	tabPOLLING->end();
 

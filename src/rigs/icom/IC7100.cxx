@@ -395,6 +395,27 @@ void RIG_IC7100::set_xcvr_auto_off()
 	seth();
 }
 
+bool RIG_IC7100::verify_cat_recovery()
+{
+	cmd = pre_to + "\x03" + post;
+	if (!waitFOR(11, "recovery frequency")) {
+		return false;
+	}
+	const std::string prefix = pre_fm + "\x03";
+	const size_t p = replystr.rfind(prefix);
+	if (p == std::string::npos || replystr.size() - p < 11 ||
+		static_cast<unsigned char>(replystr[p + 10]) != 0xfd) {
+		return false;
+	}
+	for (size_t i = p + 5; i < p + 10; ++i) {
+		const unsigned char b = replystr[i];
+		if ((b & 15) > 9 || (b >> 4) > 9) {
+			return false;
+		}
+	}
+	return true;
+}
+
 bool RIG_IC7100::check ()
 {
 	if (xcvr_is_on) return true;

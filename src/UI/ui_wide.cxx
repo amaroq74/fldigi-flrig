@@ -971,7 +971,11 @@ Fl_Double_Window* Wide_rig_window() {
 
 	grp_menu = new Fl_Group(0, 0, mainW, menuH);
 
-		wide_menu = new Fl_Menu_Bar(0, 0, mainW - 64, menuH);
+		Fl_Group *menu_strip = new Fl_Group(0, 0, mainW - 64, menuH);
+		menu_strip->box(FL_UP_BOX);
+
+		wide_menu = new Fl_Menu_Bar(2, 2, mainW - 84, menuH - 4);
+		wide_menu->box(FL_FLAT_BOX);
 		wide_menu->textsize(12);
 		wide_menu->menu(menu_wide_menu);
 
@@ -993,6 +997,10 @@ Fl_Double_Window* Wide_rig_window() {
 			mnuEmbedTabs = mnu;
 		}
 
+		create_cat_link_indicator(mainW - 82, 0, menuH, false);
+		menu_strip->resizable(wide_menu);
+		menu_strip->end();
+
 		Fl_Group *mnu_box = new Fl_Group(mainW - 64, 0, 64, menuH);
 		mnu_box->box(FL_UP_BOX);
 
@@ -1012,7 +1020,7 @@ Fl_Double_Window* Wide_rig_window() {
 
 		mnu_box->end();
 
-		grp_menu->resizable(wide_menu);
+		grp_menu->resizable(menu_strip);
 
 	grp_menu->end();
 
