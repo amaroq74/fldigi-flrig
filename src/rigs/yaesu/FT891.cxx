@@ -1434,7 +1434,7 @@ int RIG_FT891::get_nb_level()
 { 
 	cmd = "RL0;";
 	get_trace(1, __func__);
-	wait_char(';', 7, FL891_WAIT_TIME, __func__, ASC);
+	wait_char(';', 6, FL891_WAIT_TIME, __func__, ASC);
 	gett("");
 	size_t p = replystr.rfind("RL0");
 	if (p == std::string::npos) return 0;
@@ -1900,7 +1900,7 @@ void RIG_FT891::get_compression(int &on, int &val)
 	if ( curMode == mLSB || curMode == mUSB ) {
 		cmd = "PR0;";
 		get_trace(1, "get comp level");
-		wait_char(';', 7, FL891_WAIT_TIME, "get PR level", ASC);
+		wait_char(';', 5, FL891_WAIT_TIME, "get PR level", ASC);
 		gett("");
 		size_t p = replystr.rfind("PR0");
 		if (p == std::string::npos) return;

@@ -275,6 +275,8 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 		last_civ_result = replystr.empty() ? civ_result::timeout :
 			(replystr.find(bad) != std::string::npos ?
 			 civ_result::nak : civ_result::not_attempted);
+		report_cat_outcome(cat_outcome::unclassified, sz, 0,
+			replystr.size());
 		return replystr.length();
 	}
 
@@ -285,6 +287,7 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 
 	if(!progStatus.use_tcpip && !RigSerial->IsOpen()) {
 		last_civ_result = civ_result::io_error;
+		report_cat_outcome(cat_outcome::transport_closed, sz, 0, 0);
 		LOG_DEBUG("TEST %s", sz);
 		if (protected_icom) cat_ground_stop_fault(sz);
 		return false;
@@ -327,6 +330,8 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 
 		if (replystr.rfind(bad) != std::string::npos) {
 			last_civ_result = civ_result::nak;
+			report_cat_outcome(cat_outcome::rejection, sz,
+				zmsec() - tstart, replystr.size());
 			LOG_ERROR("%s: BAD response (NAK); %s", sz,
 				str2hex(replystr.c_str(), replystr.length()));
 			// A valid rejection proves the radio answered. Only PTT
@@ -350,12 +355,17 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 					(int)(zmsec() - tstart), 
 					str2hex(replystr.c_str(), replystr.length()));
 			last_civ_result = civ_result::ok;
+			report_cat_outcome(cat_outcome::response_candidate, sz,
+				zmsec() - tstart, replystr.size());
 			return true;
 		}
 		MilliSleep(1);
 	}
 
 	last_civ_result = civ_deadline_result(replystr, check);
+	report_cat_outcome(last_civ_result == civ_result::collision ?
+		cat_outcome::collision : replystr.empty() ? cat_outcome::timeout :
+		cat_outcome::incomplete, sz, zmsec() - tstart, replystr.size());
 	const char *reason = last_civ_result == civ_result::collision ?
 		"collision" : last_civ_result == civ_result::malformed ?
 		"malformed" : "timeout";

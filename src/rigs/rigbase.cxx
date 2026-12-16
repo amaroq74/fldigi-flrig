@@ -504,6 +504,25 @@ int rigbase::hex2val(std::string hexstr)
 
 //======================================================================
 
+// Diagnostic only: a framing candidate is not a validated model reply.
+void rigbase::report_cat_outcome(cat_outcome result, const char *context,
+	unsigned long elapsed, size_t bytes)
+{
+	const char *name = "unclassified";
+	switch (result) {
+	case cat_outcome::response_candidate: name = "response-candidate"; break;
+	case cat_outcome::rejection: name = "rejection"; break;
+	case cat_outcome::timeout: name = "timeout"; break;
+	case cat_outcome::incomplete: name = "incomplete"; break;
+	case cat_outcome::echo_or_identical: name = "echo-or-identical"; break;
+	case cat_outcome::collision: name = "collision"; break;
+	case cat_outcome::transport_closed: name = "transport-closed"; break;
+	case cat_outcome::unclassified: break;
+	}
+	LOG_DEBUG("CAT outcome: %s; %s; %lu msec; %lu bytes", context,
+		name, elapsed, static_cast<unsigned long>(bytes));
+}
+
 int rigbase::waitN(int n, int timeout, const char *sz, int pr)
 {
 	guard_lock reply_lock(&mutex_replystr, std::string(__func__) );
@@ -589,11 +608,14 @@ int rigbase::wait_char(int ch, int n, int timeout, const char *sz, int pr)
 
 	if (progStatus.xmlrpc_rig) {
 		replystr = xml_cat_string(cmd);
+		report_cat_outcome(cat_outcome::unclassified, sz, 0,
+			replystr.size());
 		return replystr.length();
 	}
 
 	if(!progStatus.use_tcpip && !RigSerial->IsOpen()) {
 		LOG_DEBUG("TEST %s", sz);
+		report_cat_outcome(cat_outcome::transport_closed, sz, 0, 0);
 		return 0;
 	}
 
@@ -647,6 +669,24 @@ int rigbase::wait_char(int ch, int n, int timeout, const char *sz, int pr)
 
 	LOG_DEBUG ("%s", ctrace);
 
+	cat_outcome result = cat_outcome::unclassified;
+	if (replystr.empty()) {
+		result = cat_outcome::timeout;
+	} else if (replystr == cmd) {
+		result = cat_outcome::echo_or_identical;
+	} else if (ch == ';' && pr == ASC && cmd.size() >= 2 &&
+		cmd.back() == ';') {
+		if (replystr == "?;") {
+			result = cat_outcome::rejection;
+		} else if (replystr.back() == ';' &&
+			replystr.size() >= static_cast<size_t>(n) &&
+			replystr.compare(0, 2, cmd, 0, 2) == 0) {
+			result = cat_outcome::response_candidate;
+		} else {
+			result = cat_outcome::incomplete;
+		}
+	}
+	report_cat_outcome(result, sz, zmsec() - tstart, replystr.size());
 	return retnbr;
 }
 

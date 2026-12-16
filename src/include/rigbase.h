@@ -735,6 +735,13 @@ double vfo_;
 	virtual int  parse_alc(std::string){return 0;}
 	virtual int  parse_split(std::string){return 0;}
 
+	enum class cat_outcome {
+		response_candidate, rejection, timeout, incomplete,
+		echo_or_identical, collision, transport_closed, unclassified
+	};
+	void report_cat_outcome(cat_outcome result, const char *context,
+		unsigned long elapsed, size_t bytes);
+
 	int waitN(int n, int timeout, const char *, int pr = HEX);
 	int wait_char(int ch, int n, int timeout, const char *, int pr = HEX);
 	int wait_crlf(std::string, std::string, int nr = 20, int timeout = 100, int pr = ASC);
