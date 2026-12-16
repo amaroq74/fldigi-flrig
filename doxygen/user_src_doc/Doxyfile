@@ -100,4 +100,3 @@ TAGFILES             =
 USE_PDFLATEX         = YES
 WARNINGS             = YES
 LATEX_EXTRA_STYLESHEET = flrig_latex.sty
-

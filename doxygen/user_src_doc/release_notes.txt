@@ -6,7 +6,7 @@
 \section release_AI  AI contribution to flrig improvements
 
 ChatGPT has been employed by the principal developer and maintainer, W1HKJ,
-during all of the work that has taken place since version 2.0.12.  The 
+during all of the work that has taken place since version 2.0.12.  The
 amount and depth of the change work could not have been accomplished without
 ChatGPT's assistance and often guidance.  Other contributors have indicated
 the use of other AI agents to resolve specific transceiver issues.
@@ -49,6 +49,11 @@ remote stations. See \ref transceiver_protection.
 
 - FT-710 and FTX-1: revised CAT handling for VFOs, bandwidths, operating
   controls and meters, with contributions from Reid Crowe.
+- IC-7100: automatic detection of external CAT-controlled tuner
+  availability. Tuner polling is suspended after three consecutive
+  command rejections during initial detection. Detection is repeated
+  during transceiver initialization. Independent AM-carrier tuning
+  remains available.
 - FT-891: improved bandwidth handling and preservation of BFO menu
   settings during normal operation and shutdown.
 - FT-817: revised CAT implementation.

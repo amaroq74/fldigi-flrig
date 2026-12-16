@@ -192,9 +192,9 @@ radio is in receive before resuming operation. See \ref transceiver_protection.
 
 \section dialog_resize Resizing Dialog
 
-The Fltk initialization code attempts to make the user experience the same 
-display size on all video hardware.  It is successful most of the time, but 
-the code often produces a smaller than useful dialog size. The flrig main 
+The Fltk initialization code attempts to make the user experience the same
+display size on all video hardware.  It is successful most of the time, but
+the code often produces a smaller than useful dialog size. The flrig main
 and support dialogs can be scaled from 50% to 300% of the default size.  
 
 Dialog scaling is accomplished using these key combinations:
