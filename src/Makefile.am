@@ -518,7 +518,8 @@ EXTRA_DIST = \
 # Additional source files that support non-Linux cross compilation
 EXTRA_DIST += \
 	$(FLRIG_WIN32_SRC) \
-	$(FLRIG_FL_SRC)
+	$(FLRIG_FL_SRC) \
+	CMakeLists.txt
 
 
 
