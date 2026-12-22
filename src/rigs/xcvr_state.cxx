@@ -2,31 +2,58 @@
 #include "rigbase.h"
 #include "debug.h"
 
+#include <cstddef>
 #include <cstdio>
 #include <exception>
 #include <sstream>
 #include <vector>
 
+namespace {
+
+bool valid_index(const std::vector<std::string>& table, int index)
+{
+	return index >= 0 && static_cast<std::size_t>(index) < table.size();
+}
+
+// Diagnostic formatting must never assume that a rig has a table, or
+// that a cached index remains valid after a mode change.
+std::string table_label(const std::vector<std::string>& table, int index)
+{
+	if (table.empty()) return "N/A";
+	if (!valid_index(table, index)) return "unknown";
+	return table[index].empty() ? "N/A" : table[index];
+}
+
+void bandwidth_labels(rigbase& rig, const XCVR_STATE& data,
+	std::string& low, std::string& high)
+{
+	low = "N/A";
+	high.clear();
+
+	// Do not pass an invalid mode to a mode-specific table accessor.
+	if (!valid_index(rig.modes_, data.imode)) return;
+
+	if (rig.has_dsp_controls && data.iBW > 256) {
+		low = table_label(rig.lotable(data.imode), data.iBW & 0x7F);
+		high = table_label(rig.hitable(data.imode),
+			(data.iBW >> 8) & 0x7F);
+	} else if (rig.has_bandwidth_control || rig.has_dsp_controls) {
+		low = table_label(rig.bwtable(data.imode), data.iBW);
+	}
+}
+
+} // namespace
+
 std::string XCVR_STATE::summary(rigbase& rig) const
 {
-	const XCVR_STATE& data = *this;
-	rigbase *selrig = &rig;
 	try {
 		std::stringstream str;
+		std::string low, high;
 
-		str << data.freq;
-		str << ", " << selrig->modes_.at(data.imode);
-		if (selrig->has_dsp_controls) {
-			std::vector<std::string>& dsplo = selrig->lotable(data.imode);
-			std::vector<std::string>& dsphi = selrig->hitable(data.imode);
-			if (data.iBW > 256) {
-				str << ", " << dsplo.at(data.iBW & 0x7F);
-				str << ", " << dsphi.at((data.iBW >> 8) & 0x7F);
-			}
-		} else {
-			std::vector<std::string>& bwt = selrig->bwtable(data.imode);
-			str << ", " << bwt.at(data.iBW);
-		}
+		str << freq << ", " << table_label(rig.modes_, imode);
+		bandwidth_labels(rig, *this, low, high);
+		str << ", " << low;
+		if (!high.empty()) str << ", " << high;
 		str << std::endl;
 		return str.str();
 
@@ -40,14 +67,13 @@ std::string XCVR_STATE::summary(rigbase& rig) const
 std::string XCVR_STATE::dump(rigbase& rig) const
 {
 	const XCVR_STATE& data = *this;
-	rigbase *selrig = &rig;
 	std::string prstr;
 	char str[1024];
 
 	try {
-		std::vector<std::string>& bwt = selrig->bwtable(data.imode);
-		std::vector<std::string>& dsplo = selrig->lotable(data.imode);
-		std::vector<std::string>& dsphi = selrig->hitable(data.imode);
+		std::string mode = table_label(rig.modes_, data.imode);
+		std::string low, high;
+		bandwidth_labels(rig, data, low, high);
 
 		str[0] = 0;
 		prstr.clear();
@@ -60,28 +86,27 @@ Data Source: %s\n\
 					data.src == SRVR ? "SRVR" : "RIG",
 				data.freq,
 				data.imode,
-				selrig->modes_.at(data.imode).c_str());
+				mode.c_str());
 		prstr.assign(str);
 		str[0] = 0;
-		if (selrig->has_FILTER) {
+
+		const char *filter = "N/A";
+		if (rig.has_FILTER && valid_index(rig.modes_, data.imode)) {
+			const char *name = rig.FILT(rig.get_FILT(data.imode));
+			if (name && *name) filter = name;
+		}
+
+		if (high.empty()) {
+			snprintf(str, sizeof(str), "\
+  filter ......... %s\n\
+  bwt index ...... %2d, [%s]\n",
+				filter, data.iBW, low.c_str());
+		} else {
 			snprintf(str, sizeof(str), "\
   filter ......... %s\n\
   bwt index ...... %2d, [%s] [%s]\n",
-				selrig->FILT(selrig->get_FILT(data.imode)),
-					data.iBW,
-					(data.iBW > 256 && selrig->has_dsp_controls) ?
-						dsplo.at(data.iBW & 0x7F).c_str() : bwt.at(data.iBW).c_str(),
-					(data.iBW > 256 && selrig->has_dsp_controls) ?
-						dsphi.at((data.iBW >> 8) & 0x7F).c_str() : ""
-				);
-			} else {
-				snprintf(str, sizeof(str), "\
-  filter ......... %s\n\
-  bwt index ...... %2d, [%s]\n",
-					selrig->FILT(selrig->get_FILT(data.imode)),
-					data.iBW,
-					bwt.at(data.iBW).c_str() );
-			}
+				filter, data.iBW, low.c_str(), high.c_str());
+		}
 		prstr.append(str);
 		str[0] = 0;
 		snprintf( str, sizeof(str), "\
