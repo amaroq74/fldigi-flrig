@@ -466,6 +466,7 @@ EXTRA_DIST = \
 	include/yaesu/FT757GX2.h \
 	include/yaesu/FT767.h \
 	include/yaesu/FT817.h \
+	include/yaesu/FT817_reply.h \
 	include/yaesu/FT817BB.h \
 	include/yaesu/FT818.h \
 	include/yaesu/FT847.h \

@@ -21,6 +21,7 @@
 #include <sstream>
 
 #include "yaesu/FT818.h"
+#include "yaesu/FT817_reply.h"
 
 #include "rigpanel.h"
 
@@ -34,6 +35,8 @@ static const char *vFT818NDmodes_[] = {
 		"LSB", "USB", "CW", "CW-R", "AM", "FM", "DIG", "PKT"};
 static const int FT818ND_mode_val[] =  { 0, 1, 2, 3, 4, 8, 0x0A, 0x0C };
 static const char FT818ND_mode_type[] = { 'L', 'U', 'U', 'L', 'U', 'U', 'U', 'U' };
+static const int FT818ND_mode_count =
+	sizeof(FT818ND_mode_val) / sizeof(FT818ND_mode_val[0]);
 
 RIG_FT818ND::RIG_FT818ND() {
 	name_ = FT818NDname_;
@@ -129,22 +132,17 @@ unsigned long long RIG_FT818ND::get_vfoA ()
 		MilliSleep(100);
 	} while (ret < 5 && repeat--);
 
-	if (ret < 5) {
-		gett("get vfoA FAILED");
+	if (ret != 5 ||
+		!ft817_decode_vfo(replystr, FT818ND_mode_val, freqA, modeA)) {
+		LOG_ERROR("%s: invalid frequency/mode reply (%d bytes): %s",
+			__func__, ret, str2hex(replystr.c_str(), replystr.size()));
 		return freqA;
 	}
 
-	freqA = fm_bcd(replystr, 8) * 10;
-
-	int mode = (replystr[4] & 0x0F);
-	int i = 0;
-	for ( ; i < 8; i++)
-		if (FT818ND_mode_val[i] == mode) {
-			modeA = i;
-			break;
-		}
+	// WFM is a read-only CAT mode, represented by FM in flrig.
 	static char msg[50];
-	snprintf(msg, sizeof(msg), "get vfoA: %llu, %s", freqA, FT818NDmodes_[i].c_str());
+	snprintf(msg, sizeof(msg), "get vfoA: %llu, %s", freqA,
+		replystr[4] == 0x06 ? "WFM" : vFT818NDmodes_[modeA]);
 	gett(msg);
 
 	return freqA;
@@ -168,11 +166,19 @@ int RIG_FT818ND::get_modeA()
 
 int RIG_FT818ND::get_modetype(int n)
 {
+	if (n < 0 || n >= FT818ND_mode_count) {
+		LOG_ERROR("%s: invalid mode index %d", __func__, n);
+		return 'U';
+	}
 	return FT818ND_mode_type[n];
 }
 
 void RIG_FT818ND::set_modeA(int val)
 {
+	if (val < 0 || val >= FT818ND_mode_count) {
+		LOG_ERROR("%s: invalid mode index %d", __func__, val);
+		return;
+	}
 	init_cmd();
 	cmd[0] = FT818ND_mode_val[val];
 	cmd[4] = 0x07;
@@ -205,22 +211,17 @@ unsigned long long RIG_FT818ND::get_vfoB ()
 		MilliSleep(100);
 	} while (ret < 5 && repeat--);
 
-	if (ret < 5) {
-		gett("get vfoB FAILED");
+	if (ret != 5 ||
+		!ft817_decode_vfo(replystr, FT818ND_mode_val, freqB, modeB)) {
+		LOG_ERROR("%s: invalid frequency/mode reply (%d bytes): %s",
+			__func__, ret, str2hex(replystr.c_str(), replystr.size()));
 		return freqB;
 	}
 
-	freqB = fm_bcd(replystr, 8) * 10;
-
-	int mode = (replystr[4] & 0x0F);
-	int i = 0;
-	for ( ; i < 8; i++)
-		if (FT818ND_mode_val[i] == mode) {
-			modeB = i;
-			break;
-		}
+	// WFM is a read-only CAT mode, represented by FM in flrig.
 	static char msg[50];
-	snprintf(msg, sizeof(msg), "get vfoB: %llu, %s", freqB, FT818NDmodes_[i].c_str());
+	snprintf(msg, sizeof(msg), "get vfoB: %llu, %s", freqB,
+		replystr[4] == 0x06 ? "WFM" : vFT818NDmodes_[modeB]);
 	gett(msg);
 
 	return freqB;
@@ -244,6 +245,10 @@ int RIG_FT818ND::get_modeB()
 
 void RIG_FT818ND::set_modeB(int val)
 {
+	if (val < 0 || val >= FT818ND_mode_count) {
+		LOG_ERROR("%s: invalid mode index %d", __func__, val);
+		return;
+	}
 	init_cmd();
 	cmd[0] = FT818ND_mode_val[val];
 	cmd[4] = 0x07;
