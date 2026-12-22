@@ -589,7 +589,11 @@ test_trace( 3 , __func__, " cmd: ", str2hex(cmd.c_str(), cmd.length()));
 	}
 
 	ullint tstart = zmsec();
-	ullint tout = tstart + progStatus.serial_timeout; // minimum of 100 msec
+	// Allow the command's response time as well as the configured timeout.
+	// Keep the legacy TCP/IP timeout unchanged.
+	const int wait = !progStatus.use_tcpip && timeout > progStatus.serial_timeout ?
+		timeout : progStatus.serial_timeout;
+	ullint tout = tstart + wait;
 	std::string tempstr;
 	int nret;
 //std::cout << "waitN( " << n << ", " << timeout << ", " << sz << ", " << pr << ")" << std::endl;
@@ -599,17 +603,22 @@ test_trace( 3 , __func__, " cmd: ", str2hex(cmd.c_str(), cmd.length()));
 			nret = read_from_remote(tempstr);
 		}
 		else {
-			nret = RigSerial->ReadBuffer(tempstr, n - retnbr);
+			nret = RigSerial->ReadAvailable(tempstr);
 		}
-		if (nret) {
-			for (int nc = 0; nc < nret; nc++)
-				replystr += tempstr[nc];
+		if (nret > 0) {
+			replystr.append(tempstr, 0, nret);
 			retnbr += nret;
-			tout = zmsec() + progStatus.serial_timeout;
+
+			// A long fixed-count reply may still be arriving at low baud.
+			// Extend, but do not shorten, the direct serial deadline.
+			ullint next = zmsec() + progStatus.serial_timeout;
+			if (progStatus.use_tcpip || next > tout)
+				tout = next;
 		}
 		if (retnbr >= n)
 			break;
-		MilliSleep(1);
+		if (progStatus.use_tcpip || nret <= 0)
+			MilliSleep(1);
 	} while  ( zmsec() < tout );
 
 test_trace(3, __func__, " read: ", str2hex(replystr.c_str(), replystr.length()));
@@ -626,7 +635,15 @@ test_trace(3, __func__, " read: ", str2hex(replystr.c_str(), replystr.length()))
 	if (SERIALDEBUG)
 		ser_trace(1, ctrace);
 
-	if ( t > timeout) failure_trace(1, ctrace);
+	LOG_DEBUG("%s", ctrace);
+
+	// A slow but complete direct serial response is not a failure.
+	if (progStatus.use_tcpip) {
+		if (t > timeout)
+			failure_trace(1, ctrace);
+	} else if (retnbr < n) {
+		failure_trace(2, "Incomplete fixed-count response:", ctrace);
+	}
 
 	return retnbr;
 
@@ -664,8 +681,13 @@ int rigbase::wait_char(int ch, int n, int timeout, const char *sz, int pr)
 		RigSerial->WriteBuffer(cmd.c_str(), cmd.length());
 	}
 
+	// Direct ASCII CAT owns the response deadline, not the transport.
+	const bool stream_ascii = !progStatus.use_tcpip && pr == ASC &&
+		(ch == ';' || ch == '\r');
+	const int wait = !progStatus.use_tcpip && progStatus.serial_timeout > timeout ?
+		progStatus.serial_timeout : timeout;
 	ullint tstart = zmsec();
-	ullint tout = tstart + timeout;
+	ullint tout = tstart + wait;
 	std::string tempstr;
 	int nret;
 
@@ -677,21 +699,30 @@ int rigbase::wait_char(int ch, int n, int timeout, const char *sz, int pr)
 			nret = read_from_remote(tempstr);
 		}
 		else {
-			nret = RigSerial->ReadBuffer(tempstr, n - retnbr, wait_str);
+			nret = RigSerial->ReadAvailable(tempstr);
 		}
-		if (nret) {
+		if (nret > 0) {
 			for (int nc = 0; nc < nret; nc++)
 				replystr += tempstr[nc];
 			retnbr += nret;
-			tout = zmsec() + progStatus.serial_timeout;
+			if (progStatus.use_tcpip)
+				tout = zmsec() + progStatus.serial_timeout;
+			else if (!stream_ascii || ch == '\r') {
+				// Permit a long reply to finish arriving.
+				ullint next = zmsec() + progStatus.serial_timeout;
+				if (next > tout)
+					tout = next;
+			}
 		}
-		if (retnbr >= n)
+		// A byte count alone does not delimit a direct ASCII response.
+		if (!stream_ascii && retnbr >= n)
 			break;
 
 		if (replystr.find(wait_str) != std::string::npos)
 			break;
 
-		MilliSleep(1);
+		if (progStatus.use_tcpip || nret <= 0)
+			MilliSleep(1);
 	} while ( zmsec() < tout );
 
 	static char ctrace[1000];
@@ -765,9 +796,9 @@ int rigbase::wait_crlf(std::string cmd, std::string sz, int nr, int timeout, int
 			nret = read_from_remote(tempstr);
 		}
 		else {
-			nret = RigSerial->ReadBuffer(tempstr, nr - retnbr, crlf);
+			nret = RigSerial->ReadAvailable(tempstr);
 		}
-		if (nret) {
+		if (nret > 0) {
 			replystr.append(tempstr);
 			retnbr += nret;
 			tout = zmsec() + timeout + progStatus.serial_timeout;
@@ -776,15 +807,17 @@ int rigbase::wait_crlf(std::string cmd, std::string sz, int nr, int timeout, int
 		if (replystr.find(crlf) != std::string::npos)
 			break;
 
-		if (retnbr >= nr) break;
+		// Direct serial must receive the entire CR/LF delimiter.
+		if (progStatus.use_tcpip && retnbr >= nr) break;
 
-		MilliSleep(1);
+		if (progStatus.use_tcpip || nret <= 0)
+			MilliSleep(1);
 	} while ( zmsec() < tout );
 
 	static char ctrace[1000];
 	memset(ctrace, 0, 1000);
 	std::string srx = replystr;
-	if (srx[0] == '\n') srx.replace(0,1,"<lf>");
+	if (!srx.empty() && srx[0] == '\n') srx.replace(0,1,"<lf>");
 	size_t psrx = srx.find("\r\n");
 	if (psrx != std::string::npos)
 		srx.replace(psrx, 2, "<cr><lf>");
@@ -828,6 +861,9 @@ int rigbase::wait_string(std::string sz, int nr, int timeout, int pr)
 		RigSerial->WriteBuffer(cmd.c_str(), cmd.length());
 	}
 
+	// PowerSDR/FLEX use sz as a reply prefix, not a terminator.
+	const bool stream_ascii = !progStatus.use_tcpip && pr == ASC &&
+		!cmd.empty() && cmd.back() == ';';
 	ullint tstart = zmsec();
 	ullint tout = zmsec() + timeout + progStatus.serial_timeout;
 	std::string tempstr;
@@ -839,20 +875,29 @@ int rigbase::wait_string(std::string sz, int nr, int timeout, int pr)
 			nret = read_from_remote(tempstr);
 		}
 		else {
-			nret = RigSerial->ReadBuffer(tempstr, nr - retnbr, sz);
+			nret = RigSerial->ReadAvailable(tempstr);
 		}
-		if (nret) {
+		if (nret > 0) {
 			replystr.append(tempstr);
 			retnbr += nret;
 			tout = zmsec() + timeout + progStatus.serial_timeout;
 		}
 
-		if (replystr.find(sz) != std::string::npos)
-			break;
+		if (stream_ascii) {
+			// A prefix or nominal byte count alone is not a full reply.
+			size_t pos = replystr.find(sz);
+			if (pos != std::string::npos &&
+				replystr.find(';', pos + sz.size()) != std::string::npos)
+				break;
+			if (replystr == "?;")
+				break;
+		} else {
+			if (replystr.find(sz) != std::string::npos || retnbr >= nr)
+				break;
+		}
 
-		if (retnbr >= nr) break;
-
-		MilliSleep(1);
+		if (progStatus.use_tcpip || nret <= 0)
+			MilliSleep(1);
 	} while ( zmsec() < tout );
 
 	static char ctrace[1000];
@@ -909,15 +954,16 @@ int rigbase::waitfor(int nr, int timeout, int pr)
 			nret = read_from_remote(tempstr);
 		}
 		else {
-			nret = RigSerial->ReadBuffer(tempstr, nr - retnbr);
+			nret = RigSerial->ReadAvailable(tempstr);
 		}
-		if (nret) {
+		if (nret > 0) {
 			replystr.append(tempstr);
 			retnbr += nret;
 			tout = zmsec() + timeout + progStatus.serial_timeout;
 		}
 		if (retnbr >= nr) break;
-		MilliSleep(1);
+		if (progStatus.use_tcpip || nret <= 0)
+			MilliSleep(1);
 	} while ( zmsec() < tout );
 
 	static char ctrace[1000];
@@ -953,9 +999,16 @@ bool rigbase::id_OK(std::string ID, int wait)
 
 	guard_lock reply_lock(&mutex_replystr, std::string(__func__) );
 
+	if (!progStatus.use_tcpip && !RigSerial->IsOpen()) {
+		replystr.clear();
+		return false;
+	}
+
+	const int interval = !progStatus.use_tcpip &&
+		progStatus.serial_timeout > wait ? progStatus.serial_timeout : wait;
 	std::string buff;
 	int retn = 0;
-	size_t tout = 0;
+	ullint tout = 0;
 	for (int n = 0; n < progStatus.serial_retries; n++) {
 		if (progStatus.use_tcpip) {
 			send_to_remote(cmd);
@@ -966,26 +1019,45 @@ bool rigbase::id_OK(std::string ID, int wait)
 		}
 
 		replystr.clear();
-		tout = zmsec() + wait;
+		tout = zmsec() + interval;
 
+		ullint next_awake = zmsec() + 50;
 		do {
-			MilliSleep(50);
+			if (progStatus.use_tcpip)
+				MilliSleep(50);
 			buff.clear();
 
 			if (progStatus.use_tcpip) {
 				retn = read_from_remote(buff);
 			}
 			else {
-				retn = RigSerial->ReadBuffer(buff, 10, ID, ";");
+				retn = RigSerial->ReadAvailable(buff);
 			}
-			if (retn) {
+			if (retn > 0) {
 				replystr.append(buff);
-				tout = zmsec() + wait;
+				tout = zmsec() + interval;
 			}
-			if (replystr.rfind(ID) != std::string::npos) {
-				return true;
+			if (progStatus.use_tcpip) {
+				if (replystr.rfind(ID) != std::string::npos)
+					return true;
+				Fl::awake();
+			} else {
+				// Identify a complete response, not just the ID prefix.
+				size_t start = 0;
+				size_t end;
+				while ((end = replystr.find(';', start)) != std::string::npos) {
+					if (!ID.empty() && end - start > ID.size() &&
+						replystr.compare(start, ID.size(), ID) == 0)
+						return true;
+					start = end + 1;
+				}
+				if (zmsec() >= next_awake) {
+					Fl::awake();
+					next_awake = zmsec() + 50;
+				}
+				if (retn <= 0)
+					MilliSleep(1);
 			}
-			Fl::awake();
 
 		} while (zmsec() < tout);
 	}

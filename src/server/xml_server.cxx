@@ -4233,7 +4233,7 @@ public:
 			else
 				RigSerial->WriteBuffer(cmd.c_str(), cmd.length());
 
-			waitResponse(progStatus.serial_timeout);
+			waitResponse(progStatus.serial_timeout, cmd);
 			if (!respstr.empty()) {
 				result = send_hex(respstr);
 			} else

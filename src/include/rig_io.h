@@ -43,7 +43,7 @@ extern bool startSepSerial();
 
 extern int readResponse(std::string req1 = "", std::string req2 = "");
 extern int sendCommand(std::string s, int nread = 0, int wait = 0);
-extern int waitResponse(int);
+extern int waitResponse(int, const std::string &command);
 extern bool waitCommand(
 				std::string command,
 				int nread,

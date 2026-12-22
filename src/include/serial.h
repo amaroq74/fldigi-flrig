@@ -82,6 +82,9 @@ public:
 	void Stopbits(int n) { stopbits = (n == 1 ? 1 : 2); set_attributes(); }
 	int  Stopbits() { return stopbits;}
 
+	// Read queued bytes once, without protocol parsing or waiting.
+	// Returns the byte count, zero for no data, or -1 on I/O error.
+	int  ReadAvailable(std::string &buffer);
 	int  ReadBuffer (std::string &buffer, int nbr, std::string find1 = "", std::string find2 = "");
 	int  WriteBuffer(const char *str, int nbr);
 	bool WriteByte(char bybyte);
@@ -158,6 +161,9 @@ public:
 	bool WriteByte(char bybyte);
 	DWORD GetBytesWritten();
 
+	// Read queued bytes once, without protocol parsing or waiting.
+	// Returns the byte count, zero for no data, or -1 on I/O error.
+	int  ReadAvailable(std::string &buffer);
 	int  ReadBuffer (std::string &buffer, int nbr, std::string find1 = "", std::string find2 = "");
 	int WriteBuffer(const char *str, int nbr);
 

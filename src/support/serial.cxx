@@ -410,23 +410,23 @@ int  Cserial::ReadBuffer (std::string &buf, int nchars, std::string find1, std::
 	bool     timedout = false;
 
 	int      bytes = 0;
-	ullint   retval = 0,
-			 start = 0,
+	ssize_t  retval = 0;
+	ullint   start = 0,
 			 tout = progStatus.serial_timeout;// * 1000;
 
 	buf.clear();
 
 	start = zmsec();
+	const ullint start_us = zusec();
 
 	while ( (zmsec() - start) < tout ) {
-		memset(uctemp, 0, sizeof(uctemp));
-		ioctl( fd, FIONREAD, &bytes);
-		if (bytes) {
-			if ( (retval = read (fd, uctemp, bytes)) > 0) {
-				for (size_t nc = 0; nc < retval && nc < sizeof(uctemp); nc++) {
-					buf += uctemp[nc];
-				}
-			}
+		bytes = 0;
+		if (ioctl(fd, FIONREAD, &bytes) == 0 && bytes > 0) {
+			if (static_cast<size_t>(bytes) > sizeof(uctemp))
+				bytes = sizeof(uctemp);
+			retval = read(fd, uctemp, bytes);
+			if (retval > 0)
+				buf.append(reinterpret_cast<const char *>(uctemp), retval);
 		}
 
 // This block only for CI-V strings
@@ -438,7 +438,7 @@ int  Cserial::ReadBuffer (std::string &buf, int nchars, std::string find1, std::
 				if (buf[buf.length() - 1] != '\xfd') {
 					if (progStatus.serialtrace) {
 						hex = check_hex(buf.c_str(), buf.length());
-						double readtime = (zusec() - start) / 1000.0;
+						double readtime = (zusec() - start_us) / 1000.0;
 						snprintf(traceinfo, sizeof(traceinfo), 
 							"Icom get more data [%0.2f msec] (%u): %s",
 							readtime, (unsigned int)buf.length(), 
@@ -454,7 +454,7 @@ int  Cserial::ReadBuffer (std::string &buf, int nchars, std::string find1, std::
 					if (pos != std::string::npos) {
 						if (progStatus.serialtrace) {
 							hex = check_hex(buf.c_str(), buf.length());
-							double readtime = (zusec() - start) / 1000.0;
+							double readtime = (zusec() - start_us) / 1000.0;
 							snprintf(traceinfo, sizeof(traceinfo), 
 								"ReadEcho [%0.2f msec] (%u): %s",
 								readtime, (unsigned int)buf.length(), 
@@ -486,7 +486,7 @@ int  Cserial::ReadBuffer (std::string &buf, int nchars, std::string find1, std::
 		str2hex(buf.c_str(),buf.length()) );
 	ser_trace(1, traceinfo);
 
-	ullint readtime = zmsec() - start;
+	double readtime = (zusec() - start_us) / 1000.0;
 
 	if (timedout) {
 		memset(traceinfo, 0, sizeof(traceinfo));
@@ -504,7 +504,7 @@ int  Cserial::ReadBuffer (std::string &buf, int nchars, std::string find1, std::
 
 		snprintf(traceinfo, sizeof(traceinfo), 
 			"ReadBuffer [%f msec]: %s",
-			readtime / 1000.0,
+			readtime,
 			(hex ? str2hex(buf.c_str(), buf.length()) : buf.c_str()));
 
 		LOG_DEBUG("%s", traceinfo);
@@ -805,12 +805,16 @@ int  Cserial::ReadBuffer (std::string &buf, int nchars, std::string find1, std::
 
 	long unsigned int thisread = 0;
 	size_t maxchars = nchars + nBytesWritten;
+	if (maxchars > sizeof(uctemp))
+		maxchars = sizeof(uctemp);
 	ullint start = 0;
 	ullint tout = progStatus.serial_timeout * 1000;
 
 	int nread = 0;
 
 	bool retval = false;
+	bool read_failed = false;
+	DWORD read_error = ERROR_SUCCESS;
 
 	buf.clear();
 
@@ -818,11 +822,15 @@ int  Cserial::ReadBuffer (std::string &buf, int nchars, std::string find1, std::
 
 	while ( (zusec() - start) < tout ) {
 		memset(uctemp, 0, sizeof(uctemp));
+		thisread = 0;
 		if ( (retval = ReadFile (hComm, uctemp, maxchars, &thisread, NULL)) ) {
 			for (size_t n = 0; n < thisread && n < sizeof(uctemp); n++) {
 				buf += uctemp[n];
 				++nread;
 			}
+		} else {
+			read_error = GetLastError();
+			read_failed = true;
 		}
 		// This block only for CI-V strings
 		if (buf.length() >= 4) {
@@ -839,6 +847,9 @@ int  Cserial::ReadBuffer (std::string &buf, int nchars, std::string find1, std::
 						(hex ? str2hex(buf.c_str(),buf.length()) : buf.c_str()));
 					if (progStatus.serialtrace)
 						ser_trace(2, "0:", traceinfo);
+					// Nonblocking reads may return no new bytes.
+					// Avoid spinning while retaining an incomplete frame.
+					if (!thisread || !retval) MilliSleep(1);
 					continue;
 				}
 
@@ -898,13 +909,25 @@ int  Cserial::ReadBuffer (std::string &buf, int nchars, std::string find1, std::
 		ser_trace(1, traceinfo);
 #endif
 
+	// Report a genuine Win32 I/O failure even if a later read succeeds.
+	if (read_failed) {
+		snprintf(traceinfo, sizeof(traceinfo),
+			"ReadFile failed (Win32 error %lu)",
+			static_cast<unsigned long>(read_error));
+		LOG_ERROR("%s", traceinfo);
+		if (progStatus.serialtrace)
+			ser_trace(2, "2:", traceinfo);
+	}
+
 	if ( ( nread >= nchars ) || ( !hex && (strchr(buf.c_str(),';') != NULL ) ) )
 		return nread;
 
-	snprintf(traceinfo, sizeof(traceinfo), 
-		"ReadBuffer4 FAILED [%0.2f msec], read %d bytes, expected %d bytes",
+	// A short or empty read is not a failed CAT transaction.
+	// The caller accumulates data and evaluates the transaction deadline.
+	snprintf(traceinfo, sizeof(traceinfo),
+		"ReadBuffer partial [%0.2f msec], read %d bytes, requested %d bytes",
 		readtime, nread, nchars);
-	LOG_ERROR("%s", traceinfo);
+	LOG_DEBUG("%s", traceinfo);
 
 	if (progStatus.serialtrace)
 		ser_trace(2, "2:", traceinfo);
@@ -1118,16 +1141,18 @@ Set Write Total Timeout Multiplier........ %ld\n\
 */
 
 bool Cserial::SetCommTimeout() {
+	// ReadFile returns the bytes already queued, including zero bytes.
+	// ReadBuffer and its callers retain their existing software deadlines.
 	return SetCommunicationTimeouts (
 	// Read Interval Timeout
 		MAXDWORD,
 	// Read Total Timeout Multiplier
-		MAXDWORD,
+		0,
 	// Read Total Timeout Constant
-		1, // progStatus.serial_timeout ? progStatus.serial_timeout : 5,
-	// Write Total Timeout Constant
 		0,
 	// Write Total Timeout Multiplier
+		0,
+	// Write Total Timeout Constant
 		0
 	);
 }
@@ -1376,3 +1401,63 @@ Cserial::~Cserial() {
 }
 
 #endif
+
+// One transport read, with no local timeout, sleep or protocol processing.
+// CAT transactions accumulate these chunks and own their response deadline.
+int Cserial::ReadAvailable(std::string &buf)
+{
+	buf.clear();
+	const ullint start = zusec();
+
+#ifndef __WIN32__
+	if (fd < 0) {
+		LOG_ERROR("%s", "ReadAvailable: invalid descriptor");
+		return -1;
+	}
+	int bytes = 0;
+	if (ioctl(fd, FIONREAD, &bytes) < 0) {
+		if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)
+			return 0;
+		LOG_PERROR("ReadAvailable: FIONREAD");
+		return -1;
+	}
+	if (bytes <= 0)
+		return 0;
+	if (static_cast<size_t>(bytes) > sizeof(uctemp))
+		bytes = sizeof(uctemp);
+	const ssize_t count = read(fd, uctemp, bytes);
+	if (count < 0) {
+		if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)
+			return 0;
+		LOG_PERROR("ReadAvailable: read");
+		return -1;
+	}
+#else
+	if (hComm == INVALID_HANDLE_VALUE) {
+		LOG_ERROR("%s", "ReadAvailable: invalid handle");
+		return -1;
+	}
+	DWORD count = 0;
+	// F7d configured ReadFile to return queued bytes immediately.
+	if (!ReadFile(hComm, uctemp, sizeof(uctemp), &count, NULL)) {
+		const DWORD error = GetLastError();
+		LOG_ERROR("ReadAvailable: ReadFile failed (Win32 error %lu)",
+			static_cast<unsigned long>(error));
+		return -1;
+	}
+#endif
+
+	if (!count)
+		return 0;
+
+	buf.assign(reinterpret_cast<const char *>(uctemp), count);
+	if (progStatus.serialtrace) {
+		char info[1000];
+		snprintf(info, sizeof(info), "ReadAvailable [%0.2f msec] (%u): %s",
+			(zusec() - start) / 1000.0,
+			static_cast<unsigned int>(buf.size()),
+			str2hex(buf.c_str(), buf.size()));
+		ser_trace(2, "1:", info);
+	}
+	return static_cast<int>(buf.size());
+}

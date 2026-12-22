@@ -1935,7 +1935,7 @@ void cb_send_command(std::string command, Fl_Output *resp, bool expect)
 		}
 		else {
 			sendCommand(cmd);
-			waitResponse(progStatus.serial_timeout);
+			waitResponse(progStatus.serial_timeout, cmd);
 		}
 		std::string retstr = usehex ?
 			str2hex(respstr.c_str(), respstr.length()) :

@@ -430,8 +430,18 @@ void RIG_IC7300::set_xcvr_auto_on()
 		}
 		RigSerial->WriteBuffer(cmd.c_str(), cmd.length());
 
+		// Discard the wake-up bytes, not a CAT response.  Preserve
+		// the original bounded drain before sending the power command.
 		std::string tempbuf;
-		RigSerial->ReadBuffer(tempbuf, 150);
+		int drained = 0;
+		ullint deadline = zmsec() + progStatus.serial_timeout;
+		while (zmsec() < deadline && drained < 150) {
+			int n = RigSerial->ReadAvailable(tempbuf);
+			if (n > 0)
+				drained += n;
+			else
+				MilliSleep(1);
+		}
 
 		cmd.assign(pre_to);
 		cmd += '\x18'; cmd += '\x01';

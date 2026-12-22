@@ -168,40 +168,97 @@ std::string respstr;
 
 int readn = 0;
 
+// Direct serial transaction collector.  Positive reads may extend the
+// initial deadline by the configured inter-byte timeout.  Neither the
+// transport nor a fixed number of empty reads determines completion.
+static int read_serial_response(std::string &response, int count,
+		const std::string &req1, const std::string &req2, int timeout,
+		bool stop_at_count, const std::string &civ_cmd = "")
+{
+	response.clear();
+	if (!RigSerial->IsOpen())
+		return 0;
+
+	const int gap = progStatus.serial_timeout > 0 ?
+		progStatus.serial_timeout : 1;
+	const int wait = timeout > gap ? timeout : gap;
+	ullint deadline = zmsec() + wait;
+	// A continuously active input must not extend this transaction
+	// indefinitely.  Bound the extension by the former 100-read budget.
+	const ullint limit = deadline + 100ULL * gap;
+	bool check_echo = !civ_cmd.empty();
+	std::string chunk;
+
+	do {
+		chunk.clear();
+		int n = RigSerial->ReadAvailable(chunk);
+		if (n > 0) {
+			response.append(chunk, 0, n);
+			ullint next = zmsec() + gap;
+			if (next > deadline)
+				deadline = next < limit ? next : limit;
+			// Only raw CI-V transactions have a known command echo.
+			// Compare the entire command, even when it is fragmented.
+			if (check_echo && response.size() >= civ_cmd.size()) {
+				if (response.compare(0, civ_cmd.size(), civ_cmd) == 0)
+					response.erase(0, civ_cmd.size());
+				check_echo = false;
+			}
+		}
+
+		if (!civ_cmd.empty()) {
+			// A CI-V payload can contain an ASCII semicolon.
+			if (response.size() >= 6 && response.back() == '\xfd' &&
+				response.find("\xfe\xfe") != std::string::npos)
+				break;
+		} else {
+			if ((!req1.empty() && response.find(req1) != std::string::npos) ||
+				(!req2.empty() && response.find(req2) != std::string::npos))
+				break;
+			if (stop_at_count && static_cast<int>(response.size()) >= count)
+				break;
+		}
+
+		if (n <= 0)
+			MilliSleep(1);
+	} while (zmsec() < deadline);
+
+	return static_cast<int>(response.size());
+}
+
 int readResponse(std::string req1, std::string req2)
 {
-	int numread = 0;
-	int numtemp;
-	std::string tempstr;
-
 	respstr.clear();
 	if (readn == 0) return 0;
 
-	int loop = 100;
-	do {
-		tempstr.clear();
-		if (progStatus.use_tcpip)
-			numtemp = read_from_remote(tempstr);
-		else
-			numtemp = RigSerial->ReadBuffer(tempstr, readn - numread, req1, req2);
+	int numread = 0;
+	if (!progStatus.use_tcpip) {
+		// Retain a 100 msec minimum command response window.  The
+		// old direct path repeated blocking reads up to 100 times.
+		numread = read_serial_response(respstr, readn, req1, req2,
+			100, req1.empty() && req2.empty());
+	} else {
+		// Preserve the legacy network response processing.
+		std::string tempstr;
+		int loop = 100;
+		do {
+			tempstr.clear();
+			int numtemp = read_from_remote(tempstr);
+			if (numtemp) {
+				numread += numtemp;
+				respstr.append(tempstr);
+			}
+			if (!req1.empty() && tempstr.find(req1) != std::string::npos) break;
+			if (!req2.empty() && tempstr.find(req2) != std::string::npos) break;
+			if (req1.empty() && req2.empty() && (numread >= readn)) break;
 
-		if (numtemp) {
-			numread += numtemp;
-			respstr.append(tempstr);
-		}
-		if (!req1.empty() && tempstr.find(req1) != std::string::npos) break;
-		if (!req2.empty() && tempstr.find(req2) != std::string::npos) break;
+			MilliSleep(1);
 
-		if (req1.empty() && req2.empty() && (numread >= readn)) break;
+		} while (--loop > 0);
+	}
 
-		MilliSleep(1);
-
-	} while(--loop > 0);
-
-	//std::cout << "readResponse:" << std::endl;
-	//std::cout << "req1: " << str2hex(req1.c_str(), req1.length()) << ", req2: " << str2hex(req2.c_str(), req2.length()) << std::endl;
-	std::cout << ztime() << " " << __func__ << " " << numread << " : " << str2hex(respstr.c_str(), respstr.length()) << std::endl;
-
+	std::cout << ztime() << " " << __func__ << " " << numread
+		<< " : " << str2hex(respstr.c_str(), respstr.length()) << std::endl;
 	LOG_DEBUG("rsp:%3d, %s", numread, str2hex(respstr.c_str(), respstr.length()));
 	return numread;
 }
@@ -342,7 +399,11 @@ bool waitCommand(
 	int waited = 0;
 	while (waited < msec) {
 		readn = nread;
-		if (readResponse())
+		if (!progStatus.use_tcpip) {
+			read_serial_response(respstr, nread, std::string(1, term),
+				"", msec, true);
+			returned = respstr;
+		} else if (readResponse())
 			returned.append(respstr);
 		if (	((int)returned.length() >= nread) || 
 				(returned.find(term) != std::string::npos) ) {
@@ -354,6 +415,8 @@ bool waitCommand(
 			RigSerial->failed(-1);
 			return true;
 		}
+		if (!progStatus.use_tcpip)
+			break;
 		waited += 10;
 		MilliSleep(10);
 		Fl::awake();
@@ -374,15 +437,47 @@ bool waitCommand(
 	return false;
 }
 
-int waitResponse(int timeout)
+int waitResponse(int timeout, const std::string &command)
 {
 	int n = 0;
 
-	if (!progStatus.xmlrpc_rig && !progStatus.use_tcpip && !RigSerial->IsOpen())
+	if (!progStatus.xmlrpc_rig && !progStatus.use_tcpip && !RigSerial->IsOpen()) {
+		respstr.clear();
 		return 0;
+	}
+
+	readn = 1;
+	if (!progStatus.use_tcpip && !progStatus.xmlrpc_rig) {
+		// Raw UI and XML-RPC server commands carry their framing.
+		// For an unframed binary query retain the entire response
+		// within the extended response window.
+		const bool civ = command.size() >= 6 &&
+			command.compare(0, 2, "\xfe\xfe") == 0 &&
+			command.back() == '\xfd';
+		bool ascii = !command.empty();
+		for (unsigned char c : command) {
+			if (c != '\r' && c != '\n' && (c < 0x20 || c > 0x7e)) {
+				ascii = false;
+				break;
+			}
+		}
+		std::string term;
+		if (!civ && ascii) {
+			if (command.back() == ';' || command.back() == '\r')
+				term.assign(1, command.back());
+			else if (command.size() >= 2 &&
+				command.compare(command.size() - 2, 2, "\r\n") == 0)
+				term = "\r\n";
+		}
+		const int minimum = civ || term.empty() ? 250 : 100;
+		const int wait = timeout > minimum ? timeout : minimum;
+		n = read_serial_response(respstr, 0, term, "", wait, false,
+			civ ? command : "");
+		LOG_DEBUG("rsp:%3d, %s", n, str2hex(respstr.c_str(), respstr.length()));
+		return n;
+	}
 
 	MilliSleep(10);
-	readn = 1;
 	if (!(n = readResponse(";", "\xFD"))) {
 		while (timeout > 0) {
 			if (timeout > 10) MilliSleep(10);

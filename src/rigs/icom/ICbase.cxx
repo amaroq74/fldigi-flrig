@@ -236,7 +236,7 @@ static civ_result civ_deadline_result(const std::string& bytes,
 	return malformed ? civ_result::malformed : civ_result::timeout;
 }
 
-bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
+bool RIG_ICOM::waitFOR_impl(size_t /*n*/, const char *sz, ullint timeout,
 	bool emergency)
 {
 	last_civ_result = civ_result::not_attempted;
@@ -258,9 +258,6 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 	check[2] = cmd[3];
 	check[3] = cmd[2];
 	bad = check + "\xFA\xFD";
-
-//	int delay =  n * 11000.0 / RigSerial->Baud();
-	int retnbr = 0;
 
 	replystr.clear();
 
@@ -306,8 +303,14 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 	peor = std::string::npos;
 
 	std::string tempstr;
-	int nret = 0;
 	size_t broadcast_pos = 0;
+
+	// Direct serial reads contain raw bytes. Remove only an exact,
+	// complete, leading command echo, independent of read boundaries.
+	bool echo_pending = !progStatus.use_tcpip &&
+		cmd.size() >= 6 && cmd.compare(0, 2, "\xFE\xFE") == 0 &&
+		cmd[2] != '\x00' && cmd[2] != cmd[3] &&
+		cmd.find('\xFD') == cmd.size() - 1;
 
 	while ( zmsec() < tout ) {
 		tempstr.clear();
@@ -315,18 +318,28 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 			read_from_remote(tempstr);
 		}
 		else {
-			nret = RigSerial->ReadBuffer(
-				tempstr, 
-				n,
-				check, 
-				eor);
+			RigSerial->ReadAvailable(tempstr);
 		}
 		replystr.append(tempstr);
+
+		if (echo_pending) {
+			const size_t count = replystr.size() < cmd.size() ?
+				replystr.size() : cmd.size();
+			if (replystr.compare(0, count, cmd, 0, count) != 0) {
+				echo_pending = false;
+			} else if (replystr.size() >= cmd.size()) {
+				replystr.erase(0, cmd.size());
+				broadcast_pos = 0;
+				echo_pending = false;
+				LOG_DEBUG("%s: removed CI-V command echo (%u bytes)",
+					sz, static_cast<unsigned int>(cmd.size()));
+			}
+		}
+
 		log_civ_broadcasts(replystr, broadcast_pos);
 		if (cat_ground_stop_active() && !emergency) {
 			return false;
 		}
-		retnbr += nret;
 
 		if (replystr.rfind(bad) != std::string::npos) {
 			last_civ_result = civ_result::nak;
@@ -351,7 +364,7 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 			(peor > pcheck) ) {
 			LOG_DEBUG("%s: read %d bytes in %d msec, %s", 
 					sz,
-					retnbr,
+					static_cast<int>(replystr.size()),
 					(int)(zmsec() - tstart), 
 					str2hex(replystr.c_str(), replystr.length()));
 			last_civ_result = civ_result::ok;
@@ -359,7 +372,11 @@ bool RIG_ICOM::waitFOR_impl(size_t n, const char *sz, ullint timeout,
 				zmsec() - tstart, replystr.size());
 			return true;
 		}
-		MilliSleep(1);
+		// Only the transaction loop waits for serial data. Drain more
+		// queued bytes immediately; yield on empty reads or I/O errors.
+		// Retain the existing TCP/IP polling interval.
+		if (progStatus.use_tcpip || tempstr.empty())
+			MilliSleep(1);
 	}
 
 	last_civ_result = civ_deadline_result(replystr, check);
