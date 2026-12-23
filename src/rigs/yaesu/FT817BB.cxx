@@ -21,7 +21,7 @@
 // this uses an undocumented CAT READ command which
 // reads but does not set the byte located at 0x0055 in the xcvr EEPROM
 // bit 7 set == Vfo A/B in use, unset == Memory operation
-// bit 0 set == Vfo A, unset == Vfo B
+// bit 0 set == Vfo B, unset == Vfo A
 
 #include <iostream>
 #include <sstream>
@@ -123,12 +123,15 @@ int RIG_FT817BB::get_vfoAorB()
 	cmd[1] = 0x55;
 	cmd[4] = 0xBB;
 	getr("get_vfoAorB()");
-	int ret = waitN(2, 100, "get A/B", HEX);
-	int i = 0;
-	while (ret != 2 && i++ < 10) {
+	int ret = 0;
+	for (int i = 0; i <= 10; ++i) {
 		ret = waitN(2, 100, "get A/B", HEX);
+		if (ret == 2 && replystr.size() == 2)
+			break;
 	}
-	if (i == 10) {
+	if (ret != 2 || replystr.size() != 2) {
+		LOG_ERROR("%s: invalid VFO selection reply (%d bytes): %s",
+			__func__, ret, str2hex(replystr.c_str(), replystr.size()));
 		return inuse;
 	}
 	getthex("get A/B");
@@ -145,7 +148,7 @@ int RIG_FT817BB::get_vfoAorB()
 	else
 		inuse = onA;
 
-	get_trace(2, (inuse ? "vfoB" : "vfoA"), " in use");
+	get_trace(2, (inuse == onB ? "vfoB" : "vfoA"), " in use");
 	return inuse;
 }
 
@@ -186,12 +189,14 @@ unsigned long long RIG_FT817BB::get_vfoA ()
 	init_cmd();
 	cmd[4] = 0x03;
 	int ret = 0;
-	int repeat = 5;
-	do {
+	for (int attempt = 0; attempt < 6; ++attempt) {
+		if (attempt != 0)
+			MilliSleep(100); // allow the radio to settle before a retry
 		ret = waitN(5, 100, "get vfoA");
 		getthex("get_vfoA");
-		MilliSleep(100);
-	} while (ret < 5 && repeat--);
+		if (ret >= 5)
+			break;
+	}
 
 	if (ret != 5 ||
 		!ft817_decode_vfo(replystr, FT817BB_mode_val, freqA, modeA)) {
@@ -253,11 +258,12 @@ void RIG_FT817BB::set_modeA(int val)
 
 	get_vfoA();
 	int n = 0;
-	while (modeA != val && n++ < 10) {
+	while (modeA != val && n < 10) {
+		++n;
 		MilliSleep(50);
-		get_vfoB();
+		get_vfoA();
 	}
-	if (n == 10) LOG_ERROR("set_modeA failed");
+	if (modeA != val) LOG_ERROR("set_modeA failed");
 }
 
 // VFO B ===============================================================
@@ -268,12 +274,14 @@ unsigned long long RIG_FT817BB::get_vfoB ()
 	init_cmd();
 	cmd[4] = 0x03;
 	int ret = 0;
-	int repeat = 5;
-	do {
+	for (int attempt = 0; attempt < 6; ++attempt) {
+		if (attempt != 0)
+			MilliSleep(100); // allow the radio to settle before a retry
 		ret = waitN(5, 100, "get vfoB");
 		getthex("get_vfoB");
-		MilliSleep(100);
-	} while (ret < 5 && repeat--);
+		if (ret >= 5)
+			break;
+	}
 
 	if (ret != 5 ||
 		!ft817_decode_vfo(replystr, FT817BB_mode_val, freqB, modeB)) {
@@ -327,11 +335,12 @@ void RIG_FT817BB::set_modeB(int val)
 
 	get_vfoB();
 	int n = 0;
-	while (modeB != val && n++ < 10) {
+	while (modeB != val && n < 10) {
+		++n;
 		MilliSleep(50);
 		get_vfoB();
 	}
-	if (n == 10) LOG_ERROR("set_modeB failed");
+	if (modeB != val) LOG_ERROR("set_modeB failed");
 }
 
 //======================================================================

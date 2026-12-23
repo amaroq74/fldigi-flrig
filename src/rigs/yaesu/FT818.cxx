@@ -125,12 +125,14 @@ unsigned long long RIG_FT818ND::get_vfoA ()
 	init_cmd();
 	cmd[4] = 0x03;
 	int ret = 0;
-	int repeat = 5;
-	do {
+	for (int attempt = 0; attempt < 6; ++attempt) {
+		if (attempt != 0)
+			MilliSleep(100); // allow the radio to settle before a retry
 		ret = waitN(5, 100, "get vfoA");
 		getthex("get_vfoA");
-		MilliSleep(100);
-	} while (ret < 5 && repeat--);
+		if (ret >= 5)
+			break;
+	}
 
 	if (ret != 5 ||
 		!ft817_decode_vfo(replystr, FT818ND_mode_val, freqA, modeA)) {
@@ -189,11 +191,12 @@ void RIG_FT818ND::set_modeA(int val)
 
 	get_vfoA();
 	int n = 0;
-	while (modeA != val && n++ < 10) {
+	while (modeA != val && n < 10) {
+		++n;
 		MilliSleep(50);
 		get_vfoA();
 	}
-	if (n == 10) LOG_ERROR("set_modeA failed");
+	if (modeA != val) LOG_ERROR("set_modeA failed");
 }
 
 // VFO B ===============================================================
@@ -204,12 +207,14 @@ unsigned long long RIG_FT818ND::get_vfoB ()
 	init_cmd();
 	cmd[4] = 0x03;
 	int ret = 0;
-	int repeat = 5;
-	do {
+	for (int attempt = 0; attempt < 6; ++attempt) {
+		if (attempt != 0)
+			MilliSleep(100); // allow the radio to settle before a retry
 		ret = waitN(5, 100, "get vfoB");
 		getthex("get_vfoB");
-		MilliSleep(100);
-	} while (ret < 5 && repeat--);
+		if (ret >= 5)
+			break;
+	}
 
 	if (ret != 5 ||
 		!ft817_decode_vfo(replystr, FT818ND_mode_val, freqB, modeB)) {
@@ -259,11 +264,12 @@ void RIG_FT818ND::set_modeB(int val)
 
 	get_vfoB();
 	int n = 0;
-	while (modeB != val && n++ < 10) {
+	while (modeB != val && n < 10) {
+		++n;
 		MilliSleep(50);
 		get_vfoB();
 	}
-	if (n == 10) LOG_ERROR("set_modeB failed");
+	if (modeB != val) LOG_ERROR("set_modeB failed");
 }
 
 

@@ -51,9 +51,15 @@ namespace {
 
 using owner_clock = std::chrono::steady_clock;
 
+// Ordinary CAT contention gets a fresh inactivity interval when the owner
+// makes progress. Bound the total wait even if an owner keeps retrying.
+const auto xio_inactivity_limit = std::chrono::milliseconds(1000);
+const auto xio_wait_limit = std::chrono::milliseconds(5000);
+
 struct lock_owner {
 	std::thread::id thread;
 	owner_clock::time_point acquired;
+	owner_clock::time_point last_activity;
 	char context[256];
 };
 
@@ -62,7 +68,8 @@ struct lock_owner {
 std::mutex owner_mutex;
 std::map<pthread_mutex_t*, lock_owner> owners;
 
-int tracked_trylock(pthread_mutex_t* mutex, const std::string& how)
+int tracked_trylock(pthread_mutex_t* mutex, const std::string& how,
+	lock_owner* busy_owner)
 {
 	std::lock_guard<std::mutex> lock(owner_mutex);
 	int result = pthread_mutex_trylock(mutex);
@@ -70,6 +77,7 @@ int tracked_trylock(pthread_mutex_t* mutex, const std::string& how)
 		lock_owner owner;
 		owner.thread = std::this_thread::get_id();
 		owner.acquired = owner_clock::now();
+		owner.last_activity = owner.acquired;
 		snprintf(owner.context, sizeof(owner.context), "%s", how.c_str());
 		try {
 			owners[mutex] = owner;
@@ -77,6 +85,11 @@ int tracked_trylock(pthread_mutex_t* mutex, const std::string& how)
 			// Diagnostics must not prevent a successful acquisition.
 			owners.erase(mutex);
 		}
+	} else if (result == EBUSY && busy_owner) {
+		// Snapshot the owner under the same lock as the failed acquisition.
+		auto it = owners.find(mutex);
+		if (it != owners.end())
+			*busy_owner = it->second;
 	}
 	return result;
 }
@@ -117,9 +130,12 @@ std::string owner_report(pthread_mutex_t* mutex)
 	} else {
 		const auto held = std::chrono::duration_cast<
 			std::chrono::milliseconds>(observed - owner.acquired).count();
+		const auto idle = std::chrono::duration_cast<
+			std::chrono::milliseconds>(observed - owner.last_activity).count();
 		out << ", owner=" << owner.thread
 			<< ", context=[ " << owner.context << " ]"
 			<< ", held=" << held << " msec"
+			<< ", inactive=" << idle << " msec"
 			<< ", same thread="
 			<< (owner.thread == std::this_thread::get_id() ? "YES" : "NO");
 	}
@@ -159,6 +175,16 @@ void persist_lock_failure(const char* failure, const char* owner)
 
 } // namespace
 
+void note_xio_activity()
+{
+	std::lock_guard<std::mutex> lock(owner_mutex);
+	auto it = owners.find(&mutex_xio);
+	if (it != owners.end() &&
+		it->second.thread == std::this_thread::get_id()) {
+		it->second.last_activity = owner_clock::now();
+	}
+}
+
 guard_lock::guard_lock(pthread_mutex_t* m, std::string h, long tout) : mutex(m) {
 
 	how.clear();
@@ -166,8 +192,13 @@ guard_lock::guard_lock(pthread_mutex_t* m, std::string h, long tout) : mutex(m) 
 	time_out = tout;
 	start_time = zmsec();
 	int result = EBUSY;
-	for (int i = 0; i < 1000; i++) {
-		result = tracked_trylock(mutex, how);
+	const bool cat = (mutex == &mutex_xio);
+	const auto wait_start = owner_clock::now();
+	auto last_progress = wait_start;
+	const char* reason = "acquisition timeout";
+	for (int i = 0; ; i++) {
+		lock_owner busy_owner{};
+		result = tracked_trylock(mutex, how, cat ? &busy_owner : nullptr);
 		if (result == 0) {
 			std::string szlock = name(mutex);
 			szlock.append(" try lock ");
@@ -179,6 +210,29 @@ guard_lock::guard_lock(pthread_mutex_t* m, std::string h, long tout) : mutex(m) 
 			return;
 		}
 		if (result != EBUSY) {
+			reason = "mutex error";
+			break;
+		}
+		if (cat) {
+			if (busy_owner.thread == std::this_thread::get_id()) {
+				reason = "recursive CAT lock";
+				result = EDEADLK;
+				break;
+			}
+			const auto now = owner_clock::now();
+			if (now - wait_start >= xio_wait_limit) {
+				reason = "CAT maximum wait";
+				break;
+			}
+			if (busy_owner.last_activity > last_progress)
+				last_progress = busy_owner.last_activity;
+			if (now - last_progress >= xio_inactivity_limit) {
+				reason = "CAT inactivity timeout";
+				break;
+			}
+		} else if (i >= 999) {
+			// Keep the original policy for every other mutex.
+			MilliSleep(1);
 			break;
 		}
 		MilliSleep(1);
@@ -189,8 +243,8 @@ guard_lock::guard_lock(pthread_mutex_t* m, std::string h, long tout) : mutex(m) 
 	long elapsed = zmsec() - start_time;
 	snprintf(szlock, sizeof(szlock),
 		"FATAL: lock FAILED %s [ %s ], waited %ld msec, "
-		"pthread error %d (%s)",
-		name(mutex), how.c_str(), elapsed, result, strerror(result));
+		"pthread error %d (%s); %s",
+		name(mutex), how.c_str(), elapsed, result, strerror(result), reason);
 	const std::string owner = owner_report(mutex);
 	persist_lock_failure(szlock, owner.c_str());
 	fprintf(stderr, "%s\n%s\n", szlock, owner.c_str());

@@ -120,6 +120,9 @@ bool thread_in_list(int id, const int* list);
 #  define CANCEL_THREAD(t__) pthread_cancel(t__);
 #endif
 
+// Refresh the CAT watchdog only when the calling thread owns mutex_xio.
+void note_xio_activity();
+
 /// This ensures that a mutex is always unlocked when leaving a function or block.
 
 class guard_lock

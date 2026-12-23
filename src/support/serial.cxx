@@ -29,6 +29,16 @@
 #include "status.h"
 #include "trace.h"
 #include "tod_clock.h"
+#include "threads.h"
+
+extern Cserial *RigSerial;
+
+// Only the primary CAT port may refresh the CAT owner watchdog.
+static void cat_activity(Cserial *port)
+{
+	if (port == RigSerial)
+		note_xio_activity();
+}
 
 LOG_FILE_SOURCE(debug::LOG_RIGCONTROL);
 
@@ -425,8 +435,10 @@ int  Cserial::ReadBuffer (std::string &buf, int nchars, std::string find1, std::
 			if (static_cast<size_t>(bytes) > sizeof(uctemp))
 				bytes = sizeof(uctemp);
 			retval = read(fd, uctemp, bytes);
-			if (retval > 0)
+			if (retval > 0) {
+				cat_activity(this);
 				buf.append(reinterpret_cast<const char *>(uctemp), retval);
+			}
 		}
 
 // This block only for CI-V strings
@@ -539,6 +551,8 @@ int Cserial::WriteBuffer(const char *buff, int n)
 		}
 	}
 */
+	if (n > 0)
+		cat_activity(this);
 	FlushBuffer();
 
 	if (progStatus.serial_write_delay) {
@@ -568,6 +582,7 @@ int Cserial::WriteBuffer(const char *buff, int n)
 bool Cserial::WriteByte(char by)
 {
 	if (fd < 0) return false;
+	cat_activity(this);
 	static char buff[2];
 	buff[0] = by; buff[1] = 0;
 	return (write(fd, buff, 1) == 1);
@@ -755,6 +770,7 @@ static  DWORD dwBytesTxD=0;
 
 	if (ReadFile (hComm, &byResByte[0], 1, &dwBytesTxD, 0)) {
 		if (dwBytesTxD == 1) {
+			cat_activity(this);
 			by = (UCHAR)byResByte[0];
 			return true;
 		}
@@ -824,6 +840,8 @@ int  Cserial::ReadBuffer (std::string &buf, int nchars, std::string find1, std::
 		memset(uctemp, 0, sizeof(uctemp));
 		thisread = 0;
 		if ( (retval = ReadFile (hComm, uctemp, maxchars, &thisread, NULL)) ) {
+			if (thisread)
+				cat_activity(this);
 			for (size_t n = 0; n < thisread && n < sizeof(uctemp); n++) {
 				buf += uctemp[n];
 				++nread;
@@ -955,6 +973,7 @@ bool Cserial::WriteByte(char by)
 {
 	if (hComm == INVALID_HANDLE_VALUE) return false;
 
+	cat_activity(this);
 	nBytesWritten = 0;
 	if (WriteFile(hComm,&by,1,&nBytesWritten,NULL)==0) return false;
 
@@ -983,6 +1002,8 @@ int Cserial::WriteBuffer(const char *buff, int n)
 		}
 	}
 
+	if (n > 0)
+		cat_activity(this);
 	FlushBuffer();
 
 	if (progStatus.serial_write_delay) {
@@ -1450,6 +1471,7 @@ int Cserial::ReadAvailable(std::string &buf)
 	if (!count)
 		return 0;
 
+	cat_activity(this);
 	buf.assign(reinterpret_cast<const char *>(uctemp), count);
 	if (progStatus.serialtrace) {
 		char info[1000];
