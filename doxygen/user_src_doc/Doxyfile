@@ -12,7 +12,7 @@
 # input used in their production; they are not affected by this license.
 
 PROJECT_NAME         = "flrig_help"
-PROJECT_NUMBER       = 2.0.13
+PROJECT_NUMBER       = 2.1.00
 PROJECT_BRIEF        =
 ALLEXTERNALS         = NO
 CASE_SENSE_NAMES     = NO
