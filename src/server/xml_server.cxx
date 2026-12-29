@@ -4149,16 +4149,21 @@ static std::string send_hex(std::string s)
 	return send;
 }
 
+// Decode a string of hex byte values. Each byte is one or two hex digits;
+// bytes may be separated by spaces and / or prefixed with 'x':
+//   "4D 52 0D", " 4D 52  D" (send_hex format), "x4Dx52x0D", "x4D x52 x0D"
 static std::string recv_hex(std::string s)
 {
-	if (s.empty()) return "";
 	std::string recv = "";
-	std::string hexval = "";
-	unsigned int C;
-	for (size_t n = 0; n < s.length(); n += 3) {
-		hexval = s.substr(n, 3);
-		sscanf(hexval.c_str(), "x%2X", &C);
-		recv += C & 0xFF;
+	size_t n = 0;
+	while (n < s.length()) {
+		if (!isxdigit((unsigned char)s[n])) {
+			n++;
+			continue;
+		}
+		size_t len = (n + 1 < s.length() && isxdigit((unsigned char)s[n + 1])) ? 2 : 1;
+		recv += (char)strtoul(s.substr(n, len).c_str(), NULL, 16);
+		n += len;
 	}
 	return recv;
 }
